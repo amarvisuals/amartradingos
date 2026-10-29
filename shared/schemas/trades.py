@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional, List
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class TradingDealOut(BaseModel):
@@ -26,8 +26,7 @@ class TradingDealOut(BaseModel):
     import_batch_id: Optional[str]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TradingPositionOut(BaseModel):
@@ -55,8 +54,7 @@ class TradingPositionOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ManualTradeCreate(BaseModel):
@@ -96,6 +94,5 @@ class BalanceLedgerOut(BaseModel):
     audit_id: Optional[str]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 

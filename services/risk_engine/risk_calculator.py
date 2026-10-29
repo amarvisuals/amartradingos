@@ -2,16 +2,18 @@ from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session
-from database.models import TradingAccount, AccountRule, AccountSnapshot, TradingDeal
+from database.models import TradingAccount, AccountRule, AccountSnapshot, TradingDeal, TradingPosition
 from shared.schemas.risk import AccountRiskAnalysisOut
 
 
 def calculate_account_risk(account: TradingAccount, db: Session) -> AccountRiskAnalysisOut:
     now = datetime.now(timezone.utc)
     rules = account.rules
+    # NOTE: For trailing high-water mark accuracy, we load ALL snapshots.
+    # The limit was previously 10 which would understate max drawdown for long-running accounts.
     snapshots = db.query(AccountSnapshot).filter(
         AccountSnapshot.account_id == account.id
-    ).order_by(AccountSnapshot.timestamp.desc()).limit(10).all()
+    ).order_by(AccountSnapshot.timestamp.desc()).all()
 
     last_snapshot = snapshots[0] if snapshots else None
 
@@ -86,6 +88,26 @@ def calculate_account_risk(account: TradingAccount, db: Session) -> AccountRiskA
     max_loss_remaining = max(Decimal("0.0"), max_loss_limit_amount - max_drawdown_amount)
     max_loss_usage_pct = (max_drawdown_amount / max_loss_limit_amount * Decimal("100.0")) if max_loss_limit_amount > 0 else Decimal("0.0")
 
+    # Open positions exposure and breach calculation
+    open_positions = db.query(TradingPosition).filter(
+        TradingPosition.account_id == account.id,
+        TradingPosition.status == "OPEN"
+    ).all()
+    open_positions_count = len(open_positions)
+    open_lots_total = sum((p.volume for p in open_positions), Decimal("0.0"))
+
+    # Buffer until daily breach in dollars
+    breach_buffer_dollars = min(daily_loss_remaining, max_loss_remaining)
+    breach_summary_text = None
+    if open_positions_count > 0 and open_lots_total > Decimal("0.0"):
+        # For gold / metals: $buffer / (lots * 100) = adverse price movement until breach
+        adverse_pts = breach_buffer_dollars / (open_lots_total * Decimal("100.0"))
+        breach_summary_text = f"An adverse move of ~${adverse_pts.quantize(Decimal('0.01'))} across {open_lots_total} lots will breach the daily drawdown limit."
+    elif breach_buffer_dollars > Decimal("0.0"):
+        breach_summary_text = f"${breach_buffer_dollars.quantize(Decimal('0.01'))} dollar drawdown allowance remaining before breach."
+    else:
+        breach_summary_text = "Drawdown allowance depleted. Account is in breach state."
+
     # Determine status level
     if is_stale:
         risk_level = "STALE"
@@ -125,6 +147,10 @@ def calculate_account_risk(account: TradingAccount, db: Session) -> AccountRiskA
         last_snapshot_time=last_snapshot.timestamp if last_snapshot else None,
         is_reliable=not is_stale,
         risk_level=risk_level,
-        warning_notes=warning_notes
+        warning_notes=warning_notes,
+        open_positions_count=open_positions_count,
+        open_lots_total=open_lots_total.quantize(Decimal("0.01")),
+        breach_buffer_dollars=breach_buffer_dollars.quantize(Decimal("0.01")),
+        breach_summary_text=breach_summary_text,
     )
 

@@ -1,3 +1,4 @@
+import os
 import json
 import math
 from datetime import datetime, timezone, timedelta
@@ -14,6 +15,36 @@ from database.models import (
     utc_now,
 )
 from shared.schemas.backtests import BacktestRunRequest, BacktestOut, BacktestTradeOut
+from shared.constants import get_symbol_spec
+
+
+def load_historical_market_data(symbol: str, timeframe: str, start_date: datetime, end_date: datetime) -> Tuple[pd.DataFrame, str]:
+    """
+    Attempts to load real OHLC candle data from local data/historical/{symbol}_{timeframe}.csv.
+    If unavailable, falls back to deterministic synthetic market data with clean diagnostics.
+    """
+    data_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../data/historical"))
+    csv_file = os.path.join(data_dir, f"{symbol.upper()}_{timeframe.upper()}.csv")
+    if os.path.exists(csv_file):
+        try:
+            df = pd.read_csv(csv_file)
+            col_map = {c: c.lower().strip() for c in df.columns}
+            df.rename(columns=col_map, inplace=True)
+            # Find time column
+            time_col = next((c for c in df.columns if c in ["time", "date", "datetime", "timestamp"]), None)
+            if time_col and all(k in df.columns for k in ["open", "high", "low", "close"]):
+                df["time"] = pd.to_datetime(df[time_col], utc=True)
+                df = df[(df["time"] >= start_date) & (df["time"] <= end_date)]
+                df.sort_values("time", inplace=True)
+                df.reset_index(drop=True, inplace=True)
+                if len(df) > 50:
+                    return df, f"REAL_HISTORICAL_CSV ({os.path.basename(csv_file)})"
+        except Exception:
+            pass
+
+    # Fallback to high-fidelity deterministic simulation
+    df = generate_synthetic_gold_data(start_date, end_date, timeframe)
+    return df, "SYNTHETIC_DETERMINISTIC (seed=42)"
 
 
 def generate_synthetic_gold_data(start_date: datetime, end_date: datetime, timeframe: str = "H1") -> pd.DataFrame:
@@ -66,7 +97,11 @@ def run_strategy_backtest(req: BacktestRunRequest, db: Session) -> Backtest:
         raise ValueError("Strategy version not found.")
 
     # 1. Prepare historical market data
-    df = generate_synthetic_gold_data(req.start_date, req.end_date, req.timeframe)
+    df, data_source_label = load_historical_market_data(req.symbol, req.timeframe, req.start_date, req.end_date)
+
+    # Symbol specification (contract size, pip/point value)
+    symbol_spec = get_symbol_spec(req.symbol)
+    contract_size = symbol_spec["contract_size"]
 
     # 2. Extract strategy parameters
     try:
@@ -132,6 +167,9 @@ def run_strategy_backtest(req: BacktestRunRequest, db: Session) -> Backtest:
             exit_price = c
             exit_reason = ""
 
+            # NOTE: When both TP and SL are within the same bar's range, TP is checked first.
+            # This is an OPTIMISTIC assumption. Without tick data, the true fill order is unknown.
+            # This is documented as a known limitation of OHLC-bar simulation.
             if pos_direction == "BUY":
                 if h >= pos_tp:
                     hit_tp = True
@@ -154,12 +192,12 @@ def run_strategy_backtest(req: BacktestRunRequest, db: Session) -> Backtest:
             if hit_tp or hit_sl:
                 # Calculate profit
                 if pos_direction == "BUY":
-                    gross_p = (exit_price - pos_entry_price) * pos_volume * Decimal("100.0")  # 100 oz per standard gold lot
+                    gross_p = (exit_price - pos_entry_price) * pos_volume * contract_size
                 else:
-                    gross_p = (pos_entry_price - exit_price) * pos_volume * Decimal("100.0")
+                    gross_p = (pos_entry_price - exit_price) * pos_volume * contract_size
 
                 total_comm = comm_per_lot * pos_volume
-                total_slip = (slippage_pts * Decimal("0.01")) * pos_volume * Decimal("100.0")
+                total_slip = (slippage_pts * symbol_spec["point"]) * pos_volume * contract_size
                 net_p = gross_p - total_comm - total_slip
 
                 balance += net_p
@@ -176,11 +214,11 @@ def run_strategy_backtest(req: BacktestRunRequest, db: Session) -> Backtest:
 
                 if net_p > Decimal("0.0"):
                     winning_count += 1
-                    gross_profits += net_p
+                    gross_profits += gross_p
                     consecutive_losses = 0
                 else:
                     losing_count += 1
-                    gross_losses += abs(net_p)
+                    gross_losses += abs(gross_p)
                     consecutive_losses += 1
                     if consecutive_losses > max_consecutive_losses:
                         max_consecutive_losses = consecutive_losses
@@ -223,12 +261,25 @@ def run_strategy_backtest(req: BacktestRunRequest, db: Session) -> Backtest:
 
             if bullish_cross or bearish_cross:
                 pos_direction = "BUY" if bullish_cross else "SELL"
-                pos_volume = Decimal("1.0")  # Fixed 1.0 lot for benchmark
-                pos_entry_price = c + (spread_pts * Decimal("0.01") if pos_direction == "BUY" else Decimal("0.0"))
+                # Symbol-appropriate Stop Loss distance
+                sl_dist = Decimal("15.0") if "XAU" in req.symbol else (Decimal("0.0030") if "USD" in req.symbol else Decimal("50.0"))
+
+                # Dynamic Risk % or Fixed Lots
+                risk_model = params.get("risk_model", "fixed_lot")
+                if risk_model == "percent_risk":
+                    risk_cash = balance * (max_risk_pct / Decimal("100.0"))
+                    calc_lots = risk_cash / (sl_dist * contract_size)
+                    pos_volume = max(Decimal("0.01"), min(Decimal("50.0"), calc_lots.quantize(Decimal("0.01"))))
+                else:
+                    pos_volume = Decimal(str(params.get("fixed_volume", "1.0")))
+
+                # BUY entries: add spread to simulate buying at ask price (close + spread).
+                # SELL entries execute at close (bid price). Spread cost is absorbed when buying back.
+                # For SELL TP exit: exit_price = pos_tp (already at bid level)
+                # For BUY entries: add spread to simulate buying at ask price.
+                pos_entry_price = c + (spread_pts * symbol_spec["point"] if pos_direction == "BUY" else Decimal("0.0"))
                 pos_entry_time = bar_time
 
-                # Dynamic SL based on 1.5% distance or ATR proxy
-                sl_dist = Decimal("15.0")  # $15 gold move
                 if pos_direction == "BUY":
                     pos_sl = pos_entry_price - sl_dist
                     pos_tp = pos_entry_price + (sl_dist * rr_ratio)
@@ -272,7 +323,7 @@ def run_strategy_backtest(req: BacktestRunRequest, db: Session) -> Backtest:
         max_losing_streak=max_consecutive_losses,
         status="COMPLETED",
         equity_curve_json=json.dumps(equity_curve),
-        notes="Offline backtest executed with commission, spread, and slippage simulation.",
+        notes=f"Offline simulation on {data_source_label}. Risk model: {params.get('risk_model', 'fixed_lot')}, spread={spread_pts}pts, comm=${comm_per_lot}/lot, slip={slippage_pts}pts.",
     )
 
     # Lock strategy version immutability rule

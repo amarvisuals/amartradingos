@@ -13,15 +13,22 @@ $VenvPython = "$ProjectRoot\venv\Scripts\python.exe"
 
 # 1. Start Backend in separate process
 Write-Host "[1/2] Starting FastAPI Backend on http://127.0.0.1:8000..." -ForegroundColor Yellow
-$BackendProcess = Start-Process -FilePath $VenvPython -ArgumentList "-m", "uvicorn", "services.api.main:app", "--host", "127.0.0.1", "--port", "8000" -PassThru -WindowStyle Hidden
+$BackendProcess = Start-Process -FilePath $VenvPython `
+    -ArgumentList "-m", "uvicorn", "services.api.main:app", "--host", "127.0.0.1", "--port", "8000" `
+    -WorkingDirectory $ProjectRoot `
+    -RedirectStandardOutput "$ProjectRoot\backend.log" `
+    -RedirectStandardError "$ProjectRoot\backend_err.log" `
+    -PassThru -WindowStyle Hidden
 $BackendProcess.Id | Out-File -FilePath "$ProjectRoot\.backend.pid" -Encoding ascii
 
 Start-Sleep -Seconds 3
 
 # 2. Start Frontend in separate process
 Write-Host "[2/2] Starting Next.js Terminal on http://127.0.0.1:3000..." -ForegroundColor Yellow
-Set-Location "$ProjectRoot\apps\dashboard"
-$FrontendProcess = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "npm", "run", "dev" -PassThru -WindowStyle Hidden
+$FrontendProcess = Start-Process -FilePath "cmd.exe" `
+    -ArgumentList "/c", "npm", "run", "dev" `
+    -WorkingDirectory "$ProjectRoot\apps\dashboard" `
+    -PassThru -WindowStyle Hidden
 $FrontendProcess.Id | Out-File -FilePath "$ProjectRoot\.frontend.pid" -Encoding ascii
 Set-Location $ProjectRoot
 

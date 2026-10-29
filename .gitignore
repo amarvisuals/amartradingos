@@ -23,6 +23,7 @@ apps/dashboard/node_modules/
 apps/dashboard/.next/
 apps/dashboard/out/
 apps/dashboard/build/
+*.tsbuildinfo
 .npm
 npm-debug.log*
 yarn-debug.log*

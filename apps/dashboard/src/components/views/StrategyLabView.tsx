@@ -48,6 +48,7 @@ export const StrategyLabView: React.FC = () => {
   const [btSpread, setBtSpread] = useState("20.0");
   const [btComm, setBtComm] = useState("7.0");
   const [btSlippage, setBtSlippage] = useState("5.0");
+  const [btRiskModel, setBtRiskModel] = useState("fixed_lot");
   const [btRunning, setBtRunning] = useState(false);
 
   const loadData = async () => {
@@ -122,6 +123,9 @@ export const StrategyLabView: React.FC = () => {
           spread_points: parseFloat(btSpread),
           commission_per_lot: parseFloat(btComm),
           slippage_points: parseFloat(btSlippage),
+          custom_parameters: {
+            risk_model: btRiskModel,
+          },
         }),
       });
       setIsRunBacktestOpen(false);
@@ -520,14 +524,19 @@ export const StrategyLabView: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-terminal-muted mb-1">Symbol</label>
-                  <input
-                    type="text"
+                  <label className="block text-terminal-muted mb-1">Instrument</label>
+                  <select
                     value={btSymbol}
                     onChange={(e) => setBtSymbol(e.target.value)}
                     className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                    required
-                  />
+                  >
+                    <option value="XAUUSD">XAUUSD (Gold 100oz)</option>
+                    <option value="EURUSD">EURUSD (Euro 100k)</option>
+                    <option value="GBPUSD">GBPUSD (Pound 100k)</option>
+                    <option value="US30">US30 (Dow Jones)</option>
+                    <option value="NAS100">NAS100 (Nasdaq 100)</option>
+                    <option value="BTCUSD">BTCUSD (Bitcoin)</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-terminal-muted mb-1">Timeframe</label>
@@ -542,6 +551,21 @@ export const StrategyLabView: React.FC = () => {
                     <option value="D1">D1</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-terminal-muted mb-1">Position Sizing Risk Model</label>
+                <select
+                  value={btRiskModel}
+                  onChange={(e) => setBtRiskModel(e.target.value)}
+                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                >
+                  <option value="fixed_lot">Fixed 1.0 Lot Benchmark</option>
+                  <option value="percent_risk">Dynamic 1.0% Equity Risk Sizing</option>
+                </select>
+                <p className="text-[10px] text-terminal-muted mt-1">
+                  Data source: Automatic lookup in <code className="text-terminal-blue">data/historical/{btSymbol}_{btTimeframe}.csv</code>, fallback to deterministic simulation.
+                </p>
               </div>
 
               <div className="grid grid-cols-3 gap-3">

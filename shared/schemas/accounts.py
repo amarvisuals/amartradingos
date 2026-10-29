@@ -39,8 +39,7 @@ class AccountRuleOut(AccountRuleBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AccountStageEventCreate(BaseModel):
@@ -56,8 +55,7 @@ class AccountStageEventOut(BaseModel):
     reason: Optional[str]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TradingAccountCreate(BaseModel):
@@ -111,8 +109,7 @@ class TradingAccountOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AccountSummaryOut(BaseModel):
@@ -155,5 +152,4 @@ class AccountSnapshotOut(BaseModel):
     is_reliable: bool
     source: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

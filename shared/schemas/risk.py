@@ -29,4 +29,8 @@ class AccountRiskAnalysisOut(BaseModel):
     is_reliable: bool
     risk_level: str  # SAFE, WARNING, CRITICAL, BREACHED, STALE, UNKNOWN
     warning_notes: List[str]
+    open_positions_count: int = 0
+    open_lots_total: Decimal = Decimal("0.0")
+    breach_buffer_dollars: Decimal = Decimal("0.0")
+    breach_summary_text: Optional[str] = None
 

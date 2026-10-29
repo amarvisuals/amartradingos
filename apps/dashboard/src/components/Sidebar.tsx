@@ -55,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, unrea
     { id: "market", label: "Market Workspace", icon: CandlestickChart },
     { id: "calendar", label: "Events & Deadlines", icon: Calendar },
     { id: "notifications", label: "Notifications", icon: Bell, count: unreadCount },
-    { id: "ai-analyst", label: "AI Analyst", icon: Bot, badge: "Local" },
+    { id: "ai-analyst", label: "Quant Diagnostics", icon: Bot, badge: "Local" },
     { id: "settings", label: "Settings & Safety", icon: Settings },
   ];
 

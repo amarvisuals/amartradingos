@@ -359,6 +359,10 @@ export interface AccountRiskAnalysis {
   is_reliable: boolean;
   risk_level: string;
   warning_notes: string[];
+  open_positions_count?: number;
+  open_lots_total?: string;
+  breach_buffer_dollars?: string;
+  breach_summary_text?: string;
 }
 
 export interface CalendarEvent {

@@ -95,15 +95,14 @@ export const RiskGuardianView: React.FC = () => {
             return (
               <div
                 key={item.account_id}
-                className={`p-5 rounded-lg border transition space-y-4 ${
-                  isBreached
-                    ? "bg-terminal-rose/10 border-terminal-rose/50"
-                    : isCritical
+                className={`p-5 rounded-lg border transition space-y-4 ${isBreached
+                  ? "bg-terminal-rose/10 border-terminal-rose/50"
+                  : isCritical
                     ? "bg-terminal-rose/5 border-terminal-rose/30"
                     : isWarning
-                    ? "bg-terminal-amber/5 border-terminal-amber/30"
-                    : "bg-terminal-surface border-terminal-border"
-                }`}
+                      ? "bg-terminal-amber/5 border-terminal-amber/30"
+                      : "bg-terminal-surface border-terminal-border"
+                  }`}
               >
                 {/* Header */}
                 <div className="flex items-start justify-between">
@@ -114,17 +113,16 @@ export const RiskGuardianView: React.FC = () => {
                     </p>
                   </div>
                   <span
-                    className={`px-2.5 py-1 rounded text-xs font-mono font-bold uppercase tracking-wider ${
-                      isBreached
-                        ? "bg-terminal-rose text-white animate-pulse"
-                        : isCritical
+                    className={`px-2.5 py-1 rounded text-xs font-mono font-bold uppercase tracking-wider ${isBreached
+                      ? "bg-terminal-rose text-white animate-pulse"
+                      : isCritical
                         ? "bg-terminal-rose/20 text-terminal-rose border border-terminal-rose/40"
                         : isWarning
-                        ? "bg-terminal-amber/20 text-terminal-amber border border-terminal-amber/40"
-                        : isStale
-                        ? "bg-terminal-muted/20 text-terminal-muted border border-terminal-muted/40"
-                        : "bg-terminal-emerald/20 text-terminal-emerald border border-terminal-emerald/40"
-                    }`}
+                          ? "bg-terminal-amber/20 text-terminal-amber border border-terminal-amber/40"
+                          : isStale
+                            ? "bg-terminal-muted/20 text-terminal-muted border border-terminal-muted/40"
+                            : "bg-terminal-emerald/20 text-terminal-emerald border border-terminal-emerald/40"
+                      }`}
                   >
                     {item.risk_level}
                   </span>
@@ -140,13 +138,12 @@ export const RiskGuardianView: React.FC = () => {
                   </div>
                   <div className="w-full bg-terminal-bg h-2 rounded-full overflow-hidden border border-terminal-borderSubtle">
                     <div
-                      className={`h-full rounded-full transition-all ${
-                        parseFloat(item.daily_loss_usage_pct) >= 80
-                          ? "bg-terminal-rose"
-                          : parseFloat(item.daily_loss_usage_pct) >= 50
+                      className={`h-full rounded-full transition-all ${parseFloat(item.daily_loss_usage_pct) >= 80
+                        ? "bg-terminal-rose"
+                        : parseFloat(item.daily_loss_usage_pct) >= 50
                           ? "bg-terminal-amber"
                           : "bg-terminal-emerald"
-                      }`}
+                        }`}
                       style={{ width: `${Math.min(100, Math.max(0, parseFloat(item.daily_loss_usage_pct)))}%` }}
                     ></div>
                   </div>
@@ -166,13 +163,12 @@ export const RiskGuardianView: React.FC = () => {
                   </div>
                   <div className="w-full bg-terminal-bg h-2 rounded-full overflow-hidden border border-terminal-borderSubtle">
                     <div
-                      className={`h-full rounded-full transition-all ${
-                        parseFloat(item.max_loss_usage_pct) >= 80
-                          ? "bg-terminal-rose"
-                          : parseFloat(item.max_loss_usage_pct) >= 50
+                      className={`h-full rounded-full transition-all ${parseFloat(item.max_loss_usage_pct) >= 80
+                        ? "bg-terminal-rose"
+                        : parseFloat(item.max_loss_usage_pct) >= 50
                           ? "bg-terminal-amber"
                           : "bg-terminal-emerald"
-                      }`}
+                        }`}
                       style={{ width: `${Math.min(100, Math.max(0, parseFloat(item.max_loss_usage_pct)))}%` }}
                     ></div>
                   </div>
@@ -180,6 +176,29 @@ export const RiskGuardianView: React.FC = () => {
                     <span>Remaining Overall Buffer:</span>
                     <span className="text-terminal-emerald font-semibold">${parseFloat(item.max_loss_remaining_amount).toLocaleString()}</span>
                   </div>
+                </div>
+
+                {/* Real-time Breach Line & Open Exposure */}
+                <div className="p-3 bg-terminal-blue/5 border border-terminal-blue/20 rounded text-xs space-y-1.5">
+                  <div className="flex items-center justify-between font-mono">
+                    <span className="text-[11px] font-semibold text-terminal-blue flex items-center gap-1.5">
+                      <AlertOctagon className="w-3.5 h-3.5 text-terminal-blue" />
+                      LIVE BREACH BUFFER
+                    </span>
+                    <span className="text-[11px] font-bold text-terminal-primary">
+                      ${parseFloat(item.breach_buffer_dollars || "0").toLocaleString()} Remaining
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-terminal-muted leading-relaxed">
+                    {item.breach_summary_text || `Account has $${parseFloat(item.breach_buffer_dollars || "0").toLocaleString()} drawdown buffer before breaching challenge limits.`}
+                  </div>
+                  {item.open_positions_count !== undefined && item.open_positions_count > 0 && (
+                    <div className="flex items-center gap-2 pt-1 text-[10px] text-terminal-blue font-mono">
+                      <span>Open Positions: {item.open_positions_count}</span>
+                      <span>•</span>
+                      <span>Total Volume: {item.open_lots_total} Lots</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Mathematical Formula Display */}

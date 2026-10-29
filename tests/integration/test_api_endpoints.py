@@ -82,3 +82,36 @@ def test_payout_requested_vs_received():
     stats = stats_res.json()
     assert float(stats["total_requested"]) >= 5000.0
 
+
+def test_prop_firm_presets_and_symbols():
+    # 1. Presets endpoint
+    presets_res = client.get("/api/v1/accounts/presets")
+    assert presets_res.status_code == 200
+    presets = presets_res.json()
+    preset_keys = [p["key"] for p in presets]
+    assert "FTMO" in preset_keys
+    assert "FundedNext_Stellar" in preset_keys
+    assert "Topstep_Combine" in preset_keys
+
+    # 2. Supported symbols
+    sym_res = client.get("/api/v1/accounts/symbols")
+    assert sym_res.status_code == 200
+    symbols = sym_res.json()
+    sym_names = [s["symbol"] for s in symbols]
+    assert "XAUUSD" in sym_names
+    assert "EURUSD" in sym_names
+    assert "US30" in sym_names
+
+
+def test_trade_edge_analytics_endpoint():
+    res = client.get("/api/v1/trades/analytics")
+    assert res.status_code == 200
+    data = res.json()
+    assert "sessions" in data
+    assert "days_of_week" in data
+    assert "holding_time" in data
+    assert len(data["sessions"]) == 4
+    assert len(data["days_of_week"]) == 5
+    assert "discipline_score" in data["holding_time"]
+
+

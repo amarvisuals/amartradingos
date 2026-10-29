@@ -46,6 +46,61 @@ export const AccountsView: React.FC = () => {
   const [formNotes, setFormNotes] = useState("");
   const [createLoading, setCreateLoading] = useState(false);
 
+  // Preset & Rules state
+  const [presetKey, setPresetKey] = useState("FTMO");
+  const [profitTargetPct, setProfitTargetPct] = useState("10.0");
+  const [dailyLossPct, setDailyLossPct] = useState("5.0");
+  const [maxLossPct, setMaxLossPct] = useState("10.0");
+  const [dailyDdType, setDailyDdType] = useState("equity_based");
+  const [maxDdType, setMaxDdType] = useState("static");
+
+  const applyPreset = (key: string) => {
+    setPresetKey(key);
+    if (key === "FTMO") {
+      setProfitTargetPct("10.0");
+      setDailyLossPct("5.0");
+      setMaxLossPct("10.0");
+      setDailyDdType("equity_based");
+      setMaxDdType("static");
+      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("FTMO $100k Challenge");
+    } else if (key === "FundedNext") {
+      setProfitTargetPct("8.0");
+      setDailyLossPct("5.0");
+      setMaxLossPct("10.0");
+      setDailyDdType("balance_based");
+      setMaxDdType("static");
+      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("FundedNext Stellar $100k");
+    } else if (key === "The5ers") {
+      setProfitTargetPct("8.0");
+      setDailyLossPct("5.0");
+      setMaxLossPct("10.0");
+      setDailyDdType("equity_based");
+      setMaxDdType("trailing_equity");
+      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("The 5%ers High Stakes $100k");
+    } else if (key === "AlphaCapital") {
+      setProfitTargetPct("8.0");
+      setDailyLossPct("5.0");
+      setMaxLossPct("10.0");
+      setDailyDdType("balance_based");
+      setMaxDdType("static");
+      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("Alpha Capital $100k");
+    } else if (key === "Topstep") {
+      setProfitTargetPct("6.0");
+      setDailyLossPct("4.0");
+      setMaxLossPct("6.0");
+      setDailyDdType("equity_based");
+      setMaxDdType("trailing_equity");
+      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("Topstep 50k Combine");
+    } else if (key === "Apex") {
+      setProfitTargetPct("6.0");
+      setDailyLossPct("0.0");
+      setMaxLossPct("5.0");
+      setDailyDdType("balance_based");
+      setMaxDdType("trailing_equity");
+      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("Apex 50k Evaluation");
+    }
+  };
+
   const loadAccounts = async () => {
     try {
       setLoading(true);
@@ -106,6 +161,11 @@ export const AccountsView: React.FC = () => {
     e.preventDefault();
     try {
       setCreateLoading(true);
+      const startBal = parseFloat(formStartingBalance) || 100000;
+      const targetPct = parseFloat(profitTargetPct) || 10.0;
+      const dailyPct = parseFloat(dailyLossPct) || 5.0;
+      const maxPct = parseFloat(maxLossPct) || 10.0;
+
       await fetchApi("/accounts", {
         method: "POST",
         body: JSON.stringify({
@@ -117,6 +177,16 @@ export const AccountsView: React.FC = () => {
           current_phase: formPhase,
           account_type: formType,
           notes: formNotes || undefined,
+          rules: {
+            profit_target_pct: targetPct.toString(),
+            profit_target_amount: ((startBal * targetPct) / 100).toString(),
+            daily_loss_limit_pct: dailyPct.toString(),
+            daily_loss_limit_amount: ((startBal * dailyPct) / 100).toString(),
+            max_loss_limit_pct: maxPct.toString(),
+            max_loss_limit_amount: ((startBal * maxPct) / 100).toString(),
+            daily_drawdown_type: dailyDdType,
+            max_drawdown_type: maxDdType,
+          },
         }),
       });
       setIsCreateOpen(false);
@@ -406,6 +476,26 @@ export const AccountsView: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateAccount} className="space-y-3 text-xs">
+              {/* Prop Firm Rule Preset */}
+              <div>
+                <label className="block text-terminal-muted mb-1 font-semibold text-terminal-blue">
+                  Prop Firm Rule Preset
+                </label>
+                <select
+                  value={presetKey}
+                  onChange={(e) => applyPreset(e.target.value)}
+                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-medium"
+                >
+                  <option value="FTMO">FTMO (10% Target, 5% Equity Daily, 10% Static Max)</option>
+                  <option value="FundedNext">FundedNext Stellar (8% Target, 5% Balance Daily, 10% Static Max)</option>
+                  <option value="The5ers">The 5%ers High Stakes (8% Target, 5% Equity Daily, 10% Trailing Max)</option>
+                  <option value="AlphaCapital">Alpha Capital Group (8% Target, 5% Balance Daily, 10% Static Max)</option>
+                  <option value="Topstep">Topstep Combine (6% Target, 4% Daily, 6% Trailing Max)</option>
+                  <option value="Apex">Apex Trader Funding (6% Target, 5% Trailing Max)</option>
+                  <option value="Custom">Custom Configuration</option>
+                </select>
+              </div>
+
               <div>
                 <label className="block text-terminal-muted mb-1">Account Label</label>
                 <input
@@ -475,6 +565,69 @@ export const AccountsView: React.FC = () => {
                     <option value="Funded">Funded</option>
                     <option value="Personal">Personal</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Challenge Rules Breakdown */}
+              <div className="p-2.5 bg-terminal-bg/80 border border-terminal-borderSubtle rounded space-y-2">
+                <div className="text-[11px] font-semibold text-terminal-muted uppercase tracking-wider">
+                  Preset Challenge Rules
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <span className="text-[10px] text-terminal-muted block">Profit Target %</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={profitTargetPct}
+                      onChange={(e) => setProfitTargetPct(e.target.value)}
+                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-terminal-muted block">Daily Loss %</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={dailyLossPct}
+                      onChange={(e) => setDailyLossPct(e.target.value)}
+                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-terminal-muted block">Max Loss %</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={maxLossPct}
+                      onChange={(e) => setMaxLossPct(e.target.value)}
+                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary font-mono text-[11px]"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                  <div>
+                    <span className="text-[10px] text-terminal-muted block">Daily Drawdown Basis</span>
+                    <select
+                      value={dailyDdType}
+                      onChange={(e) => setDailyDdType(e.target.value)}
+                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary text-[11px]"
+                    >
+                      <option value="equity_based">Equity-Based (Simulated High)</option>
+                      <option value="balance_based">Balance-Based (Day Start)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-terminal-muted block">Max Drawdown Basis</span>
+                    <select
+                      value={maxDdType}
+                      onChange={(e) => setMaxDdType(e.target.value)}
+                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary text-[11px]"
+                    >
+                      <option value="static">Static (Initial Balance)</option>
+                      <option value="trailing_equity">Trailing Peak Equity</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 

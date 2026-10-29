@@ -27,9 +27,29 @@ from shared.schemas.accounts import (
     AccountSummaryOut,
     AccountSnapshotOut,
 )
+from shared.constants import PROP_FIRM_PRESETS, SYMBOL_SPECS
 from services.risk_engine.risk_calculator import calculate_account_risk
 
 router = APIRouter(prefix="/accounts", tags=["Accounts & Challenges"])
+
+
+@router.get("/presets")
+def get_prop_firm_presets():
+    """Returns supported institutional prop firm evaluation and funded account rule presets."""
+    return [
+        {"key": k, **{prop: float(val) if isinstance(val, Decimal) else val for prop, val in v.items()}}
+        for k, v in PROP_FIRM_PRESETS.items()
+    ]
+
+
+@router.get("/symbols")
+def get_supported_symbol_specs():
+    """Returns standardized contract sizes and tick specifications."""
+    return [
+        {"symbol": k, **{prop: float(val) if isinstance(val, Decimal) else val for prop, val in v.items()}}
+        for k, v in SYMBOL_SPECS.items()
+    ]
+
 
 
 @router.get("", response_model=List[TradingAccountOut])

@@ -18,11 +18,13 @@ import { TradingPosition, TradingDeal, BalanceLedgerEntry, TradingAccount } from
 import { fetchApi } from "@/lib/api";
 
 export const TradeJournalView: React.FC = () => {
-  const [subTab, setSubTab] = useState<"positions" | "deals" | "ledger">("positions");
+  const [subTab, setSubTab] = useState<"positions" | "deals" | "ledger" | "analytics">("positions");
   const [positions, setPositions] = useState<TradingPosition[]>([]);
   const [deals, setDeals] = useState<TradingDeal[]>([]);
   const [ledger, setLedger] = useState<BalanceLedgerEntry[]>([]);
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,9 +82,28 @@ export const TradeJournalView: React.FC = () => {
     }
   };
 
+  const loadAnalytics = async () => {
+    try {
+      setAnalyticsLoading(true);
+      const query = filterAccount ? `?account_id=${filterAccount}` : "";
+      const res = await fetchApi<any>(`/trades/analytics${query}`);
+      setAnalyticsData(res);
+    } catch {
+      // ignore
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (subTab === "analytics") {
+      loadAnalytics();
+    }
+  }, [subTab, filterAccount]);
 
   const handleCreateManualTrade = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,6 +235,16 @@ export const TradeJournalView: React.FC = () => {
             }`}
           >
             Balance Ledger ({ledger.length})
+          </button>
+          <button
+            onClick={() => setSubTab("analytics")}
+            className={`px-3 py-1.5 rounded text-xs font-mono transition ${
+              subTab === "analytics"
+                ? "bg-terminal-card border border-terminal-border text-terminal-blue font-semibold shadow-sm"
+                : "text-terminal-muted hover:text-terminal-primary"
+            }`}
+          >
+            Session & Edge Analytics
           </button>
         </div>
 
@@ -368,7 +399,7 @@ export const TradeJournalView: React.FC = () => {
             </tbody>
           </table>
         </div>
-      ) : (
+      ) : subTab === "ledger" ? (
         /* Balance Ledger Table */
         <div className="bg-terminal-surface border border-terminal-border rounded-lg overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -416,6 +447,108 @@ export const TradeJournalView: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+      ) : (
+        /* Edge & Session Analytics View */
+        <div className="space-y-4">
+          {analyticsLoading ? (
+            <div className="flex justify-center py-12">
+              <RefreshCw className="w-6 h-6 text-terminal-blue animate-spin" />
+            </div>
+          ) : !analyticsData ? (
+            <div className="p-6 bg-terminal-surface border border-terminal-border rounded text-center text-terminal-muted text-xs">
+              No analytics data available yet.
+            </div>
+          ) : (
+            <>
+              {/* Session Edge Grid */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold text-terminal-primary uppercase tracking-wider font-mono">
+                  Trading Session Performance (UTC)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  {analyticsData.sessions?.map((sess: any) => {
+                    const isWin = sess.pnl >= 0;
+                    return (
+                      <div key={sess.session} className="p-3 bg-terminal-surface border border-terminal-border rounded-lg space-y-1.5">
+                        <div className="text-[11px] font-semibold text-terminal-primary truncate">{sess.session}</div>
+                        <div className="flex justify-between items-baseline font-mono">
+                          <span className="text-[10px] text-terminal-muted">{sess.trades} Trades</span>
+                          <span className={`text-xs font-bold ${isWin ? "text-terminal-emerald" : "text-terminal-rose"}`}>
+                            {isWin ? "+" : ""}${sess.pnl.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-[10px] text-terminal-muted font-mono pt-1 border-t border-terminal-borderSubtle">
+                          <span>Win Rate: <strong className="text-terminal-primary">{sess.win_rate}%</strong></span>
+                          <span>PF: <strong className="text-terminal-primary">{sess.profit_factor}</strong></span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Day of Week & Direction Edge */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                {/* Day of Week */}
+                <div className="p-4 bg-terminal-surface border border-terminal-border rounded-lg space-y-3">
+                  <h4 className="text-xs font-semibold text-terminal-primary uppercase tracking-wider font-mono">
+                    Performance by Day of Week
+                  </h4>
+                  <div className="space-y-2 font-mono text-xs">
+                    {analyticsData.days_of_week?.map((d: any) => (
+                      <div key={d.day} className="flex items-center justify-between py-1 border-b border-terminal-borderSubtle last:border-none">
+                        <span className="text-terminal-muted w-24">{d.day}</span>
+                        <span className="text-terminal-muted text-[11px]">{d.trades} trades</span>
+                        <span className="text-terminal-primary font-medium">{d.win_rate}% WR</span>
+                        <span className={`font-bold w-20 text-right ${d.pnl >= 0 ? "text-terminal-emerald" : "text-terminal-rose"}`}>
+                          {d.pnl >= 0 ? "+" : ""}${d.pnl.toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Duration & Discipline */}
+                <div className="p-4 bg-terminal-surface border border-terminal-border rounded-lg space-y-3">
+                  <h4 className="text-xs font-semibold text-terminal-primary uppercase tracking-wider font-mono">
+                    Holding Duration & Discipline Score
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+                    <div className="p-3 bg-terminal-bg border border-terminal-borderSubtle rounded">
+                      <span className="text-[10px] text-terminal-muted block">Avg Winning Hold</span>
+                      <span className="text-sm font-bold text-terminal-emerald">
+                        {analyticsData.holding_time?.avg_win_duration_minutes} min
+                      </span>
+                    </div>
+                    <div className="p-3 bg-terminal-bg border border-terminal-borderSubtle rounded">
+                      <span className="text-[10px] text-terminal-muted block">Avg Losing Hold</span>
+                      <span className="text-sm font-bold text-terminal-rose">
+                        {analyticsData.holding_time?.avg_loss_duration_minutes} min
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-3 bg-terminal-card border border-terminal-borderSubtle rounded text-xs space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-terminal-muted">Execution Discipline:</span>
+                      <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
+                        analyticsData.holding_time?.discipline_score === "EXCELLENT"
+                          ? "bg-terminal-emerald/10 text-terminal-emerald border border-terminal-emerald/30"
+                          : "bg-terminal-amber/10 text-terminal-amber border border-terminal-amber/30"
+                      }`}>
+                        {analyticsData.holding_time?.discipline_score}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-terminal-muted pt-1">
+                      {analyticsData.holding_time?.discipline_score === "EXCELLENT"
+                        ? "Losses are cut expeditiously without letting underwater positions drag down account equity."
+                        : "Losing trades are being held significantly longer than winners. Consider tightening stop execution."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 

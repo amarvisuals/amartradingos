@@ -185,3 +185,156 @@ def add_balance_ledger_entry(payload: BalanceLedgerCreate, db: Session = Depends
     db.refresh(entry)
     return entry
 
+
+@router.get("/analytics")
+def get_trade_edge_analytics(
+    account_id: Optional[str] = Query(None),
+    symbol: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    """
+    Advanced Quantitative Trade Analytics:
+    - Trading Session Performance (Asian, London, New York Overlap)
+    - Day of Week Edge Analysis (Monday through Friday)
+    - Trade Holding Duration (Avg Win vs Avg Loss duration)
+    - Directional Edge (Long vs Short Win Rate and P&L)
+    """
+    query = db.query(TradingPosition).filter(TradingPosition.status == "CLOSED")
+    if account_id:
+        query = query.filter(TradingPosition.account_id == account_id)
+    if symbol:
+        query = query.filter(TradingPosition.symbol == symbol)
+
+    positions = query.all()
+
+    # Session categorization helper (UTC hour)
+    # Asian: 00:00 - 08:00 UTC
+    # London: 08:00 - 13:00 UTC
+    # NY Overlap / American: 13:00 - 21:00 UTC
+    # Off-Hours: 21:00 - 24:00 UTC
+    sessions = {
+        "Asian (00:00-08:00 UTC)": {"trades": 0, "wins": 0, "pnl": Decimal("0.0"), "gross_win": Decimal("0.0"), "gross_loss": Decimal("0.0")},
+        "London (08:00-13:00 UTC)": {"trades": 0, "wins": 0, "pnl": Decimal("0.0"), "gross_win": Decimal("0.0"), "gross_loss": Decimal("0.0")},
+        "NY Overlap (13:00-21:00 UTC)": {"trades": 0, "wins": 0, "pnl": Decimal("0.0"), "gross_win": Decimal("0.0"), "gross_loss": Decimal("0.0")},
+        "Late / Off-Hours": {"trades": 0, "wins": 0, "pnl": Decimal("0.0"), "gross_win": Decimal("0.0"), "gross_loss": Decimal("0.0")},
+    }
+
+    days = {
+        "Monday": {"trades": 0, "wins": 0, "pnl": Decimal("0.0")},
+        "Tuesday": {"trades": 0, "wins": 0, "pnl": Decimal("0.0")},
+        "Wednesday": {"trades": 0, "wins": 0, "pnl": Decimal("0.0")},
+        "Thursday": {"trades": 0, "wins": 0, "pnl": Decimal("0.0")},
+        "Friday": {"trades": 0, "wins": 0, "pnl": Decimal("0.0")},
+    }
+
+    directions = {
+        "BUY": {"trades": 0, "wins": 0, "pnl": Decimal("0.0")},
+        "SELL": {"trades": 0, "wins": 0, "pnl": Decimal("0.0")},
+    }
+
+    win_durations_sec = []
+    loss_durations_sec = []
+
+    for p in positions:
+        net_p = Decimal(str(p.net_profit))
+        is_win = net_p > Decimal("0.0")
+        hour = p.open_time.hour if p.open_time else 0
+        weekday = p.open_time.strftime("%A") if p.open_time else "Monday"
+        direction = p.direction.upper() if p.direction else "BUY"
+
+        # Session bucket
+        if 0 <= hour < 8:
+            sess_key = "Asian (00:00-08:00 UTC)"
+        elif 8 <= hour < 13:
+            sess_key = "London (08:00-13:00 UTC)"
+        elif 13 <= hour < 21:
+            sess_key = "NY Overlap (13:00-21:00 UTC)"
+        else:
+            sess_key = "Late / Off-Hours"
+
+        s_entry = sessions[sess_key]
+        s_entry["trades"] += 1
+        s_entry["pnl"] += net_p
+        if is_win:
+            s_entry["wins"] += 1
+            s_entry["gross_win"] += net_p
+        else:
+            s_entry["gross_loss"] += abs(net_p)
+
+        # Day bucket
+        if weekday in days:
+            days[weekday]["trades"] += 1
+            days[weekday]["pnl"] += net_p
+            if is_win:
+                days[weekday]["wins"] += 1
+
+        # Direction bucket
+        if direction in directions:
+            directions[direction]["trades"] += 1
+            directions[direction]["pnl"] += net_p
+            if is_win:
+                directions[direction]["wins"] += 1
+
+        # Holding duration
+        if p.open_time and p.close_time:
+            dur = (p.close_time - p.open_time).total_seconds()
+            if dur > 0:
+                if is_win:
+                    win_durations_sec.append(dur)
+                else:
+                    loss_durations_sec.append(dur)
+
+    # Format session stats
+    session_summary = []
+    for k, v in sessions.items():
+        tr = v["trades"]
+        wr = round((v["wins"] / tr * 100.0), 1) if tr > 0 else 0.0
+        pf = round(float(v["gross_win"] / v["gross_loss"]), 2) if v["gross_loss"] > 0 else (99.99 if v["gross_win"] > 0 else 0.0)
+        session_summary.append({
+            "session": k,
+            "trades": tr,
+            "win_rate": wr,
+            "pnl": float(v["pnl"].quantize(Decimal("0.01"))),
+            "profit_factor": pf,
+        })
+
+    # Format day stats
+    day_summary = []
+    for k, v in days.items():
+        tr = v["trades"]
+        wr = round((v["wins"] / tr * 100.0), 1) if tr > 0 else 0.0
+        day_summary.append({
+            "day": k,
+            "trades": tr,
+            "win_rate": wr,
+            "pnl": float(v["pnl"].quantize(Decimal("0.01"))),
+        })
+
+    # Direction summary
+    direction_summary = []
+    for k, v in directions.items():
+        tr = v["trades"]
+        wr = round((v["wins"] / tr * 100.0), 1) if tr > 0 else 0.0
+        direction_summary.append({
+            "direction": k,
+            "trades": tr,
+            "win_rate": wr,
+            "pnl": float(v["pnl"].quantize(Decimal("0.01"))),
+        })
+
+    avg_win_duration_min = round((sum(win_durations_sec) / len(win_durations_sec)) / 60.0, 1) if win_durations_sec else 0.0
+    avg_loss_duration_min = round((sum(loss_durations_sec) / len(loss_durations_sec)) / 60.0, 1) if loss_durations_sec else 0.0
+
+    return {
+        "total_analyzed_trades": len(positions),
+        "sessions": session_summary,
+        "days_of_week": day_summary,
+        "directions": direction_summary,
+        "holding_time": {
+            "avg_win_duration_minutes": avg_win_duration_min,
+            "avg_loss_duration_minutes": avg_loss_duration_min,
+            "discipline_score": "EXCELLENT" if avg_loss_duration_min <= (avg_win_duration_min * 1.5) or avg_loss_duration_min == 0 else "HOLDING_LOSERS_TOO_LONG",
+        }
+    }
+
+
