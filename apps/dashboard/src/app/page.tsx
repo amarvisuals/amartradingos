@@ -88,7 +88,7 @@ export default function HomePage() {
         />
 
         {/* Viewport Container */}
-        <main className="flex-1 pt-16 p-6 overflow-y-auto">
+        <main className="flex-1 pt-20 p-6 lg:p-8 max-w-[1720px] mx-auto w-full overflow-y-auto">
           {renderContent()}
         </main>
       </div>
