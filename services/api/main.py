@@ -35,6 +35,7 @@ from services.api.routers import (
     fleet,
     prop_firms,
     journey,
+    tax,
 )
 
 settings = get_settings()
@@ -97,6 +98,7 @@ app.include_router(market.router, prefix=api_v1_prefix)
 app.include_router(fleet.router, prefix=api_v1_prefix)
 app.include_router(prop_firms.router, prefix=api_v1_prefix)
 app.include_router(journey.router, prefix=api_v1_prefix)
+app.include_router(tax.router, prefix=api_v1_prefix)
 
 
 @app.get("/api/v1/dashboard/summary")

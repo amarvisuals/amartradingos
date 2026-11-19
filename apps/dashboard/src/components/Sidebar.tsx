@@ -20,6 +20,7 @@ import {
   Radio,
   Building2,
   Compass,
+  Receipt,
 } from "lucide-react";
 
 export type NavTab =
@@ -33,6 +34,7 @@ export type NavTab =
   | "sync"
   | "risk"
   | "payouts"
+  | "tax"
   | "expenses"
   | "strategies"
   | "market"
@@ -59,6 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, unrea
     { id: "sync", label: "MT5 Read-Only Sync", icon: RefreshCw },
     { id: "risk", label: "Risk Guardian", icon: ShieldAlert, badge: "Advisory" },
     { id: "payouts", label: "Payout Manager", icon: ArrowDownLeft },
+    { id: "tax", label: "Income Tax Hub", icon: Receipt, badge: "₹0 Tax" },
     { id: "expenses", label: "Expenses & Ledger", icon: Wallet },
     { id: "strategies", label: "Strategy Lab", icon: FlaskConical },
     { id: "market", label: "Market Workspace", icon: CandlestickChart },

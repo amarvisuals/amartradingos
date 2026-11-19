@@ -14,6 +14,7 @@ import { ImportWizardView } from "@/components/views/ImportWizardView";
 import { MT5SyncView } from "@/components/views/MT5SyncView";
 import { RiskGuardianView } from "@/components/views/RiskGuardianView";
 import { PayoutManagerView } from "@/components/views/PayoutManagerView";
+import { TaxManagerView } from "@/components/views/TaxManagerView";
 import { ExpensesView } from "@/components/views/ExpensesView";
 import { StrategyLabView } from "@/components/views/StrategyLabView";
 import { MarketWorkspaceView } from "@/components/views/MarketWorkspaceView";
@@ -48,6 +49,8 @@ export default function HomePage() {
         return <RiskGuardianView />;
       case "payouts":
         return <PayoutManagerView />;
+      case "tax":
+        return <TaxManagerView />;
       case "expenses":
         return <ExpensesView />;
       case "strategies":
