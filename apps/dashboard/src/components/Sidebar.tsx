@@ -18,12 +18,14 @@ import {
   Lock,
   Layers,
   Radio,
+  Building2,
 } from "lucide-react";
 
 export type NavTab =
   | "dashboard"
   | "fleet"
   | "accounts"
+  | "prop-firms"
   | "journal"
   | "import"
   | "sync"
@@ -48,6 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, unrea
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "fleet", label: "Fleet Command (6 Bots)", icon: Radio, badge: "Live" },
     { id: "accounts", label: "Accounts & Challenges", icon: Layers },
+    { id: "prop-firms", label: "Prop Partners & Deals", icon: Building2, badge: "Deals" },
     { id: "journal", label: "Trade Journal", icon: BookOpen },
     { id: "import", label: "MT5 CSV Import", icon: FileSpreadsheet },
     { id: "sync", label: "MT5 Read-Only Sync", icon: RefreshCw },

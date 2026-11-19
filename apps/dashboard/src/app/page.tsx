@@ -7,6 +7,7 @@ import { TopStatusBar } from "@/components/TopStatusBar";
 import { DashboardView } from "@/components/views/DashboardView";
 import { FleetCommandView } from "@/components/views/FleetCommandView";
 import { AccountsView } from "@/components/views/AccountsView";
+import { PropFirmHubView } from "@/components/views/PropFirmHubView";
 import { TradeJournalView } from "@/components/views/TradeJournalView";
 import { ImportWizardView } from "@/components/views/ImportWizardView";
 import { MT5SyncView } from "@/components/views/MT5SyncView";
@@ -32,6 +33,8 @@ export default function HomePage() {
         return <FleetCommandView />;
       case "accounts":
         return <AccountsView />;
+      case "prop-firms":
+        return <PropFirmHubView />;
       case "journal":
         return <TradeJournalView />;
       case "import":
