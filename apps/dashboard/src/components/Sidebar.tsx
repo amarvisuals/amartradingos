@@ -17,10 +17,12 @@ import {
   BookOpen,
   Lock,
   Layers,
+  Radio,
 } from "lucide-react";
 
 export type NavTab =
   | "dashboard"
+  | "fleet"
   | "accounts"
   | "journal"
   | "import"
@@ -44,6 +46,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, unreadCount = 0 }) => {
   const navItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "fleet", label: "Fleet Command (6 Bots)", icon: Radio, badge: "Live" },
     { id: "accounts", label: "Accounts & Challenges", icon: Layers },
     { id: "journal", label: "Trade Journal", icon: BookOpen },
     { id: "import", label: "MT5 CSV Import", icon: FileSpreadsheet },

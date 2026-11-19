@@ -32,6 +32,7 @@ from services.api.routers import (
     strategies,
     backtests,
     market,
+    fleet,
 )
 
 settings = get_settings()
@@ -91,6 +92,7 @@ app.include_router(expenses.router, prefix=api_v1_prefix)
 app.include_router(strategies.router, prefix=api_v1_prefix)
 app.include_router(backtests.router, prefix=api_v1_prefix)
 app.include_router(market.router, prefix=api_v1_prefix)
+app.include_router(fleet.router, prefix=api_v1_prefix)
 
 
 @app.get("/api/v1/dashboard/summary")

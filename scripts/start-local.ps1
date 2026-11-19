@@ -11,8 +11,12 @@ Write-Host "==========================================================" -Foregro
 
 $VenvPython = "$ProjectRoot\venv\Scripts\python.exe"
 
+# 0. Sync Fleet Telemetry into Amar Trading OS DB
+Write-Host "[0/3] Synchronizing 6-Account Fleet Telemetry..." -ForegroundColor Yellow
+& $VenvPython "$ProjectRoot\scripts\sync_fleet_to_amar_os.py"
+
 # 1. Start Backend in separate process
-Write-Host "[1/2] Starting FastAPI Backend on http://127.0.0.1:8000..." -ForegroundColor Yellow
+Write-Host "[1/3] Starting FastAPI Backend on http://127.0.0.1:8000..." -ForegroundColor Yellow
 $BackendProcess = Start-Process -FilePath $VenvPython `
     -ArgumentList "-m", "uvicorn", "services.api.main:app", "--host", "127.0.0.1", "--port", "8000" `
     -WorkingDirectory $ProjectRoot `
