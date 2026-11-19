@@ -53,7 +53,17 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({ onSelectTab, unreadC
       </div>
 
       {/* Right Controls: Time, Notifications, MT5 Status */}
-      <div className="flex items-center space-x-4">
+      <div className="flex items-center space-x-3">
+        {/* Fleet Live Quick Link */}
+        <div
+          onClick={() => onSelectTab("fleet")}
+          className="flex items-center space-x-1.5 px-2.5 py-1 bg-terminal-blue/10 hover:bg-terminal-blue/20 border border-terminal-blue/30 rounded cursor-pointer transition text-[11px] font-mono text-terminal-blue"
+          title="Click to view Fleet Command"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-terminal-blue animate-ping"></span>
+          <span>Fleet: 6 Bots Active</span>
+        </div>
+
         {/* Terminal Ping Status */}
         <div
           onClick={() => onSelectTab("sync")}
@@ -61,7 +71,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({ onSelectTab, unreadC
           title="Click to view MT5 Read-Only Status"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-terminal-emerald"></span>
-          <span>MT5: Read-Only</span>
+          <span>NYS Markets Live</span>
         </div>
 
         {/* Time (Asia/Kolkata) */}

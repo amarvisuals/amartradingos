@@ -36,27 +36,56 @@ export const AccountsView: React.FC = () => {
 
   // Create account form
   const [formLabel, setFormLabel] = useState("");
-  const [formFirm, setFormFirm] = useState("FTMO");
+  const [formFirm, setFormFirm] = useState("NYS Markets");
   const [formLogin, setFormLogin] = useState("");
-  const [formServer, setFormServer] = useState("");
+  const [formServer, setFormServer] = useState("NYSMarketsLtd-trade");
   const [formCurrency, setFormCurrency] = useState("USD");
-  const [formStartingBalance, setFormStartingBalance] = useState("100000");
+  const [formStartingBalance, setFormStartingBalance] = useState("10000");
   const [formPhase, setFormPhase] = useState("Phase 1");
   const [formType, setFormType] = useState("Evaluation");
   const [formNotes, setFormNotes] = useState("");
   const [createLoading, setCreateLoading] = useState(false);
 
   // Preset & Rules state
-  const [presetKey, setPresetKey] = useState("FTMO");
-  const [profitTargetPct, setProfitTargetPct] = useState("10.0");
-  const [dailyLossPct, setDailyLossPct] = useState("5.0");
-  const [maxLossPct, setMaxLossPct] = useState("10.0");
-  const [dailyDdType, setDailyDdType] = useState("equity_based");
-  const [maxDdType, setMaxDdType] = useState("static");
+  const [presetKey, setPresetKey] = useState("NYS_CHALLENGE");
+  const [profitTargetPct, setProfitTargetPct] = useState("8.25");
+  const [dailyLossPct, setDailyLossPct] = useState("3.0");
+  const [maxLossPct, setMaxLossPct] = useState("5.0");
+  const [dailyDdType, setDailyDdType] = useState("balance_based");
+  const [maxDdType, setMaxDdType] = useState("trailing_equity");
 
   const applyPreset = (key: string) => {
     setPresetKey(key);
-    if (key === "FTMO") {
+    if (key === "NYS_CHALLENGE") {
+      setProfitTargetPct("8.25");
+      setDailyLossPct("3.0");
+      setMaxLossPct("5.0");
+      setDailyDdType("balance_based");
+      setMaxDdType("trailing_equity");
+      setFormStartingBalance("10000");
+      setFormServer("NYSMarketsLtd-trade");
+      setFormFirm("NYS Markets");
+      setFormLabel("NYS Markets $10k Challenge");
+    } else if (key === "NYS_INSTANT") {
+      setProfitTargetPct("2.0");
+      setDailyLossPct("3.0");
+      setMaxLossPct("5.0");
+      setDailyDdType("balance_based");
+      setMaxDdType("trailing_equity");
+      setFormStartingBalance("10000");
+      setFormServer("NYSMarketsLtd-trade");
+      setFormFirm("NYS Markets");
+      setFormPhase("Instant Funded Live");
+      setFormType("Funded");
+      setFormLabel("NYS Markets $10k Instant Funded (7-Day)");
+    } else if (key === "FTMO") {
+      setProfitTargetPct("10.0");
+      setDailyLossPct("5.0");
+      setMaxLossPct("10.0");
+      setDailyDdType("equity_based");
+      setMaxDdType("static");
+      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("FTMO $100k Challenge");
+    } else if (key === "FundedNext") {
       setProfitTargetPct("10.0");
       setDailyLossPct("5.0");
       setMaxLossPct("10.0");
@@ -486,6 +515,8 @@ export const AccountsView: React.FC = () => {
                   onChange={(e) => applyPreset(e.target.value)}
                   className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-medium"
                 >
+                  <option value="NYS_CHALLENGE">NYS Markets (Standard $10k: 8.25% Target, 3% Daily, 5% Trailing)</option>
+                  <option value="NYS_INSTANT">NYS Markets (Instant Funded $10k: 7-Day Payout, 3% Daily, 5% Trailing, 15% Lock)</option>
                   <option value="FTMO">FTMO (10% Target, 5% Equity Daily, 10% Static Max)</option>
                   <option value="FundedNext">FundedNext Stellar (8% Target, 5% Balance Daily, 10% Static Max)</option>
                   <option value="The5ers">The 5%ers High Stakes (8% Target, 5% Equity Daily, 10% Trailing Max)</option>
