@@ -44,7 +44,7 @@ export default function HomePage() {
       case "import":
         return <ImportWizardView onNavigate={setCurrentTab} />;
       case "sync":
-        return <MT5SyncView />;
+        return <MT5SyncView onNavigate={setCurrentTab} />;
       case "risk":
         return <RiskGuardianView />;
       case "payouts":

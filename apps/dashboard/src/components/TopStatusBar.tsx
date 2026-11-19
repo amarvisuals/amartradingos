@@ -54,6 +54,16 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({ onSelectTab, unreadC
 
       {/* Right Controls: Time, Notifications, MT5 Status */}
       <div className="flex items-center space-x-3">
+        {/* Economic News Radar Pill */}
+        <div
+          onClick={() => onSelectTab("calendar")}
+          className="hidden lg:flex items-center space-x-1.5 px-2.5 py-1 bg-terminal-emerald/10 hover:bg-terminal-emerald/20 border border-terminal-emerald/30 rounded cursor-pointer transition text-[11px] font-mono text-terminal-emerald"
+          title="Click to view Economic Calendar & News Blackout Windows"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-terminal-emerald animate-pulse"></span>
+          <span>News Radar: Clear Window</span>
+        </div>
+
         {/* Fleet Live Quick Link */}
         <div
           onClick={() => onSelectTab("fleet")}

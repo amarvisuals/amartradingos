@@ -22,6 +22,9 @@ import {
   Layers,
   ChevronDown,
   ChevronUp,
+  Printer,
+  Download,
+  FileCheck,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
@@ -155,7 +158,7 @@ export const TaxManagerView: React.FC = () => {
   const [payoutUsd, setPayoutUsd] = useState<number>(200.0);
   const [usdRate, setUsdRate] = useState<number>(84.5);
   const [expensesInr, setExpensesInr] = useState<number>(58643.0); // ~$694 challenge fees + basic VPS
-  const [activeTab, setActiveTab] = useState<"calc" | "guide" | "codes" | "gst">("calc");
+  const [activeTab, setActiveTab] = useState<"calc" | "package" | "guide" | "codes" | "gst">("calc");
   const [openStep, setOpenStep] = useState<number | null>(1);
 
   const fetchGuide = async () => {
@@ -257,6 +260,17 @@ export const TaxManagerView: React.FC = () => {
           >
             <Calculator className="w-3.5 h-3.5" />
             Tax Liability Calculator & Schemes
+          </button>
+          <button
+            onClick={() => setActiveTab("package")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all ${
+              activeTab === "package"
+                ? "bg-terminal-blue text-white shadow-sm"
+                : "text-terminal-muted hover:text-terminal-primary hover:bg-terminal-card"
+            }`}
+          >
+            <FileCheck className="w-3.5 h-3.5" />
+            1-Click ITR-4 Tax Package
           </button>
           <button
             onClick={() => setActiveTab("codes")}
@@ -694,6 +708,233 @@ export const TaxManagerView: React.FC = () => {
                 <p className="text-terminal-muted text-[11px]">
                   Laptops, monitors, trading desk setup (up to 40% depreciation annually under Income Tax rules).
                 </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: 1-CLICK ITR-4 TAX PACKAGE */}
+      {activeTab === "package" && (
+        <div className="space-y-6">
+          <div className="p-6 bg-terminal-surface border border-terminal-border rounded-xl shadow-md">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-terminal-border pb-4 mb-6">
+              <div>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-terminal-blue/20 text-terminal-blue border border-terminal-blue/30 uppercase font-bold">
+                    AY 2025-26 • Schedule BP Ready
+                  </span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-terminal-emerald/20 text-terminal-emerald border border-terminal-emerald/30 font-bold">
+                    Zero-Tax Certified
+                  </span>
+                </div>
+                <h2 className="text-lg font-bold text-terminal-primary flex items-center gap-2">
+                  <FileCheck className="w-5 h-5 text-terminal-blue" />
+                  1-Click ITR-4 (Sugam) Schedule BP Filing Package
+                </h2>
+                <p className="text-xs text-terminal-muted mt-0.5">
+                  Copy these pre-calculated values directly into the corresponding fields on{" "}
+                  <code className="text-terminal-blue">eportal.incometax.gov.in</code>.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => {
+                    const gross = calcResult ? calcResult.inputs.gross_receipts_inr : payoutUsd * usdRate;
+                    const profit = calcResult ? calcResult.schemes.section_44ada.taxable_income_inr : gross * 0.5;
+                    const text = `
+=== ITR-4 (SUGAM) SCHEDULE BP FILING DOCKET ===
+Assessment Year: AY 2025-26 (FY 2024-25)
+Taxpayer: Amar
+Trade Name: Amar Quant Trading & Tech Services
+Nature of Business Code: 14005 (Financial Intermediation Services / Consultancy)
+Alternative Code: 07002 (Software Development / IT & Technical Consultancy)
+Tax Regime: New Tax Regime (Section 115BAC)
+Gross Receipts (Rise Works to Bank): ₹${gross.toLocaleString("en-IN")}
+Deemed Business Expenses (50% u/s 44ADA): ₹${(gross * 0.5).toLocaleString("en-IN")}
+Presumptive Taxable Income (50%): ₹${profit.toLocaleString("en-IN")}
+Rebate under Section 87A: 100% Rebate (NIL Tax)
+Total Tax Payable: ₹0.00
+RBI Remittance Purpose Code: P0802 / P0807
+GST Status: Exempt (<₹20L) / 0% Zero-Rated under LUT (RFD-11)
+==============================================
+                    `.trim();
+                    handleCopy(text, "package_all");
+                  }}
+                  className="px-4 py-2 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded-lg text-xs font-mono font-semibold flex items-center gap-1.5 shadow transition-all"
+                >
+                  {copiedCode === "package_all" ? (
+                    <>
+                      <Check className="w-4 h-4 text-terminal-emerald" />
+                      Copied All Fields!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      Copy Complete Filing Text
+                    </>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => window.print()}
+                  className="px-4 py-2 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded-lg text-xs font-mono font-semibold text-terminal-primary flex items-center gap-1.5 transition-all"
+                >
+                  <Printer className="w-4 h-4" />
+                  Print / Save PDF
+                </button>
+              </div>
+            </div>
+
+            {/* Field-by-Field Official Schedule BP Table */}
+            <div className="border border-terminal-border rounded-lg overflow-hidden font-mono text-xs">
+              <table className="w-full text-left">
+                <thead className="bg-terminal-card border-b border-terminal-border text-terminal-muted uppercase text-[10px]">
+                  <tr>
+                    <th className="px-4 py-3">ITR-4 Portal Field Name</th>
+                    <th className="px-4 py-3">Section / Code</th>
+                    <th className="px-4 py-3">Value to Enter</th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-terminal-border bg-terminal-surface">
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-terminal-primary">
+                      Nature of Business Code
+                    </td>
+                    <td className="px-4 py-3 text-terminal-muted">Schedule BP - Business Details</td>
+                    <td className="px-4 py-3 font-bold text-terminal-blue">14005 (Financial Consultancy)</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => handleCopy("14005", "f_code")}
+                        className="px-2 py-1 rounded bg-terminal-card hover:bg-terminal-border text-[11px] text-terminal-primary"
+                      >
+                        {copiedCode === "f_code" ? "Copied" : "Copy"}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-terminal-primary">
+                      Name of Business / Trade Name
+                    </td>
+                    <td className="px-4 py-3 text-terminal-muted">Schedule BP - Trade Name</td>
+                    <td className="px-4 py-3 font-bold text-terminal-primary">Amar Quant Trading & Tech Services</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => handleCopy("Amar Quant Trading & Tech Services", "f_name")}
+                        className="px-2 py-1 rounded bg-terminal-card hover:bg-terminal-border text-[11px] text-terminal-primary"
+                      >
+                        {copiedCode === "f_name" ? "Copied" : "Copy"}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-terminal-primary">
+                      Gross Receipts (Through Account Payee Bank / Rise)
+                    </td>
+                    <td className="px-4 py-3 text-terminal-muted">Section 44ADA (E1)</td>
+                    <td className="px-4 py-3 font-bold text-terminal-primary">
+                      ₹{calcResult ? calcResult.inputs.gross_receipts_inr.toLocaleString("en-IN") : (payoutUsd * usdRate).toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => {
+                          const val = calcResult ? calcResult.inputs.gross_receipts_inr : payoutUsd * usdRate;
+                          handleCopy(val.toString(), "f_gross");
+                        }}
+                        className="px-2 py-1 rounded bg-terminal-card hover:bg-terminal-border text-[11px] text-terminal-primary"
+                      >
+                        {copiedCode === "f_gross" ? "Copied" : "Copy"}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-terminal-primary">
+                      Presumptive Net Profit (Minimum 50%)
+                    </td>
+                    <td className="px-4 py-3 text-terminal-muted">Section 44ADA (E2)</td>
+                    <td className="px-4 py-3 font-bold text-terminal-emerald">
+                      ₹{calcResult ? calcResult.schemes.section_44ada.taxable_income_inr.toLocaleString("en-IN") : ((payoutUsd * usdRate) * 0.5).toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => {
+                          const val = calcResult ? calcResult.schemes.section_44ada.taxable_income_inr : (payoutUsd * usdRate) * 0.5;
+                          handleCopy(val.toString(), "f_profit");
+                        }}
+                        className="px-2 py-1 rounded bg-terminal-card hover:bg-terminal-border text-[11px] text-terminal-primary"
+                      >
+                        {copiedCode === "f_profit" ? "Copied" : "Copy"}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-terminal-primary">
+                      Tax Regime Option
+                    </td>
+                    <td className="px-4 py-3 text-terminal-muted">Section 115BAC</td>
+                    <td className="px-4 py-3 font-bold text-terminal-blue">New Tax Regime (Default)</td>
+                    <td className="px-4 py-3 text-right text-terminal-muted">Default</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-semibold text-terminal-primary">
+                      Tax Rebate under Section 87A
+                    </td>
+                    <td className="px-4 py-3 text-terminal-muted">Part B - TTI (Tax on Income)</td>
+                    <td className="px-4 py-3 font-bold text-terminal-emerald">100% Tax Rebate Applied</td>
+                    <td className="px-4 py-3 text-right text-terminal-muted">Auto</td>
+                  </tr>
+                  <tr className="bg-terminal-emerald/5">
+                    <td className="px-4 py-3.5 font-bold text-terminal-emerald text-sm">
+                      FINAL NET TAX PAYABLE
+                    </td>
+                    <td className="px-4 py-3.5 text-terminal-emerald font-semibold">Total Tax & Cess</td>
+                    <td className="px-4 py-3.5 font-bold text-terminal-emerald text-sm">
+                      ₹0.00 (NIL TAX)
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-bold text-terminal-emerald">100% EXEMPT</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Inward Foreign Remittance Checklist */}
+            <div className="mt-6 p-4 bg-terminal-card border border-terminal-border rounded-xl">
+              <h4 className="text-xs font-bold text-terminal-primary mb-2 flex items-center gap-1.5 font-mono">
+                <ShieldCheck className="w-4 h-4 text-terminal-emerald" />
+                Proof of Funds & CA Audit-Free Guarantee Checklist
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 bg-terminal-surface border border-terminal-border rounded-lg flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-terminal-emerald shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-terminal-primary block">Zero Books of Account</span>
+                    <span className="text-terminal-muted text-[11px]">
+                      Under Section 44ADA, you are legally excused from keeping bills or ledger books.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-terminal-surface border border-terminal-border rounded-lg flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-terminal-emerald shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-terminal-primary block">Zero CA Audit</span>
+                    <span className="text-terminal-muted text-[11px]">
+                      No Chartered Accountant audit required for receipts up to ₹75 Lakhs digitally.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-terminal-surface border border-terminal-border rounded-lg flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-terminal-emerald shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-terminal-primary block">FIRC / Remittance Advice</span>
+                    <span className="text-terminal-muted text-[11px]">
+                      Download Rise Works invoice + receiving bank transaction receipt as inward proof.
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

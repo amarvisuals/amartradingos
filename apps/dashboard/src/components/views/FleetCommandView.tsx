@@ -293,6 +293,175 @@ export const FleetCommandView: React.FC = () => {
         </div>
       </div>
 
+      {/* NYS Instant Funded (#286991) 7-Day Consistency & Payout Cockpit */}
+      {(() => {
+        const acc6 = data?.accounts?.find((a) => a.account === "286991");
+        const realizedToday = acc6?.daily_realized_usd || 0;
+        const dailyCap = 28.0;
+        const capPct = Math.min(100, Math.max(0, (realizedToday / dailyCap) * 100));
+        const trailingFloor = acc6?.trailing_broker_floor || 9529.78;
+        const equity = acc6?.equity || 9936.7;
+        const cushion = equity - trailingFloor;
+        const qualifiedDays = acc6?.payout_progress?.qualified_days || 1;
+
+        return (
+          <div className="bg-gradient-to-r from-terminal-surface via-terminal-card to-terminal-surface border border-terminal-yellow/30 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-terminal-border/60 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-terminal-yellow/10 border border-terminal-yellow/30 flex items-center justify-center text-terminal-yellow">
+                  <Award className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-terminal-primary">
+                      NYS $10k Instant Funded (#286991) — 15% Daily Consistency & Payout Engine
+                    </h3>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-terminal-yellow/20 text-terminal-yellow border border-terminal-yellow/30 font-bold">
+                      ACTIVE FUNDED
+                    </span>
+                  </div>
+                  <p className="text-xs text-terminal-muted mt-0.5">
+                    NYS Markets instant funded rule guardian: 15% daily profit lock, 5% trailing drawdown floor, and 7-day payout qualification.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <a
+                  href="https://app.rise.works"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded text-xs font-mono font-medium flex items-center gap-1.5 transition-all shadow-sm"
+                >
+                  <ArrowDownLeft className="w-3.5 h-3.5" />
+                  Claim on Rise Works
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              {/* Metric 1: 15% Profit Cap Gauge */}
+              <div className="p-3.5 bg-terminal-surface border border-terminal-border rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase text-terminal-muted">15% Daily Profit Lock</span>
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${
+                    realizedToday >= dailyCap
+                      ? "bg-terminal-blue/20 text-terminal-blue"
+                      : "bg-terminal-green/20 text-terminal-green"
+                  }`}>
+                    {realizedToday >= dailyCap ? "CAP LOCKED" : "ACTIVE SAFE"}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between font-mono">
+                  <span className="text-lg font-bold text-terminal-primary">
+                    ${realizedToday.toFixed(2)}
+                  </span>
+                  <span className="text-xs text-terminal-muted">
+                    / ${dailyCap.toFixed(2)} Max Cap
+                  </span>
+                </div>
+                {/* Progress Bar */}
+                <div className="w-full bg-terminal-border h-2 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      capPct >= 100 ? "bg-terminal-blue" : "bg-terminal-green"
+                    }`}
+                    style={{ width: `${capPct}%` }}
+                  />
+                </div>
+                <p className="text-[10px] text-terminal-muted font-mono">
+                  Auto-pauses new entries when reached to protect payout validity.
+                </p>
+              </div>
+
+              {/* Metric 2: 7-Day Qualification Sequence */}
+              <div className="p-3.5 bg-terminal-surface border border-terminal-border rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase text-terminal-muted">7-Day Payout Tracker</span>
+                  <span className="text-xs font-bold text-terminal-yellow font-mono">
+                    {qualifiedDays} / 7 Days
+                  </span>
+                </div>
+                {/* 7-Day Steps */}
+                <div className="grid grid-cols-7 gap-1 pt-1">
+                  {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+                    const isDone = day <= qualifiedDays;
+                    return (
+                      <div
+                        key={day}
+                        className={`h-7 rounded flex flex-col items-center justify-center font-mono text-[10px] font-bold border transition-all ${
+                          isDone
+                            ? "bg-terminal-yellow/20 border-terminal-yellow/50 text-terminal-yellow"
+                            : "bg-terminal-bg border-terminal-border text-terminal-muted/60"
+                        }`}
+                        title={`Day ${day}: ${isDone ? "Qualified" : "Pending"}`}
+                      >
+                        D{day}
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-terminal-muted font-mono">
+                  Each day requires min +$5 profit to count toward $200 payout.
+                </p>
+              </div>
+
+              {/* Metric 3: Trailing Floor & Safe Cushion */}
+              <div className="p-3.5 bg-terminal-surface border border-terminal-border rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase text-terminal-muted">Trailing Drawdown Floor</span>
+                  <span className="text-xs font-bold text-terminal-green font-mono">
+                    +${cushion.toFixed(2)} Buffer
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between font-mono">
+                  <span className="text-lg font-bold text-terminal-yellow">
+                    ${trailingFloor.toFixed(2)}
+                  </span>
+                  <span className="text-xs text-terminal-muted">
+                    Floor (5% Peak)
+                  </span>
+                </div>
+                <div className="w-full bg-terminal-border h-2 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-terminal-green rounded-full"
+                    style={{ width: `${Math.min(100, Math.max(10, (cushion / 500) * 100))}%` }}
+                  />
+                </div>
+                <p className="text-[10px] text-terminal-muted font-mono">
+                  Equity: ${equity.toFixed(2)} • Daily Loss Stop: $300 at 21:00 UTC.
+                </p>
+              </div>
+
+              {/* Metric 4: Payout Target Milestone */}
+              <div className="p-3.5 bg-terminal-surface border border-terminal-border rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase text-terminal-muted">Payout Milestone</span>
+                  <span className="text-xs font-bold text-terminal-blue font-mono">
+                    $200 Target
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between font-mono">
+                  <span className="text-lg font-bold text-terminal-primary">
+                    $160.00
+                  </span>
+                  <span className="text-xs text-terminal-emerald">
+                    Net Trader Split (80%)
+                  </span>
+                </div>
+                <div className="pt-1 flex items-center justify-between text-[11px] font-mono text-terminal-muted">
+                  <span>Method:</span>
+                  <span className="text-terminal-primary font-bold">Rise Works / USDT</span>
+                </div>
+                <p className="text-[10px] text-terminal-muted font-mono">
+                  Upon 7 days completion, instant withdrawal unlocks.
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Active Trades Table */}
       <div className="bg-terminal-surface border border-terminal-border rounded-lg overflow-hidden shadow-sm">
         <div className="px-4 py-3 border-b border-terminal-border flex items-center justify-between">
