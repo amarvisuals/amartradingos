@@ -5,6 +5,7 @@ import { Sidebar, NavTab } from "@/components/Sidebar";
 import { TopStatusBar } from "@/components/TopStatusBar";
 
 import { DashboardView } from "@/components/views/DashboardView";
+import { PropJourneyView } from "@/components/views/PropJourneyView";
 import { FleetCommandView } from "@/components/views/FleetCommandView";
 import { AccountsView } from "@/components/views/AccountsView";
 import { PropFirmHubView } from "@/components/views/PropFirmHubView";
@@ -29,6 +30,8 @@ export default function HomePage() {
     switch (currentTab) {
       case "dashboard":
         return <DashboardView onNavigate={setCurrentTab} />;
+      case "journey":
+        return <PropJourneyView />;
       case "fleet":
         return <FleetCommandView />;
       case "accounts":

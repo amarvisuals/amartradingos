@@ -19,10 +19,12 @@ import {
   Layers,
   Radio,
   Building2,
+  Compass,
 } from "lucide-react";
 
 export type NavTab =
   | "dashboard"
+  | "journey"
   | "fleet"
   | "accounts"
   | "prop-firms"
@@ -48,6 +50,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, unreadCount = 0 }) => {
   const navItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "journey", label: "My Prop Firm Journey", icon: Compass, badge: "ROI" },
     { id: "fleet", label: "Fleet Command (6 Bots)", icon: Radio, badge: "Live" },
     { id: "accounts", label: "Accounts & Challenges", icon: Layers },
     { id: "prop-firms", label: "Prop Partners & Deals", icon: Building2, badge: "Deals" },

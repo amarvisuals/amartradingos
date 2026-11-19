@@ -11,6 +11,10 @@ import {
   X,
   RefreshCw,
   AlertTriangle,
+  ExternalLink,
+  Wallet,
+  Zap,
+  Sparkles,
 } from "lucide-react";
 import { Payout, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -161,6 +165,87 @@ export const PayoutManagerView: React.FC = () => {
           <Plus className="w-4 h-4" />
           <span>Record Payout Request</span>
         </button>
+      </div>
+
+      {/* Real Payout Wallets 1-Click Gateways */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Rise Works Wallet */}
+        <div className="bg-terminal-surface border border-terminal-border rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-terminal-blue/60 transition-colors">
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-terminal-blue/15 border border-terminal-blue/30 flex items-center justify-center font-bold text-terminal-blue font-mono text-sm">
+                  RISE
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-terminal-primary flex items-center gap-1.5">
+                    Rise Works Payout Wallet
+                    <span className="w-2 h-2 rounded-full bg-terminal-emerald animate-pulse" />
+                  </h3>
+                  <p className="text-[10px] text-terminal-muted font-mono">Contractor Payout Rail • USD / EUR / Crypto</p>
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-terminal-emerald/10 text-terminal-emerald border border-terminal-emerald/20 font-semibold">
+                ACTIVE GATEWAY
+              </span>
+            </div>
+            <p className="text-xs text-terminal-muted mt-2.5 leading-relaxed">
+              Official institutional contractor payout rail used by prop firms (Funding Pips, Blue Guardian, etc.) for direct bank wire and stablecoin payouts.
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-terminal-border flex items-center justify-between">
+            <span className="text-[11px] font-mono text-terminal-muted">Official Portal: app.rise.works</span>
+            <a
+              href="https://app.rise.works"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded text-xs font-mono font-medium flex items-center gap-1.5 transition shadow-sm"
+            >
+              <span>Open Rise Wallet</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+
+        {/* Binance Crypto Wallet */}
+        <div className="bg-terminal-surface border border-terminal-border rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-terminal-yellow/60 transition-colors">
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-terminal-yellow/15 border border-terminal-yellow/30 flex items-center justify-center font-bold text-terminal-yellow font-mono text-sm">
+                  BINANCE
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-terminal-primary flex items-center gap-1.5">
+                    Binance Funding &amp; Spot Wallet
+                    <span className="w-2 h-2 rounded-full bg-terminal-emerald animate-pulse" />
+                  </h3>
+                  <p className="text-[10px] text-terminal-muted font-mono">USDT / USDC Multi-Chain • Sub-Second Receipt</p>
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-terminal-yellow/10 text-terminal-yellow border border-terminal-yellow/20 font-semibold">
+                CRYPTO DIRECT
+              </span>
+            </div>
+            <p className="text-xs text-terminal-muted mt-2.5 leading-relaxed">
+              Instant crypto withdrawal destination for NYS Markets and prop payouts via USDT (TRC-20 / BEP-20 / ERC-20) with immediate P2P bank liquidation.
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-terminal-border flex items-center justify-between">
+            <span className="text-[11px] font-mono text-terminal-muted">Official Portal: binance.com/wallet</span>
+            <a
+              href="https://www.binance.com/en/my/wallet/overview"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-1.5 bg-[#f59e0b] hover:bg-[#d97706] text-black font-semibold rounded text-xs font-mono flex items-center gap-1.5 transition shadow-sm"
+            >
+              <span>Open Binance Wallet</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
       </div>
 
       {/* KPI Cards */}
