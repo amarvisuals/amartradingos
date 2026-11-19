@@ -1,21 +1,22 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --background: #080B1E;
+  --background: #5A6980;
   --foreground: #F8FAFC;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #5A6980;
+  color: #F8FAFC;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
   background-image: 
-    radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 85% 20%, rgba(0, 210, 255, 0.06) 0%, transparent 40%),
-    radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
+    radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.04) 0%, transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(0, 0, 0, 0.12) 0%, transparent 40%);
   background-attachment: fixed;
 }
 
@@ -26,11 +27,11 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #080B1E;
+  background: rgba(15, 23, 42, 0.3);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1B2562;
+  background: #3B4B64;
   border-radius: 9999px;
 }
 
@@ -38,28 +39,37 @@ body {
   background: #00D2FF;
 }
 
-/* Number Monospace */
+/* Typography Helpers */
+.font-display {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.025em;
+}
+
 .num-mono {
-  font-family: "JetBrains Mono", "Fira Code", monospace;
+  font-family: 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Glassmorphism & Console Bezel Effect */
-.console-frame {
-  background: rgba(13, 19, 56, 0.7);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(99, 102, 241, 0.18);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1), 0 20px 45px -10px rgba(0, 0, 0, 0.7);
+/* Reference Exact Card Styles */
+.card-white {
+  background: #FFFFFF;
+  color: #1E293B;
+  border-radius: 22px;
+  box-shadow: 0 6px 24px -4px rgba(10, 20, 40, 0.08), 0 1px 3px rgba(10, 20, 40, 0.04);
 }
 
-.card-gloss {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+.card-dark-petrol {
+  background: linear-gradient(145deg, #0D1C34 0%, #122442 100%);
+  color: #FFFFFF;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px -5px rgba(5, 12, 28, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Metallic Prop Card Shimmer */
-.prop-card-shimmer {
-  background: linear-gradient(135deg, #10163C 0%, #1A225A 45%, #0C1236 100%);
-  box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(0, 210, 255, 0.25);
+/* Outer Tablet Console Frame from Reference */
+.tablet-console-frame {
+  background: #1E2638;
+  border-radius: 36px;
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
