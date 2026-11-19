@@ -6,6 +6,14 @@ from database.models import TradingAccount, AccountRule, AccountSnapshot, Tradin
 from shared.schemas.risk import AccountRiskAnalysisOut
 
 
+def to_utc_aware(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def calculate_account_risk(account: TradingAccount, db: Session) -> AccountRiskAnalysisOut:
     now = datetime.now(timezone.utc)
     rules = account.rules
@@ -21,12 +29,14 @@ def calculate_account_risk(account: TradingAccount, db: Session) -> AccountRiskA
     is_stale = False
     warning_notes: List[str] = []
 
+    snap_time = to_utc_aware(last_snapshot.timestamp) if last_snapshot else None
+
     if last_snapshot is None:
         is_stale = True
         warning_notes.append("No recorded snapshots found for account. Using current ledger values.")
-    elif account.is_mt5_linked and (now - last_snapshot.timestamp) > timedelta(minutes=15):
+    elif account.is_mt5_linked and snap_time and (now - snap_time) > timedelta(minutes=15):
         is_stale = True
-        warning_notes.append(f"MT5 snapshot is stale (last recorded at {last_snapshot.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC')}).")
+        warning_notes.append(f"MT5 snapshot is stale (last recorded at {snap_time.strftime('%Y-%m-%d %H:%M:%S UTC')}).")
 
     starting_balance = Decimal(str(account.starting_balance))
     current_balance = Decimal(str(account.current_balance))
@@ -38,10 +48,12 @@ def calculate_account_risk(account: TradingAccount, db: Session) -> AccountRiskA
     if now < today_reset:
         today_reset -= timedelta(days=1)
 
+    today_reset_naive = today_reset.replace(tzinfo=None)
+
     # Find snapshot closest to today's reset time
     reset_snapshot = db.query(AccountSnapshot).filter(
         AccountSnapshot.account_id == account.id,
-        AccountSnapshot.timestamp <= today_reset
+        (AccountSnapshot.timestamp <= today_reset) | (AccountSnapshot.timestamp <= today_reset_naive)
     ).order_by(AccountSnapshot.timestamp.desc()).first()
 
     if reset_snapshot:
