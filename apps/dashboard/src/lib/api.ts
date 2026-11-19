@@ -27,3 +27,6 @@ export async function fetchApi<T>(endpoint: string, options?: RequestInit): Prom
   return res.json();
 }
 
+export async function fetchDashboardSummary(): Promise<any> {
+  return fetchApi<any>("/dashboard/summary");
+}

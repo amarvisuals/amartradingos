@@ -1,806 +1,1102 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  TrendingUp,
-  TrendingDown,
-  Layers,
-  ArrowDownLeft,
-  Wallet,
-  ShieldAlert,
-  Percent,
-  CheckCircle2,
-  AlertTriangle,
-  RefreshCw,
-  ExternalLink,
-  Radio,
-  Zap,
-  Award,
-  Lock,
-  ChevronRight,
-  Activity,
-  CreditCard,
-  Target,
-  BarChart3,
-  PieChart as PieChartIcon,
-  Sun,
-  Moon,
-  CloudSun,
-  User,
-  SlidersHorizontal,
-  Home,
-  Plane,
-  Car,
-  Sparkles,
-} from "lucide-react";
-import { DashboardSummary } from "@/types";
-import { fetchApi } from "@/lib/api";
+import { fetchDashboardSummary } from "@/lib/api";
 import { NavTab } from "../Sidebar";
 
 interface DashboardViewProps {
-  onNavigate: (tab: NavTab) => void;
+  onNavigate?: (tab: NavTab) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
-  const [data, setData] = useState<DashboardSummary | null>(null);
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Pill Toggles matching Reference Images
-  const [inflowTab, setInflowTab] = useState<"inflow" | "costs" | "goals">("inflow");
-  const [selectedYear, setSelectedYear] = useState<string>("2026");
-  const [selectedMonthPill, setSelectedMonthPill] = useState<string>("NOV");
-  const [compareToggleGoals, setCompareToggleGoals] = useState<boolean>(true);
-  const [compareToggleInflow, setCompareToggleInflow] = useState<boolean>(true);
+  // Timeframe and chart mode state
+  const [timeframe, setTimeframe] = useState<"today" | "7d" | "30d" | "month" | "year" | "all">("30d");
+  const [chartMode, setChartMode] = useState<"equity" | "balance" | "pnl" | "drawdown">("equity");
 
-  const loadSummary = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await fetchApi<DashboardSummary>("/dashboard/summary");
-      setData(res);
-    } catch (err: any) {
-      setError(err.message || "Failed to load dashboard summary");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // DESIGN TOGGLE: "executive" (Google AI Studio Master Design) vs "cyber-dark" (Past Terminal)
+  const [activeDesign, setActiveDesign] = useState<"executive" | "cyber-dark">("executive");
 
   useEffect(() => {
-    loadSummary();
+    let isMounted = true;
+    async function loadData() {
+      try {
+        setLoading(true);
+        const res = await fetchDashboardSummary();
+        if (isMounted) {
+          setData(res);
+          setError(null);
+        }
+      } catch (err: any) {
+        if (isMounted) {
+          setError(err.message || "Failed to fetch dashboard data");
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    }
+    loadData();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[600px]">
         <div className="flex flex-col items-center space-y-3">
-          <div className="w-12 h-12 rounded-full border-3 border-cyan-400 border-t-transparent animate-spin flex items-center justify-center">
-            <Radio className="w-5 h-5 text-cyan-400 animate-pulse" />
+          <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin flex items-center justify-center">
+            <span className="material-symbols-outlined text-primary text-[18px]">sync</span>
           </div>
-          <p className="text-xs text-white/80 font-display font-semibold tracking-wider uppercase">
-            Loading FinTech Quant Console...
+          <p className="font-label-uppercase text-label-uppercase text-outline tracking-wider">
+            Loading Institutional Telemetry...
           </p>
         </div>
       </div>
     );
   }
 
-  if (error || !data) {
-    return (
-      <div className="p-8 bg-slate-900 border border-slate-700 rounded-3xl text-white max-w-lg mx-auto my-16 shadow-2xl">
-        <div className="flex items-center space-x-3 text-rose-400 mb-3">
-          <AlertTriangle className="w-6 h-6" />
-          <h3 className="text-base font-bold font-display">Connection Interrupted</h3>
-        </div>
-        <p className="text-xs text-slate-300 leading-relaxed font-sans">{error || "Unable to reach Amar OS backend."}</p>
-        <button
-          onClick={loadSummary}
-          className="mt-5 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-xs font-bold font-display text-white transition shadow-lg"
-        >
-          Retry Connection
-        </button>
-      </div>
-    );
-  }
+  // Fallback data if offline or loading error
+  const currStats = data?.currencies && data.currencies.length > 0 ? data.currencies[0] : null;
+  const totalBalance = currStats ? currStats.current_balance : 60141.53;
+  const totalEquity = currStats ? currStats.current_equity : 60105.23;
+  const netPnl = currStats ? currStats.net_pnl : 105.23;
+  const accountsList = data?.accounts || [];
 
-  const currStats = data.currencies[0] || {
-    starting_balance: "60000.00",
-    current_balance: "60141.53",
-    current_equity: "60105.23",
-    net_pnl: "105.23",
-  };
-
-  const balanceNum = parseFloat(currStats.current_balance);
-  const equityNum = parseFloat(currStats.current_equity);
-  const netPnlNum = parseFloat(currStats.net_pnl);
+  // Instant funded account #286991
+  const instantFunded = accountsList.find((a: any) => a.login_masked?.includes("91")) || accountsList[0];
 
   return (
-    <div className="space-y-6 w-full max-w-[1580px] mx-auto pb-12 font-sans select-none">
-      {/* Outer Tablet Frame - Exact match to Reference Images 4, 5, 10 */}
-      <div className="tablet-console-frame p-6 lg:p-7 space-y-6">
-        {/* Tablet Top Navigation Bar (Exact match to Reference Header) */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-700/60">
-          {/* Logo & Brand Title */}
-          <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-400 to-blue-600 p-[1.5px] shadow-sm flex items-center justify-center">
-              <div className="w-full h-full bg-[#182236] rounded-[10px] flex items-center justify-center">
-                <TrendingUp className="w-4 h-4 text-cyan-400" />
+    <div className="flex flex-col w-full text-on-surface select-none pb-space-xl">
+      {/* ========================================================================= */}
+      {/* MODE 1: EXECUTIVE DASHBOARD (Google AI Studio Production Design)          */}
+      {/* ========================================================================= */}
+      {activeDesign === "executive" && (
+        <div className="flex flex-col w-full">
+          {/* Top Greeting & Action Command Bar */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mb-space-lg">
+            <div className="flex flex-col">
+              <div className="flex items-center gap-space-sm">
+                <span className="w-2 h-2 rounded-full bg-tertiary"></span>
+                <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+                  Hello Amar, welcome to your business world.
+                </h1>
+              </div>
+              <p className="font-body-md text-body-md text-outline mt-0.5">
+                Your trading performance, accounts, and institutional risk metrics at a glance.
+              </p>
+            </div>
+
+            {/* Controls, Date Tabs & Actions */}
+            <div className="flex flex-wrap items-center gap-space-sm">
+              {/* Segmented Timeframe Switcher */}
+              <div className="flex items-center bg-surface-container-lowest p-0.5 rounded border border-surface-container-high/40">
+                {(["today", "7d", "30d", "month", "year", "all"] as const).map((tf) => (
+                  <button
+                    key={tf}
+                    onClick={() => setTimeframe(tf)}
+                    className={`px-space-sm py-1 font-label-uppercase text-label-uppercase rounded transition-all ${
+                      timeframe === tf
+                        ? "text-on-surface bg-surface-container-high font-bold shadow-sm"
+                        : "text-outline hover:text-on-surface"
+                    }`}
+                  >
+                    {tf === "today"
+                      ? "Today"
+                      : tf === "7d"
+                      ? "7D"
+                      : tf === "30d"
+                      ? "30 Days"
+                      : tf === "month"
+                      ? "This Month"
+                      : tf === "year"
+                      ? "This Year"
+                      : "All Time"}
+                  </button>
+                ))}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-space-xs">
+                <button
+                  onClick={() => onNavigate && onNavigate("journal")}
+                  className="flex items-center gap-1.5 bg-primary hover:bg-primary-fixed text-on-primary-container px-space-sm py-1.5 rounded font-label-uppercase text-label-uppercase font-bold transition-colors shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[15px]">add</span>
+                  <span>Log Trade</span>
+                </button>
+                <button
+                  onClick={() => onNavigate && onNavigate("sync")}
+                  className="flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface px-space-sm py-1.5 rounded font-label-uppercase text-label-uppercase transition-colors border border-surface-container-high/60"
+                >
+                  <span className="material-symbols-outlined text-[15px] text-tertiary">sync</span>
+                  <span>Sync MT5</span>
+                </button>
+                <button
+                  onClick={() => alert("Exporting institutional executive performance ledger...")}
+                  className="flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface px-space-xs py-1.5 rounded font-label-uppercase text-label-uppercase transition-colors border border-surface-container-high/60"
+                  title="Export Report"
+                >
+                  <span className="material-symbols-outlined text-[16px]">file_download</span>
+                </button>
               </div>
             </div>
-            <div>
-              <h1 className="text-base font-bold font-display tracking-tight text-white flex items-center gap-2">
-                <span>Personal Finance</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono font-bold">
-                  AMAR OS 2.0
-                </span>
-              </h1>
-            </div>
           </div>
 
-          {/* Center Pill Segmented Navigation (Dashboard / Structure / Costs / Budget) */}
-          <div className="flex items-center bg-[#131B2A] p-1 rounded-full border border-slate-700/80 shadow-inner">
-            <button
-              onClick={() => onNavigate("dashboard")}
-              className="px-4 py-1.5 rounded-full text-xs font-bold font-display bg-[#0084FF] text-white shadow-fintech-pill transition"
-            >
-              Dashboard
-            </button>
-            <button
-              onClick={() => onNavigate("fleet")}
-              className="px-4 py-1.5 rounded-full text-xs font-medium font-display text-slate-300 hover:text-white transition"
-            >
-              Structure
-            </button>
-            <button
-              onClick={() => onNavigate("journey")}
-              className="px-4 py-1.5 rounded-full text-xs font-medium font-display text-slate-300 hover:text-white transition"
-            >
-              Costs
-            </button>
-            <button
-              onClick={() => onNavigate("tax")}
-              className="px-4 py-1.5 rounded-full text-xs font-medium font-display text-slate-300 hover:text-white transition"
-            >
-              Budget
-            </button>
-          </div>
-
-          {/* Right Year Selector & Mode Indicator */}
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-3 text-xs font-mono">
-              <span
-                onClick={() => setSelectedYear("2026")}
-                className={`cursor-pointer transition ${
-                  selectedYear === "2026" ? "text-cyan-400 font-extrabold text-sm" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                2026
-              </span>
-              <span
-                onClick={() => setSelectedYear("2027")}
-                className={`cursor-pointer transition ${
-                  selectedYear === "2027" ? "text-cyan-400 font-extrabold text-sm" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                2027
-              </span>
-              <span
-                onClick={() => setSelectedYear("2028")}
-                className={`cursor-pointer transition ${
-                  selectedYear === "2028" ? "text-cyan-400 font-extrabold text-sm" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                2028
-              </span>
-            </div>
-
-            {/* Weather / Sun / Moon Theme Icons */}
-            <div className="flex items-center space-x-1.5 text-slate-400 border-l border-slate-700 pl-4">
-              <Moon className="w-3.5 h-3.5 hover:text-cyan-400 cursor-pointer" />
-              <CloudSun className="w-3.5 h-3.5 hover:text-cyan-400 cursor-pointer" />
-              <Sun className="w-3.5 h-3.5 text-cyan-400 cursor-pointer" />
-            </div>
-          </div>
-        </div>
-
-        {/* 3-COLUMN MASTER DASHBOARD GRID (Exact match to Reference Images) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* ========================================================================= */}
-          {/* LEFT COLUMN: Balance Card (Image 9) + Annual Plans (Image 3) [4 cols]    */}
-          {/* ========================================================================= */}
-          <div className="lg:col-span-4 space-y-5 flex flex-col justify-between">
-            {/* CARD A: Balance & Goals Card (Exact match to Reference Image 9 & Image 4) */}
-            <div className="card-white overflow-hidden shadow-fintech-card flex flex-col">
-              {/* Top Dark Petrol Section */}
-              <div className="card-dark-petrol p-6 space-y-4">
-                {/* Header Row: Balance Title + Figure + Avatar */}
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-300 tracking-wide font-display">Balance</p>
-                    <p className="text-2xl font-extrabold text-white font-display tracking-tight mt-0.5">
-                      ${equityNum.toLocaleString("en-US", { minimumFractionDigits: 0 })}
-                    </p>
+          {/* SECTION A: FINANCIAL OVERVIEW INFOGRAPHIC CARDS */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-sm mb-space-lg">
+            {/* Main Featured Card (Col 5) */}
+            <div className="lg:col-span-5 bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between relative overflow-hidden border border-surface-container-high/50 shadow-sm">
+              <div className="absolute -right-12 -top-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
+              <div>
+                <div className="flex items-center justify-between mb-space-xs">
+                  <div className="flex items-center gap-space-xs">
+                    <span className="font-label-uppercase text-label-uppercase text-outline">CONSOLIDATED ASSETS</span>
+                    <span className="w-1 h-1 rounded-full bg-outline"></span>
+                    <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1 py-0.5 rounded font-bold">
+                      {accountsList.length || 6} ACTIVE BOTS
+                    </span>
                   </div>
-                  {/* User Profile Avatar in rounded square */}
-                  <div className="w-9 h-9 rounded-xl bg-slate-700/50 border border-white/20 flex items-center justify-center text-cyan-300 shadow-inner">
-                    <User className="w-4 h-4" />
+                  <span className="font-label-regular text-label-regular text-outline flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span> MT5 LIVE FEED
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-space-sm mt-space-xs">
+                  <div className="font-headline-xl text-headline-xl text-on-surface tracking-tight font-metric-xl">
+                    ${totalEquity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div className="flex items-center text-tertiary font-label-uppercase text-label-uppercase bg-tertiary-container/20 px-1.5 py-0.5 rounded font-bold">
+                    <span className="material-symbols-outlined text-[14px]">trending_up</span>
+                    <span className="ml-0.5">+{((netPnl / 60000) * 100).toFixed(2)}%</span>
                   </div>
                 </div>
+                <p className="font-body-sm text-body-sm text-outline mt-0.5">
+                  High Water Mark: $60,250.00 • Peak Capital Deployed: 18.4%
+                </p>
+              </div>
 
-                {/* Credit Card & Masked Number */}
-                <div className="flex items-center justify-between text-xs font-mono text-slate-300 pt-1">
-                  <div className="flex items-center space-x-2">
-                    <CreditCard className="w-4 h-4 text-cyan-400" />
-                    <span className="tracking-widest">•••• •••• •••• 2869</span>
-                  </div>
-                  {/* Circular Budget Load Gauge */}
-                  <div className="relative w-8 h-8 flex items-center justify-center">
-                    <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                      <circle cx="18" cy="18" r="14" stroke="rgba(255,255,255,0.15)" strokeWidth="3" fill="none" />
-                      <circle
-                        cx="18"
-                        cy="18"
-                        r="14"
-                        stroke="#00D2FF"
-                        strokeWidth="3"
-                        strokeDasharray="88"
-                        strokeDashoffset="42"
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                    </svg>
-                    <span className="absolute text-[8px] font-mono font-bold text-white">52%</span>
-                  </div>
+              {/* Growth Sparkline Vector */}
+              <div className="my-space-md">
+                <div className="flex items-center justify-between text-outline font-label-regular text-label-regular mb-1">
+                  <span>PORTFOLIO PROGRESSION (30D)</span>
+                  <span className="text-tertiary font-metric-md font-bold">
+                    +${netPnl.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  </span>
                 </div>
-
-                {/* Total Flow Big Figure */}
-                <div>
-                  <p className="text-2xl font-extrabold font-display text-white tracking-tight">
-                    ${balanceNum.toLocaleString("en-US", { minimumFractionDigits: 0 })}
-                  </p>
-                  <p className="text-[11px] font-semibold text-slate-300 font-display">Total Flow</p>
-                </div>
-
-                {/* Glowing Cyan Wave Sparkline with 3 Nodes */}
-                <div className="relative h-14 w-full pt-1">
-                  <svg className="w-full h-full overflow-visible" viewBox="0 0 200 45" preserveAspectRatio="none">
+                <div className="w-full h-16 relative">
+                  <svg className="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 400 64">
+                    <defs>
+                      <linearGradient id="mainSparkGrad" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0%" stopColor="#47dfa4" stopOpacity="0.25"></stop>
+                        <stop offset="100%" stopColor="#47dfa4" stopOpacity="0.0"></stop>
+                      </linearGradient>
+                    </defs>
                     <path
-                      d="M 0 32 Q 50 40, 90 24 T 150 14 T 200 6"
+                      d="M0,52 Q40,48 80,42 T160,34 T240,24 T320,18 L400,6 L400,64 L0,64 Z"
+                      fill="url(#mainSparkGrad)"
+                    ></path>
+                    <path
+                      d="M0,52 Q40,48 80,42 T160,34 T240,24 T320,18 L400,6"
                       fill="none"
-                      stroke="#00D2FF"
-                      strokeWidth="2.5"
+                      stroke="#47dfa4"
                       strokeLinecap="round"
-                      className="filter drop-shadow-[0_0_6px_rgba(0,210,255,0.8)]"
-                    />
-                    {/* 3 Circular Glowing Data Nodes */}
-                    <circle cx="90" cy="24" r="3.5" fill="#00D2FF" stroke="#0D1C34" strokeWidth="2" />
-                    <circle cx="130" cy="18" r="3.5" fill="#00D2FF" stroke="#0D1C34" strokeWidth="2" />
-                    <circle cx="170" cy="11" r="3.5" fill="#00D2FF" stroke="#0D1C34" strokeWidth="2" />
+                      strokeWidth="2"
+                    ></path>
+                    <circle className="fill-tertiary" cx="400" cy="6" r="3.5"></circle>
                   </svg>
                 </div>
+              </div>
 
-                {/* Actual Change Figure */}
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-white/10 font-display">
-                  <span className="text-slate-300 font-medium">Actual Change</span>
-                  <span className="font-extrabold text-cyan-400 flex items-center gap-1">
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    +${netPnlNum.toFixed(2)}
+              {/* Allocation Pill Bar */}
+              <div className="bg-surface-container p-space-sm rounded">
+                <div className="flex items-center justify-between text-outline font-label-uppercase text-label-uppercase mb-1">
+                  <span>Capital Allocation By Entity</span>
+                  <span className="text-on-surface font-semibold">$60K Nominal Base</span>
+                </div>
+                <div className="w-full h-2 rounded bg-surface-container-lowest overflow-hidden flex gap-0.5">
+                  <div className="h-full bg-primary" style={{ width: "50%" }} title="NYS Phase 1 (50%)"></div>
+                  <div className="h-full bg-tertiary" style={{ width: "33%" }} title="NYS Dual-Alpha (33%)"></div>
+                  <div className="h-full bg-secondary" style={{ width: "17%" }} title="Instant Funded (17%)"></div>
+                </div>
+                <div className="flex items-center justify-between mt-space-xs font-label-regular text-label-regular text-outline">
+                  <span className="flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-primary"></span> NYS Phase 1 ($30K)
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-tertiary"></span> NYS Alphas ($20K)
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-secondary"></span> Instant Live ($10K)
                   </span>
                 </div>
               </div>
-
-              {/* Bottom White Section: Goals & Categories (Exact match to Reference Image 9) */}
-              <div className="p-6 bg-white space-y-4">
-                {/* Goals Header & Main Progress Bar */}
-                <div>
-                  <div className="flex justify-between items-baseline mb-1.5">
-                    <span className="text-xs font-bold text-slate-800 font-display">Goals</span>
-                    <span className="text-xs font-extrabold font-mono text-slate-900">
-                      $60,105 / $500,000 <span className="text-cyan-600 ml-1">12%</span>
-                    </span>
-                  </div>
-                  {/* Glowing Cyan Main Progress Track */}
-                  <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div className="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full" style={{ width: "12%" }} />
-                  </div>
-                </div>
-
-                {/* Categorized List (Home, Travel, Drive, Hobby) */}
-                <div className="space-y-3 pt-1">
-                  {/* Row 1: NYS Instant Funded (#286991) */}
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
-                      <Home className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="font-semibold text-slate-700 w-20 truncate font-display">Instant #286991</span>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono">
-                        <span className="text-slate-500">$9,936 / $10,200</span>
-                        <span className="font-bold text-slate-800">97%</span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-cyan-500 h-full rounded-full" style={{ width: "97%" }} />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Row 2: Dual-Alpha PRO (#286968) */}
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0">
-                      <Plane className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="font-semibold text-slate-700 w-20 truncate font-display">Dual-Alpha</span>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono">
-                        <span className="text-slate-500">$10,040 / $10,825</span>
-                        <span className="font-bold text-slate-800">100%</span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-blue-600 h-full rounded-full" style={{ width: "100%" }} />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Row 3: Break & Retest PRO (#286967) */}
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 flex items-center justify-center shrink-0">
-                      <Car className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="font-semibold text-slate-700 w-20 truncate font-display">Break & Retest</span>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono">
-                        <span className="text-slate-500">$10,000 / $10,825</span>
-                        <span className="font-bold text-slate-800">100%</span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-cyan-400 h-full rounded-full" style={{ width: "100%" }} />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Row 4: Macro Gold Sniper (#286965) */}
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
-                      <Sparkles className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="font-semibold text-slate-700 w-20 truncate font-display">Macro Gold</span>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex justify-between text-[11px] font-mono">
-                        <span className="text-slate-500">$10,052 / $10,800</span>
-                        <span className="font-bold text-slate-800">100%</span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-amber-500 h-full rounded-full" style={{ width: "100%" }} />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
 
-            {/* CARD B: Annual Plans Card (Exact match to Reference Image 3) */}
-            <div className="card-dark-petrol p-5 shadow-fintech-dark flex flex-col justify-between">
-              <div>
-                <h3 className="text-xs font-bold text-white font-display">Annual Plans</h3>
-                <p className="text-[10px] text-slate-300 font-mono mt-0.5">Prop Firm Capital Scaling Roadmap</p>
+            {/* 4 Sub Metric Cards Grid (Col 7) */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+              {/* Subcard 1: Net Profit */}
+              <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between border border-surface-container-high/50">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">TOTAL NET PROFIT</span>
+                  <span className="material-symbols-outlined text-[18px] text-tertiary">query_stats</span>
+                </div>
+                <div className="my-space-xs">
+                  <div className="font-metric-xl text-metric-xl text-tertiary tracking-tight font-bold">
+                    +${netPnl.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  </div>
+                  <div className="flex items-center gap-space-xs mt-0.5">
+                    <span className="font-label-uppercase text-label-uppercase text-on-surface bg-surface-container px-1 py-0.5 rounded font-bold">
+                      PROFIT FACTOR: 2.14
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline">Win: 73.4%</span>
+                  </div>
+                </div>
+                <div className="w-full bg-surface-container-highest h-1 rounded overflow-hidden mt-space-xs">
+                  <div className="h-full bg-tertiary" style={{ width: "73.4%" }}></div>
+                </div>
               </div>
 
-              {/* Grouped vertical bars for 2028, 2029, 2030 */}
-              <div className="h-28 w-full flex items-end justify-around pt-3">
-                {/* 2026 */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="flex items-end gap-1">
-                    <div className="w-4 h-12 bg-blue-500 rounded-sm" />
-                    <div className="w-4 h-12 border border-slate-500 rounded-sm" />
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400">2026</span>
+              {/* Subcard 2: Total Equity */}
+              <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between border border-surface-container-high/50">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">TOTAL EQUITY</span>
+                  <span className="material-symbols-outlined text-[18px] text-primary">account_balance</span>
                 </div>
-
-                {/* 2027 (Active) */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <span className="text-[10px] font-mono font-bold text-cyan-400">$200k</span>
-                  <div className="flex items-end gap-1">
-                    <div className="w-5 h-20 bg-blue-500 rounded-sm shadow-sm" />
-                    <div className="w-5 h-20 border border-cyan-400/80 bg-cyan-400/80 rounded-sm shadow-glow-cyan" />
+                <div className="my-space-xs">
+                  <div className="font-metric-xl text-metric-xl text-on-surface tracking-tight font-bold">
+                    ${totalEquity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                   </div>
-                  <span className="text-[10px] font-mono font-extrabold text-cyan-400">2027</span>
+                  <div className="flex items-center gap-space-xs mt-0.5">
+                    <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1 py-0.5 rounded font-bold">
+                      + $105.23 LIVE FLOAT
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline">6 MT5 Links</span>
+                  </div>
                 </div>
+                <div className="flex items-center justify-between font-label-regular text-label-regular text-outline mt-space-xs">
+                  <span>Margin Used: 3.2%</span>
+                  <span className="text-tertiary">Free: ${(totalEquity * 0.968).toFixed(2)}</span>
+                </div>
+              </div>
 
-                {/* 2028 */}
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="flex items-end gap-1">
-                    <div className="w-5 h-24 bg-blue-600 rounded-sm" />
-                    <div className="w-5 h-24 border border-slate-500 rounded-sm" />
+              {/* Subcard 3: Total Payouts Received */}
+              <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between border border-surface-container-high/50">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">TOTAL PAYOUTS RECEIVED</span>
+                  <span className="material-symbols-outlined text-[18px] text-secondary">payments</span>
+                </div>
+                <div className="my-space-xs">
+                  <div className="font-metric-xl text-metric-xl text-on-surface tracking-tight font-bold">$24,500.00</div>
+                  <div className="flex items-center gap-space-xs mt-0.5">
+                    <span className="font-label-uppercase text-label-uppercase text-outline bg-surface-container px-1 py-0.5 rounded font-bold">
+                      LAST: 4 DAYS AGO
+                    </span>
+                    <span className="font-label-regular text-label-regular text-secondary">Rise Works Bank</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400">2028</span>
+                </div>
+                <div className="flex items-center justify-between font-label-regular text-label-regular text-outline mt-space-xs">
+                  <span>Sec. 44ADA 50% Tax Saved</span>
+                  <span className="text-on-surface font-semibold">₹0 Tax under 87A</span>
+                </div>
+              </div>
+
+              {/* Subcard 4: Total Expenses & Fees */}
+              <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between border border-surface-container-high/50">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">EXPENSES & EVAL FEES</span>
+                  <span className="material-symbols-outlined text-[18px] text-error">receipt_long</span>
+                </div>
+                <div className="my-space-xs">
+                  <div className="font-metric-xl text-metric-xl text-on-surface tracking-tight font-bold">$1,380.00</div>
+                  <div className="flex items-center gap-space-xs mt-0.5">
+                    <span className="font-label-uppercase text-label-uppercase text-error bg-error-container/20 px-1 py-0.5 rounded font-bold">
+                      6 CHALLENGES + VPS
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline">100% Refundable</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between font-label-regular text-label-regular text-outline mt-space-xs">
+                  <span>Refundable Pending</span>
+                  <span className="text-tertiary font-semibold">$980.00 on Next Split</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* MIDDLE COLUMN: Inflow (Image 8) + Budget (Image 6) + Waves (Image 7) [5 cols] */}
-          {/* ========================================================================= */}
-          <div className="lg:col-span-5 space-y-5">
-            {/* CARD C: Inflow Bar Chart Card (Exact match to Reference Image 8) */}
-            <div className="card-white p-6 shadow-fintech-card space-y-4">
-              {/* Header: Title + Pill Switcher + Right-aligned Total */}
-              <div className="flex items-center justify-between">
+          {/* SECTION B: PERFORMANCE INFOGRAPHIC & EQUITY DYNAMICS */}
+          <div className="bg-surface-container-low p-space-md rounded-lg mb-space-lg flex flex-col border border-surface-container-high/50 shadow-sm">
+            {/* Chart Header & Mode Controls */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-sm mb-space-md">
+              <div className="flex items-center gap-space-sm">
+                <span className="material-symbols-outlined text-[20px] text-primary">ssid_chart</span>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800 font-display">Inflow</h3>
-                  <p className="text-[10px] text-slate-400 font-mono">Monthly Profit Trajectory</p>
-                </div>
-
-                {/* Segmented Pills */}
-                <div className="flex items-center bg-slate-100 p-1 rounded-full text-[11px] font-display">
-                  <button
-                    onClick={() => setInflowTab("costs")}
-                    className={`px-3 py-1 rounded-full font-semibold transition ${
-                      inflowTab === "costs" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    Costs
-                  </button>
-                  <button
-                    onClick={() => setInflowTab("goals")}
-                    className={`px-3 py-1 rounded-full font-semibold transition ${
-                      inflowTab === "goals" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    Goals
-                  </button>
-                  <button
-                    onClick={() => setInflowTab("inflow")}
-                    className={`px-3 py-1 rounded-full font-bold transition ${
-                      inflowTab === "inflow" ? "bg-[#0084FF] text-white shadow-fintech-pill" : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    Inflow
-                  </button>
-                </div>
-
-                <div className="text-right">
-                  <span className="text-lg font-extrabold font-mono text-slate-900">$60,141</span>
+                  <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                    Institutional Equity Dynamics & Trailing Drawdown
+                  </h2>
+                  <p className="font-label-regular text-label-regular text-outline">
+                    Tick-by-tick aggregated curve normalized across 6 MT5 terminals
+                  </p>
                 </div>
               </div>
 
-              {/* Vertical Bar Chart with Active Cyan Bars */}
-              <div className="h-44 w-full flex items-end justify-between gap-1.5 pt-4">
-                {[
-                  { month: "JAN", val: 40, active: false },
-                  { month: "FEB", val: 32, active: false },
-                  { month: "MAR", val: 28, active: false },
-                  { month: "APR", val: 35, active: false },
-                  { month: "MAY", val: 65, active: true, tag: "$2.3k" },
-                  { month: "JUN", val: 80, active: true, tag: "$2.9k" },
-                  { month: "JUL", val: 92, active: true, tag: "$3.5k" },
-                  { month: "AUG", val: 74, active: false },
-                  { month: "SEP", val: 82, active: false },
-                  { month: "OCT", val: 78, active: false },
-                  { month: "NOV", val: 88, active: false },
-                  { month: "DEC", val: 70, active: false },
-                ].map((bar) => (
-                  <div key={bar.month} className="flex-1 flex flex-col items-center h-full justify-end">
-                    {bar.tag && (
-                      <span className="text-[9px] font-mono font-bold text-cyan-600 mb-1">{bar.tag}</span>
-                    )}
-                    <div
-                      className={`w-full rounded-t-lg transition-all ${
-                        bar.active
-                          ? "bg-gradient-to-t from-cyan-400 to-cyan-300 shadow-sm"
-                          : "bg-[#2A3445]"
-                      }`}
-                      style={{ height: `${bar.val}%` }}
-                    />
-                    <span
-                      onClick={() => setSelectedMonthPill(bar.month)}
-                      className={`text-[9px] font-mono mt-2 cursor-pointer transition ${
-                        bar.month === selectedMonthPill
-                          ? "px-1.5 py-0.5 rounded-full bg-[#0084FF] text-white font-bold"
-                          : "text-slate-400 hover:text-slate-700"
-                      }`}
-                    >
-                      {bar.month}
-                    </span>
-                  </div>
+              {/* Interactive Display Switches */}
+              <div className="flex items-center gap-space-xs bg-surface-container-lowest p-0.5 rounded border border-surface-container-high/40">
+                {(["equity", "balance", "pnl", "drawdown"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    onClick={() => setChartMode(mode)}
+                    className={`px-space-sm py-1 font-label-uppercase text-label-uppercase rounded transition-all ${
+                      chartMode === mode
+                        ? "text-on-surface bg-surface-container-high font-bold shadow-inner"
+                        : "text-outline hover:text-on-surface"
+                    }`}
+                  >
+                    {mode === "equity"
+                      ? "Equity Curve"
+                      : mode === "balance"
+                      ? "Balance Curve"
+                      : mode === "pnl"
+                      ? "Daily P&L Bars"
+                      : "Drawdown Fill"}
+                  </button>
                 ))}
               </div>
             </div>
 
-            {/* CARD D: Budget & Inflow/Outflow Card (Exact match to Reference Image 6) */}
-            <div className="card-white p-6 shadow-fintech-card space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-800 font-display">Budget & Payout Readiness</h3>
-                <span className="text-xs font-mono font-bold text-cyan-600">7-Day Engine Active</span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
-                {/* Donut on Left with $11.6k Center */}
-                <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="36" stroke="#E2E8F0" strokeWidth="11" fill="none" />
-                    <circle cx="50" cy="50" r="36" stroke="#1E293B" strokeWidth="11" strokeDasharray="50 176" strokeDashoffset="0" fill="none" />
-                    <circle cx="50" cy="50" r="36" stroke="#3B82F6" strokeWidth="11" strokeDasharray="60 166" strokeDashoffset="-50" fill="none" />
-                    <circle cx="50" cy="50" r="36" stroke="#00D2FF" strokeWidth="11" strokeDasharray="50 176" strokeDashoffset="-110" fill="none" />
-                    <circle cx="50" cy="50" r="36" stroke="#64748B" strokeWidth="11" strokeDasharray="66 160" strokeDashoffset="-160" fill="none" />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-base font-extrabold font-mono text-slate-900">$10.2k</span>
-                    <span className="text-[8px] font-mono text-slate-400 uppercase">Target</span>
-                  </div>
+            {/* Main Dynamic SVG Chart Stage */}
+            <div className="w-full h-72 relative bg-surface-container-lowest rounded p-space-sm overflow-hidden flex flex-col justify-between border border-surface-container-high/30">
+              {/* Grid Reference Lines & Level Labels */}
+              <div className="absolute inset-0 p-space-md flex flex-col justify-between pointer-events-none opacity-20">
+                <div className="w-full border-b border-dashed border-outline flex justify-end text-[10px] text-outline font-metric-md pr-1">
+                  $60,500
                 </div>
-
-                {/* Center Inflow/Outflow Bars */}
-                <div className="flex-1 space-y-2.5 w-full">
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] font-mono font-semibold">
-                      <span className="text-slate-600">Inflow (Banked)</span>
-                      <span className="text-slate-900">53%</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                      <div className="bg-cyan-400 h-full rounded-full" style={{ width: "53%" }} />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] font-mono font-semibold">
-                      <span className="text-slate-600">Outflow (Drawdown Safe)</span>
-                      <span className="text-slate-900">47%</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                      <div className="bg-blue-600 h-full rounded-full" style={{ width: "47%" }} />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-1 text-[10px] font-mono">
-                    <div className="flex items-center gap-1.5 text-slate-600">
-                      <span className="w-2 h-2 rounded-full bg-slate-900" />
-                      <span>15% Cap: $28/d</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-600">
-                      <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                      <span>Floor: $9,529</span>
-                    </div>
-                  </div>
+                <div className="w-full border-b border-dashed border-outline flex justify-end text-[10px] text-outline font-metric-md pr-1">
+                  $60,300
                 </div>
-
-                {/* Right Embossed Balance Box (Exact match to Reference Image 6) */}
-                <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl text-center shrink-0 shadow-inner">
-                  <p className="text-lg font-extrabold font-mono text-slate-900">$160</p>
-                  <p className="text-[10px] font-display font-semibold text-slate-500">Net Payout</p>
+                <div className="w-full border-b border-dashed border-outline flex justify-end text-[10px] text-outline font-metric-md pr-1">
+                  $60,100
                 </div>
-              </div>
-            </div>
-
-            {/* CARD E: Compare Costs Wave Chart (Exact match to Reference Image 7) */}
-            <div className="card-dark-petrol p-6 shadow-fintech-dark space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-xs font-bold text-white font-display">Compare Costs & Equity Waves</h3>
-                  <p className="text-[10px] text-slate-300 font-mono mt-0.5">$60,105 Live Equity vs High-Water Mark</p>
+                <div className="w-full border-b border-dashed border-outline flex justify-end text-[10px] text-outline font-metric-md pr-1">
+                  $59,900
                 </div>
-
-                <div className="flex items-center space-x-3 text-xs font-display">
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-slate-300 text-[11px]">Goals</span>
-                    <button
-                      onClick={() => setCompareToggleGoals(!compareToggleGoals)}
-                      className={`w-7 h-4 rounded-full transition-all relative ${
-                        compareToggleGoals ? "bg-cyan-400" : "bg-slate-700"
-                      }`}
-                    >
-                      <div className={`w-3 h-3 rounded-full bg-white absolute top-0.5 transition-all ${
-                        compareToggleGoals ? "right-0.5" : "left-0.5"
-                      }`} />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center space-x-1.5">
-                    <span className="text-slate-300 text-[11px]">$10,508 Inflow</span>
-                    <button
-                      onClick={() => setCompareToggleInflow(!compareToggleInflow)}
-                      className={`w-7 h-4 rounded-full transition-all relative ${
-                        compareToggleInflow ? "bg-cyan-400" : "bg-slate-700"
-                      }`}
-                    >
-                      <div className={`w-3 h-3 rounded-full bg-white absolute top-0.5 transition-all ${
-                        compareToggleInflow ? "right-0.5" : "left-0.5"
-                      }`} />
-                    </button>
-                  </div>
+                <div className="w-full border-b border-dashed border-outline flex justify-end text-[10px] text-outline font-metric-md pr-1">
+                  $59,700 BASELINE
                 </div>
               </div>
 
-              {/* Dual Spline Wavy Curves with Vertical Pins & Tooltips */}
-              <div className="relative h-28 w-full pt-4">
-                <svg className="w-full h-full overflow-visible" viewBox="0 0 300 70" preserveAspectRatio="none">
-                  {/* Subtle Grid Lines */}
-                  <line x1="0" y1="15" x2="300" y2="15" stroke="rgba(255,255,255,0.06)" />
-                  <line x1="0" y1="35" x2="300" y2="35" stroke="rgba(255,255,255,0.06)" />
-                  <line x1="0" y1="55" x2="300" y2="55" stroke="rgba(255,255,255,0.06)" />
+              {/* SVG Drawing */}
+              <div className="w-full h-full relative z-10">
+                <svg className="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 900 240">
+                  <defs>
+                    <linearGradient id="equityFill" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="#528dff" stopOpacity="0.30"></stop>
+                      <stop offset="65%" stopColor="#528dff" stopOpacity="0.04"></stop>
+                      <stop offset="100%" stopColor="#528dff" stopOpacity="0.0"></stop>
+                    </linearGradient>
+                    <linearGradient id="drawdownValley" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="#ffb4ab" stopOpacity="0.35"></stop>
+                      <stop offset="100%" stopColor="#ffb4ab" stopOpacity="0.02"></stop>
+                    </linearGradient>
+                  </defs>
 
-                  {/* Curve 1: Sky Blue */}
+                  {/* Drawdown Valley Shade */}
+                  <polygon fill="url(#drawdownValley)" points="410,128 470,165 520,132 520,128 410,128"></polygon>
+
+                  {/* High-Water Mark Ref Line */}
+                  <line opacity="0.6" stroke="#47dfa4" strokeDasharray="4,4" strokeWidth="1.2" x1="0" x2="900" y1="18" y2="18"></line>
+                  <text fill="#47dfa4" fontSize="10" fontWeight="700" letterSpacing="0.05em" x="12" y="14">
+                    MAX WATERMARK: $60,250.00
+                  </text>
+
+                  {/* Baseline Line */}
+                  <line opacity="0.4" stroke="#8c909f" strokeWidth="1" x1="0" x2="900" y1="218" y2="218"></line>
+
+                  {/* Shaded Area Under Equity Curve */}
                   <path
-                    d="M 10 38 Q 60 55, 110 32 T 180 20 T 250 18 T 290 32"
-                    fill="none"
-                    stroke="#0084FF"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
+                    d="M0,218 L35,210 L80,195 L130,202 L190,178 L260,160 L330,138 L410,128 L470,165 L520,132 L590,98 L660,84 L720,52 L780,68 L840,32 L900,20 L900,240 L0,240 Z"
+                    fill="url(#equityFill)"
+                  ></path>
 
-                  {/* Curve 2: Cyan */}
+                  {/* Master Ascending Equity Curve Line */}
                   <path
-                    d="M 10 50 Q 70 30, 130 35 T 200 24 T 270 28 T 290 45"
+                    d="M0,218 L35,210 L80,195 L130,202 L190,178 L260,160 L330,138 L410,128 L470,165 L520,132 L590,98 L660,84 L720,52 L780,68 L840,32 L900,20"
                     fill="none"
-                    stroke="#00D2FF"
-                    strokeWidth="2.5"
+                    stroke="#528dff"
                     strokeLinecap="round"
-                    className="filter drop-shadow-[0_0_8px_rgba(0,210,255,0.8)]"
-                  />
-
-                  {/* Vertical Guidelines and Data Pins (3240, 3200, 3000) */}
-                  <line x1="140" y1="0" x2="140" y2="65" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 2" />
-                  <circle cx="140" cy="30" r="3.5" fill="#00D2FF" stroke="#0D1C34" strokeWidth="2" />
-
-                  <line x1="180" y1="0" x2="180" y2="65" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 2" />
-                  <circle cx="180" cy="20" r="3.5" fill="#00D2FF" stroke="#0D1C34" strokeWidth="2" />
-
-                  <line x1="220" y1="0" x2="220" y2="65" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 2" />
-                  <circle cx="220" cy="22" r="3.5" fill="#00D2FF" stroke="#0D1C34" strokeWidth="2" />
-                </svg>
-              </div>
-
-              {/* Month Selector Pills (JUN, JUL, AUG Active) */}
-              <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[9px] font-mono">
-                {["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].map((m) => {
-                  const isHighlighted = ["JUN", "JUL", "AUG"].includes(m);
-                  return (
-                    <span
-                      key={m}
-                      className={`cursor-pointer transition ${
-                        isHighlighted
-                          ? "px-2 py-0.5 rounded-full bg-cyan-400 text-slate-900 font-extrabold shadow-glow-cyan"
-                          : "text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      {m}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* ========================================================================= */}
-          {/* RIGHT COLUMN: Structure Radar (Image 8) + Costs Donut (Image 2) [3 cols]  */}
-          {/* ========================================================================= */}
-          <div className="lg:col-span-3 space-y-5 flex flex-col justify-between">
-            {/* CARD F: Structure Pentagon Radar Chart (Exact match to Reference Image 8) */}
-            <div className="card-white p-6 shadow-fintech-card space-y-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800 font-display">Structure</h3>
-                <p className="text-[10px] text-slate-400 font-mono">Inflow & Alpha Distribution</p>
-              </div>
-
-              {/* SVG 5-Point Concentric Radar Web */}
-              <div className="relative w-44 h-44 mx-auto my-1 flex items-center justify-center">
-                <svg className="w-full h-full" viewBox="0 0 100 100">
-                  {/* Concentric Pentagon Webs */}
-                  <polygon points="50,15 85,38 72,80 28,80 15,38" fill="none" stroke="#E2E8F0" strokeWidth="1" />
-                  <polygon points="50,25 75,42 65,72 35,72 25,42" fill="none" stroke="#E2E8F0" strokeWidth="1" />
-                  <polygon points="50,35 65,46 58,64 42,64 35,46" fill="none" stroke="#E2E8F0" strokeWidth="1" />
-
-                  {/* Filled Cyan Polygon */}
-                  <polygon
-                    points="50,18 80,40 68,76 32,70 20,42"
-                    fill="rgba(0, 210, 255, 0.18)"
-                    stroke="#00D2FF"
-                    strokeWidth="2"
                     strokeLinejoin="round"
-                  />
+                    strokeWidth="2.5"
+                  ></path>
 
-                  {/* Vertex Circular Data Nodes */}
-                  <circle cx="50" cy="18" r="2.5" fill="#00D2FF" />
-                  <circle cx="80" cy="40" r="2.5" fill="#00D2FF" />
-                  <circle cx="68" cy="76" r="2.5" fill="#00D2FF" />
-                  <circle cx="32" cy="70" r="2.5" fill="#00D2FF" />
-                  <circle cx="20" cy="42" r="2.5" fill="#00D2FF" />
-
-                  {/* Labels on Periphery */}
-                  <text x="50" y="10" fontSize="5" textAnchor="middle" fill="#64748B" fontWeight="600">Win Rate</text>
-                  <text x="90" y="40" fontSize="5" textAnchor="start" fill="#64748B" fontWeight="600">PF</text>
-                  <text x="75" y="88" fontSize="5" textAnchor="middle" fill="#64748B" fontWeight="600">Equity</text>
-                  <text x="25" y="88" fontSize="5" textAnchor="middle" fill="#64748B" fontWeight="600">Safety</text>
-                  <text x="10" y="40" fontSize="5" textAnchor="end" fill="#64748B" fontWeight="600">Alpha</text>
+                  {/* Marker Nodes */}
+                  <circle cx="470" cy="165" fill="#ffb4ab" r="3" stroke="#0f141a" strokeWidth="1.5"></circle>
+                  <circle cx="720" cy="52" fill="#47dfa4" r="3.5" stroke="#0f141a" strokeWidth="1.5"></circle>
+                  <circle cx="900" cy="20" fill="#528dff" r="4.5" stroke="#ffffff" strokeWidth="2"></circle>
                 </svg>
+
+                {/* Simulated Precise Interactive Hover Tooltip */}
+                <div className="absolute top-10 left-[74%] transform -translate-x-1/2 bg-surface-container-high/95 backdrop-blur-md p-space-sm rounded-lg shadow-xl pointer-events-none min-w-[210px] border border-surface-bright">
+                  <div className="flex items-center justify-between text-outline font-label-regular text-label-regular mb-1">
+                    <span>LIVE SESSION • IST</span>
+                    <span className="text-tertiary font-bold">+0.17% FLOAT</span>
+                  </div>
+                  <div className="font-metric-lg text-metric-lg text-on-surface">
+                    ${totalEquity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  </div>
+                  <div className="flex items-center gap-space-xs mt-1 font-label-regular text-label-regular text-outline">
+                    <span className="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    <span className="text-on-surface-variant font-medium">6 MT5 bots in strict read-only</span>
+                  </div>
+                  <div className="text-[10px] text-tertiary mt-1 font-label-uppercase font-bold">
+                    TRAIL DD DISTANCE: +$406.92 SAFE
+                  </div>
+                </div>
               </div>
 
-              <div className="flex justify-between items-center text-[10px] font-mono pt-2 border-t border-slate-100 text-slate-500">
-                <span>Model: Quant Pentagram</span>
-                <span className="font-bold text-slate-800">94% Efficiency</span>
+              {/* X-Axis Timeline Markers */}
+              <div className="flex justify-between items-center text-outline font-label-regular text-label-regular px-space-xs pt-1 z-10 border-t border-surface-container-high/20">
+                <span>00:00 UTC</span>
+                <span>04:00 Asian</span>
+                <span>08:00 London</span>
+                <span>12:00 Pre-NY</span>
+                <span>16:00 NY Cash</span>
+                <span>Current (Live)</span>
               </div>
             </div>
 
-            {/* CARD G: Costs Donut Chart (Exact match to Reference Image 2) */}
-            <div className="card-white p-6 shadow-fintech-card space-y-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800 font-display">Costs</h3>
-                <p className="text-[10px] text-slate-400 font-mono">Strategy Capital Allocation</p>
+            {/* Summary KPI Footer Strip */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-space-sm mt-space-md pt-space-sm bg-surface-container-lowest p-space-sm rounded-lg border border-surface-container-high/30">
+              <div className="flex flex-col">
+                <span className="font-label-uppercase text-label-uppercase text-outline">TRADE EXPECTANCY</span>
+                <span className="font-metric-lg text-metric-lg text-tertiary mt-0.5 font-bold">
+                  +$312.40 <span className="font-body-sm text-body-sm text-outline">/ trade</span>
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-label-uppercase text-label-uppercase text-outline">SHARPE RATIO</span>
+                <span className="font-metric-lg text-metric-lg text-on-surface mt-0.5 font-bold">
+                  2.41{" "}
+                  <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1 py-0.2 rounded ml-1 font-bold">
+                    INSTITUTIONAL
+                  </span>
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-label-uppercase text-label-uppercase text-outline">WIN / LOSS RATIO</span>
+                <span className="font-metric-lg text-metric-lg text-on-surface mt-0.5 font-bold">
+                  73.4% <span className="font-body-sm text-body-sm text-outline">(69 / 94)</span>
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-label-uppercase text-label-uppercase text-outline">MAX CONSECUTIVE WINS</span>
+                <span className="font-metric-lg text-metric-lg text-primary mt-0.5 font-bold">
+                  8 Trades <span className="font-body-sm text-body-sm text-outline">(Avg Win $780)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION C: ACCOUNT PORTFOLIO & PROP FIRM PROGRESSION */}
+          <div className="mb-space-lg">
+            {/* Progression Header */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-sm mb-space-sm bg-surface-container-low px-space-md py-space-sm rounded-lg border border-surface-container-high/50">
+              <div className="flex items-center gap-space-xs font-label-uppercase text-label-uppercase text-outline">
+                <span className="text-on-surface font-headline-sm text-headline-sm font-semibold">PORTFOLIO TRACKER</span>
+                <span>•</span>
+                <span>ACTIVE LIFECYCLE PHASES</span>
               </div>
 
-              {/* Central Donut Chart with $2,801 Total */}
-              <div className="relative w-36 h-36 mx-auto flex items-center justify-center my-1">
-                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="36" stroke="#141E34" strokeWidth="12" strokeDasharray="70 156" strokeDashoffset="0" fill="none" />
-                  <circle cx="50" cy="50" r="36" stroke="#507299" strokeWidth="12" strokeDasharray="45 181" strokeDashoffset="-70" fill="none" />
-                  <circle cx="50" cy="50" r="36" stroke="#00D2FF" strokeWidth="12" strokeDasharray="40 186" strokeDashoffset="-115" fill="none" />
-                  <circle cx="50" cy="50" r="36" stroke="#0084FF" strokeWidth="12" strokeDasharray="42 184" strokeDashoffset="-155" fill="none" />
-                  <circle cx="50" cy="50" r="36" stroke="#A8B2C4" strokeWidth="12" strokeDasharray="29 197" strokeDashoffset="-197" fill="none" />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-xl font-extrabold font-display text-slate-900">$2,801</span>
-                  <span className="text-[10px] font-semibold text-slate-400">Total</span>
+              {/* Linear Stepper */}
+              <div className="flex items-center gap-1 sm:gap-2">
+                <div className="flex items-center gap-1 text-outline font-label-uppercase text-label-uppercase px-2 py-0.5 rounded bg-surface-container">
+                  <span className="material-symbols-outlined text-[13px] text-tertiary">check_circle</span>
+                  <span>Challenge</span>
+                </div>
+                <span className="text-outline text-xs">→</span>
+                <div className="flex items-center gap-1 text-on-surface font-label-uppercase text-label-uppercase px-2 py-0.5 rounded bg-surface-container">
+                  <span className="material-symbols-outlined text-[13px] text-tertiary">check_circle</span>
+                  <span>Phase 1 (5 Active)</span>
+                </div>
+                <span className="text-outline text-xs">→</span>
+                <div className="flex items-center gap-1 text-primary font-label-uppercase text-label-uppercase px-2 py-0.5 rounded bg-primary/10">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                  <span>Phase 2</span>
+                </div>
+                <span className="text-outline text-xs">→</span>
+                <div className="flex items-center gap-1 text-tertiary font-label-uppercase text-label-uppercase px-2 py-0.5 rounded bg-tertiary/10 font-bold">
+                  <span className="material-symbols-outlined text-[13px]">verified</span>
+                  <span>Instant Funded (1 Live)</span>
+                </div>
+                <span className="text-outline text-xs">→</span>
+                <div className="flex items-center gap-1 text-secondary font-label-uppercase text-label-uppercase px-2 py-0.5 rounded bg-surface-container">
+                  <span>Payout ($200 Target)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 3 Active Account Portfolio Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
+              {/* Card 1: Instant Funded #286991 */}
+              <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between hover:bg-surface-container transition-all border border-surface-container-high/50">
+                <div>
+                  <div className="flex items-center justify-between mb-space-xs">
+                    <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1.5 py-0.5 rounded font-bold">
+                      INSTANT FUNDED LIVE
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline">ID: #286991</span>
+                  </div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                    NYS $10k Instant Funded 7-Day
+                  </h3>
+                  <div className="flex items-baseline gap-space-sm mt-space-sm">
+                    <div className="font-metric-xl text-metric-xl text-on-surface font-bold">
+                      ${(instantFunded?.current_equity || 9936.7).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    </div>
+                    <div className="text-error font-metric-md font-bold">-$63.30 (-0.63%)</div>
+                  </div>
+                </div>
+                <div className="mt-space-md pt-space-sm bg-surface-container-lowest p-space-sm rounded-lg flex flex-col gap-space-xs">
+                  <div className="flex items-center justify-between font-label-regular text-label-regular">
+                    <span className="text-outline">15% Daily Profit Lock</span>
+                    <span className="text-tertiary font-bold flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span> MAX $28.00 / DAY
+                    </span>
+                  </div>
+                  {/* Trailing Drawdown Gauge */}
+                  <div className="flex flex-col gap-1 mt-1">
+                    <div className="flex justify-between font-label-uppercase text-label-uppercase text-outline text-[9px]">
+                      <span>Floor: $9,529.78</span>
+                      <span className="text-tertiary font-bold">+$406.92 Cushion (Safe)</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded bg-surface-container-high overflow-hidden">
+                      <div className="h-full bg-tertiary" style={{ width: "21%" }}></div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between font-label-regular text-label-regular text-outline pt-1">
+                    <span>Target: $200 Instant Split</span>
+                    <span className="text-on-surface font-semibold">7-Day Step D1 Active</span>
+                  </div>
                 </div>
               </div>
 
-              {/* 3-Column Legend List (Exact match to Reference Image 2) */}
-              <div className="space-y-2 text-xs font-sans pt-1">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-700 font-medium">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#141E34]" />
-                    Housing
-                  </span>
-                  <span className="text-slate-500 font-mono">30%</span>
-                  <span className="font-bold text-slate-900 font-mono">$853</span>
+              {/* Card 2: NYS $10k Price-Time-Liquidity #286966 */}
+              <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between hover:bg-surface-container transition-all border border-surface-container-high/50">
+                <div>
+                  <div className="flex items-center justify-between mb-space-xs">
+                    <span className="font-label-uppercase text-label-uppercase text-primary bg-primary-container/20 px-1.5 py-0.5 rounded font-bold">
+                      PHASE 1 EVALUATION
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline">ID: #286966</span>
+                  </div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                    NYS $10k Price-Time-Liquidity PRO
+                  </h3>
+                  <div className="flex items-baseline gap-space-sm mt-space-sm">
+                    <div className="font-metric-xl text-metric-xl text-on-surface font-bold">$10,069.25</div>
+                    <div className="text-tertiary font-metric-md font-bold">+$69.25 (+0.69%)</div>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-700 font-medium">
-                    <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
-                    Food
-                  </span>
-                  <span className="text-slate-500 font-mono">12%</span>
-                  <span className="font-bold text-slate-900 font-mono">$331</span>
+                <div className="mt-space-md pt-space-sm bg-surface-container-lowest p-space-sm rounded-lg flex flex-col gap-space-xs">
+                  <div className="flex items-center justify-between font-label-regular text-label-regular">
+                    <span className="text-outline">Target Progress</span>
+                    <span className="text-primary font-bold flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">task_alt</span> 8.4% MET ($69.25 / $825)
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1 mt-1">
+                    <div className="flex justify-between font-label-uppercase text-label-uppercase text-outline text-[9px]">
+                      <span>Daily Loss: $0 / $300</span>
+                      <span className="text-tertiary font-bold">100% CLEAN</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded bg-surface-container-high overflow-hidden">
+                      <div className="h-full bg-primary" style={{ width: "8.4%" }}></div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between font-label-regular text-label-regular text-outline pt-1">
+                    <span>Algorithm: Order Block Sniper</span>
+                    <span className="text-tertiary font-semibold">Max DD Used: 0.99%</span>
+                  </div>
                 </div>
+              </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-700 font-medium">
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-                    Transport
-                  </span>
-                  <span className="text-slate-500 font-mono">17%</span>
-                  <span className="font-bold text-slate-900 font-mono">$485</span>
+              {/* Card 3: NYS $10k Dual-Alpha PRO #286968 */}
+              <div className="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between hover:bg-surface-container transition-all border border-surface-container-high/50">
+                <div>
+                  <div className="flex items-center justify-between mb-space-xs">
+                    <span className="font-label-uppercase text-label-uppercase text-secondary bg-secondary-container/20 px-1.5 py-0.5 rounded font-bold">
+                      PHASE 1 EVALUATION
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline">ID: #286968</span>
+                  </div>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                    NYS $10k Dual-Alpha PRO
+                  </h3>
+                  <div className="flex items-baseline gap-space-sm mt-space-sm">
+                    <div className="font-metric-xl text-metric-xl text-on-surface font-bold">$10,040.06</div>
+                    <div className="text-tertiary font-metric-md font-bold">+$40.06 (+0.40%)</div>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-700 font-medium">
-                    <span className="w-2.5 h-2.5 rounded-full bg-cyan-500" />
-                    Shopping
-                  </span>
-                  <span className="text-slate-500 font-mono">19%</span>
-                  <span className="font-bold text-slate-900 font-mono">$525</span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-700 font-medium">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#507299]" />
-                    Gym
-                  </span>
-                  <span className="text-slate-500 font-mono">16%</span>
-                  <span className="font-bold text-slate-900 font-mono">$445</span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-slate-700 font-medium">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#A8B2C4]" />
-                    Other
-                  </span>
-                  <span className="text-slate-500 font-mono">6%</span>
-                  <span className="font-bold text-slate-900 font-mono">$162</span>
+                <div className="mt-space-md pt-space-sm bg-surface-container-lowest p-space-sm rounded-lg flex flex-col gap-space-xs">
+                  <div className="flex items-center justify-between font-label-regular text-label-regular">
+                    <span className="text-outline">Target Progress</span>
+                    <span className="text-on-surface font-medium">$40.06 / $825.00 (4.9%)</span>
+                  </div>
+                  <div className="flex flex-col gap-1 mt-1">
+                    <div className="flex justify-between font-label-uppercase text-label-uppercase text-outline text-[9px]">
+                      <span>Drawdown: 0.6% (Safe)</span>
+                      <span className="text-on-surface-variant font-bold">$784.94 to target</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded bg-surface-container-high overflow-hidden">
+                      <div className="h-full bg-secondary" style={{ width: "4.9%" }}></div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between font-label-regular text-label-regular text-outline pt-1">
+                    <span>Algorithm: London Breakout</span>
+                    <span className="text-outline">Max Daily Limit: Clean</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* SECTION D: RISK MONITORING INFOGRAPHIC METER PANEL */}
+          <div className="bg-surface-container-low p-space-md rounded-lg mb-space-lg border border-surface-container-high/50 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+              <div className="flex items-center gap-space-sm">
+                <span className="material-symbols-outlined text-[20px] text-tertiary">security</span>
+                <div>
+                  <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                    Prop Firm Risk Guard & Rule Radar
+                  </h2>
+                  <p className="font-label-regular text-label-regular text-outline">
+                    Real-time surveillance monitoring against daily loss limits and trailing stops
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-space-xs font-label-uppercase text-label-uppercase bg-surface-container px-space-sm py-1 rounded text-tertiary border border-tertiary/20">
+                <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+                <span>STATUS: 100% COMPLIANT • NO BREACH RISK</span>
+              </div>
+            </div>
+
+            {/* Risk Meters Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-sm">
+              {/* Meter 1: Daily Loss Limit */}
+              <div className="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between border border-surface-container-high/30">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">DAILY LOSS LIMIT</span>
+                  <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1 py-0.5 rounded font-bold">
+                    SAFE
+                  </span>
+                </div>
+                <div className="my-space-xs">
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-metric-lg text-metric-lg text-on-surface font-bold">$0.00</span>
+                    <span className="font-body-sm text-body-sm text-outline">/ $300.00 Max</span>
+                  </div>
+                  <span className="font-label-regular text-label-regular text-tertiary">Remaining Cushion: $300.00</span>
+                </div>
+                <div className="w-full h-2 rounded bg-surface-container overflow-hidden mt-space-xs">
+                  <div className="h-full bg-tertiary" style={{ width: "0%" }}></div>
+                </div>
+              </div>
+
+              {/* Meter 2: Overall Trailing Drawdown */}
+              <div className="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between border border-surface-container-high/30">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">MAX TRAILING DRAWDOWN</span>
+                  <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1 py-0.5 rounded font-bold">
+                    OPTIMAL
+                  </span>
+                </div>
+                <div className="my-space-xs">
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-metric-lg text-metric-lg text-on-surface font-bold">$63.30</span>
+                    <span className="font-body-sm text-body-sm text-outline">/ $500.00</span>
+                  </div>
+                  <span className="font-label-regular text-label-regular text-tertiary">12.6% consumed • Safe &lt;30%</span>
+                </div>
+                <div className="w-full h-2 rounded bg-surface-container overflow-hidden flex gap-0.5 mt-space-xs">
+                  <div className="h-full bg-tertiary" style={{ width: "12.6%" }}></div>
+                  <div className="h-full bg-surface-container-high" style={{ width: "57.4%" }}></div>
+                  <div className="h-full bg-surface-container-high" style={{ width: "30%" }}></div>
+                </div>
+              </div>
+
+              {/* Meter 3: Consistency Rule Tracker */}
+              <div className="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between border border-surface-container-high/30">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">CONSISTENCY RULE (MAX 15%)</span>
+                  <span className="font-label-uppercase text-label-uppercase text-primary bg-primary/10 px-1 py-0.5 rounded font-bold">
+                    PASSING
+                  </span>
+                </div>
+                <div className="my-space-xs">
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-metric-lg text-metric-lg text-on-surface font-bold">$28.00 / day</span>
+                    <span className="font-body-sm text-body-sm text-outline">NYS Instant Cap</span>
+                  </div>
+                  <span className="font-label-regular text-label-regular text-outline">Guarantees $200 instant payout</span>
+                </div>
+                <div className="w-full h-2 rounded bg-surface-container overflow-hidden mt-space-xs">
+                  <div className="h-full bg-primary" style={{ width: "28%" }}></div>
+                </div>
+              </div>
+
+              {/* Meter 4: Weekend Overnight Risk */}
+              <div className="bg-surface-container-lowest p-space-sm rounded-lg flex flex-col justify-between border border-surface-container-high/30">
+                <div className="flex items-center justify-between">
+                  <span className="font-label-uppercase text-label-uppercase text-outline">WEEKEND OVERNIGHT HOLD</span>
+                  <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1 py-0.5 rounded font-bold">
+                    FLAT RISK
+                  </span>
+                </div>
+                <div className="my-space-xs">
+                  <div className="flex items-baseline gap-space-xs">
+                    <span className="font-metric-lg text-metric-lg text-on-surface font-bold">0 POSITIONS</span>
+                    <span className="font-body-sm text-body-sm text-tertiary font-bold">ALL CLOSED</span>
+                  </div>
+                  <span className="font-label-regular text-label-regular text-outline">Zero gap-down exposure</span>
+                </div>
+                <div className="flex items-center gap-1 text-tertiary font-label-regular text-label-regular mt-space-xs">
+                  <span className="material-symbols-outlined text-[15px]">verified_user</span>
+                  <span>Forex Prop Terminals Air-Gapped</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION E: RECENT TRADING ACTIVITY (HIGH-DENSITY TERMINAL TABLE) */}
+          <div className="bg-surface-container-low p-space-md rounded-lg mb-space-lg flex flex-col border border-surface-container-high/50 shadow-sm">
+            <div className="flex items-center justify-between mb-space-sm">
+              <div className="flex items-center gap-space-sm">
+                <span className="material-symbols-outlined text-[18px] text-outline">reorder</span>
+                <h2 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                  Live Executed Trades & Order Fills
+                </h2>
+              </div>
+              <div className="flex items-center gap-space-xs">
+                <span className="font-label-regular text-label-regular text-outline">Auto-syncing SQLite Local</span>
+                <button
+                  onClick={() => onNavigate && onNavigate("journal")}
+                  className="font-label-uppercase text-label-uppercase text-primary hover:underline ml-space-xs"
+                >
+                  View Full Journal →
+                </button>
+              </div>
+            </div>
+
+            {/* Data Grid Table */}
+            <div className="overflow-x-auto w-full">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-surface-container-lowest text-outline font-label-uppercase text-label-uppercase">
+                    <th className="py-2.5 px-space-sm font-semibold">Date / Time</th>
+                    <th className="py-2.5 px-space-sm font-semibold">Account</th>
+                    <th className="py-2.5 px-space-sm font-semibold">Symbol</th>
+                    <th className="py-2.5 px-space-sm font-semibold">Direction</th>
+                    <th className="py-2.5 px-space-sm font-semibold text-right">Lots</th>
+                    <th className="py-2.5 px-space-sm font-semibold text-right">Entry</th>
+                    <th className="py-2.5 px-space-sm font-semibold text-right">Exit</th>
+                    <th className="py-2.5 px-space-sm font-semibold text-right">Net P&L</th>
+                    <th className="py-2.5 px-space-sm font-semibold text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-container-high/60 font-body-sm text-body-sm">
+                  {/* Row 1 */}
+                  <tr className="hover:bg-surface-container transition-colors group">
+                    <td className="py-2 px-space-sm text-on-surface font-label-regular text-label-regular">Today 14:22:18</td>
+                    <td className="py-2 px-space-sm text-outline">NYS Instant #286991</td>
+                    <td className="py-2 px-space-sm font-semibold text-on-surface">
+                      <span className="bg-surface-container-high px-1 py-0.5 rounded text-[11px] font-metric-md font-bold">
+                        XAUUSD
+                      </span>
+                    </td>
+                    <td className="py-2 px-space-sm">
+                      <span className="bg-tertiary-container/20 text-tertiary font-label-uppercase text-label-uppercase px-1.5 py-0.5 rounded font-bold">
+                        BUY
+                      </span>
+                    </td>
+                    <td className="py-2 px-space-sm text-right font-metric-md">0.25</td>
+                    <td className="py-2 px-space-sm text-right text-outline">2,684.20</td>
+                    <td className="py-2 px-space-sm text-right text-outline">2,698.50</td>
+                    <td className="py-2 px-space-sm text-right font-metric-md text-tertiary font-bold">+$35.75</td>
+                    <td className="py-2 px-space-sm text-center">
+                      <span className="text-tertiary font-label-uppercase text-label-uppercase bg-tertiary-container/10 px-1 py-0.5 rounded font-bold">
+                        WON
+                      </span>
+                    </td>
+                  </tr>
+
+                  {/* Row 2 */}
+                  <tr className="hover:bg-surface-container transition-colors group">
+                    <td className="py-2 px-space-sm text-on-surface font-label-regular text-label-regular">Today 11:05:40</td>
+                    <td className="py-2 px-space-sm text-outline">Price-Time-Liquidity #286966</td>
+                    <td className="py-2 px-space-sm font-semibold text-on-surface">
+                      <span className="bg-surface-container-high px-1 py-0.5 rounded text-[11px] font-metric-md font-bold">
+                        EURUSD
+                      </span>
+                    </td>
+                    <td className="py-2 px-space-sm">
+                      <span className="bg-error-container/20 text-error font-label-uppercase text-label-uppercase px-1.5 py-0.5 rounded font-bold">
+                        SELL
+                      </span>
+                    </td>
+                    <td className="py-2 px-space-sm text-right font-metric-md">0.50</td>
+                    <td className="py-2 px-space-sm text-right text-outline">1.08420</td>
+                    <td className="py-2 px-space-sm text-right text-outline">1.08110</td>
+                    <td className="py-2 px-space-sm text-right font-metric-md text-tertiary font-bold">+$69.25</td>
+                    <td className="py-2 px-space-sm text-center">
+                      <span className="text-tertiary font-label-uppercase text-label-uppercase bg-tertiary-container/10 px-1 py-0.5 rounded font-bold">
+                        WON
+                      </span>
+                    </td>
+                  </tr>
+
+                  {/* Row 3 */}
+                  <tr className="hover:bg-surface-container transition-colors group">
+                    <td className="py-2 px-space-sm text-on-surface font-label-regular text-label-regular">Yesterday 16:40:12</td>
+                    <td className="py-2 px-space-sm text-outline">Dual-Alpha #286968</td>
+                    <td className="py-2 px-space-sm font-semibold text-on-surface">
+                      <span className="bg-surface-container-high px-1 py-0.5 rounded text-[11px] font-metric-md font-bold">
+                        US100
+                      </span>
+                    </td>
+                    <td className="py-2 px-space-sm">
+                      <span className="bg-tertiary-container/20 text-tertiary font-label-uppercase text-label-uppercase px-1.5 py-0.5 rounded font-bold">
+                        BUY
+                      </span>
+                    </td>
+                    <td className="py-2 px-space-sm text-right font-metric-md">0.20</td>
+                    <td className="py-2 px-space-sm text-right text-outline">20,410.0</td>
+                    <td className="py-2 px-space-sm text-right text-outline">20,380.0</td>
+                    <td className="py-2 px-space-sm text-right font-metric-md text-error font-bold">-$6.00</td>
+                    <td className="py-2 px-space-sm text-center">
+                      <span className="text-error font-label-uppercase text-label-uppercase bg-error-container/20 px-1 py-0.5 rounded font-bold">
+                        STOP HIT
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* SECTION F & G: PAYOUTS INFOGRAPHIC & CAPITAL ALLOCATION */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-sm">
+            {/* Payout Pipeline Timeline (Col 7) */}
+            <div className="lg:col-span-7 bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between border border-surface-container-high/50 shadow-sm">
+              <div>
+                <div className="flex items-center justify-between mb-space-xs">
+                  <div className="flex items-center gap-space-sm">
+                    <span className="material-symbols-outlined text-[18px] text-secondary">account_balance_wallet</span>
+                    <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                      Profit Split & Payout Transmission Pipeline
+                    </h3>
+                  </div>
+                  <span className="font-label-uppercase text-label-uppercase text-tertiary bg-tertiary-container/20 px-1 py-0.5 rounded font-bold">
+                    NEXT SPLIT: 7-DAY MILESTONE
+                  </span>
+                </div>
+                <p className="font-body-sm text-body-sm text-outline mb-space-md">
+                  Live disbursement workflow tracking across Rise Works international bank remittance.
+                </p>
+
+                {/* Stepper Visual Pipeline */}
+                <div className="grid grid-cols-4 gap-space-xs bg-surface-container-lowest p-space-sm rounded-lg border border-surface-container-high/30">
+                  <div className="flex flex-col items-center text-center p-1 rounded bg-surface-container">
+                    <span className="material-symbols-outlined text-[20px] text-primary">pending_actions</span>
+                    <span className="font-label-uppercase text-label-uppercase text-on-surface mt-1 font-bold">
+                      REQUESTED
+                    </span>
+                    <span className="font-metric-md text-metric-md text-primary mt-0.5 font-bold">$200.00</span>
+                    <span className="font-label-regular text-label-regular text-outline text-[10px]">Instant Target</span>
+                  </div>
+                  <div className="flex flex-col items-center text-center p-1 rounded bg-surface-container">
+                    <span className="material-symbols-outlined text-[20px] text-tertiary">check_circle</span>
+                    <span className="font-label-uppercase text-label-uppercase text-on-surface mt-1 font-bold">
+                      APPROVED
+                    </span>
+                    <span className="font-label-regular text-label-regular text-tertiary mt-0.5 font-bold">
+                      PASS KYC
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline text-[10px]">Firm Confirmed</span>
+                  </div>
+                  <div className="flex flex-col items-center text-center p-1 rounded bg-surface-container/60">
+                    <span className="material-symbols-outlined text-[20px] text-outline">sync</span>
+                    <span className="font-label-uppercase text-label-uppercase text-outline mt-1 font-bold">
+                      PROCESSING
+                    </span>
+                    <span className="font-label-regular text-label-regular text-outline mt-0.5">Rise Clearing Hub</span>
+                    <span className="font-label-regular text-label-regular text-outline text-[10px]">Est. 12h</span>
+                  </div>
+                  <div className="flex flex-col items-center text-center p-1 rounded bg-surface-container">
+                    <span className="material-symbols-outlined text-[20px] text-secondary">verified</span>
+                    <span className="font-label-uppercase text-label-uppercase text-on-surface mt-1 font-bold">
+                      RECEIVED
+                    </span>
+                    <span className="font-metric-md text-metric-md text-secondary mt-0.5 font-bold">$24,500.00</span>
+                    <span className="font-label-regular text-label-regular text-outline text-[10px]">Lifetime Total</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between font-label-regular text-label-regular text-outline mt-space-md pt-space-xs border-t border-surface-container-high/40">
+                <span className="flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[15px] text-tertiary">lock</span> Section 44ADA 50%
+                  Tax Protected
+                </span>
+                <span className="text-on-surface font-semibold">Rise Works Bank Wire • FIRC Attached</span>
+              </div>
+            </div>
+
+            {/* Capital Allocation Visual Donut / Infographic Breakdown (Col 5) */}
+            <div className="lg:col-span-5 bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between border border-surface-container-high/50 shadow-sm">
+              <div className="flex items-center justify-between mb-space-xs">
+                <div className="flex items-center gap-space-sm">
+                  <span className="material-symbols-outlined text-[18px] text-primary">pie_chart</span>
+                  <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                    Capital Allocation Breakdown
+                  </h3>
+                </div>
+                <span className="font-label-uppercase text-label-uppercase text-outline font-bold">NOMINAL $60K</span>
+              </div>
+
+              <div className="flex items-center justify-around py-space-sm">
+                {/* SVG Donut Chart */}
+                <div className="w-32 h-32 relative flex items-center justify-center">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                    <path
+                      className="text-surface-container-high stroke-current"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      fill="none"
+                      strokeWidth="4.5"
+                    ></path>
+                    <path
+                      className="text-primary stroke-current"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      fill="none"
+                      strokeDasharray="50, 100"
+                      strokeLinecap="round"
+                      strokeWidth="4.5"
+                    ></path>
+                    <path
+                      className="text-tertiary stroke-current"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      fill="none"
+                      strokeDasharray="33, 100"
+                      strokeDashoffset="-50"
+                      strokeWidth="4.5"
+                    ></path>
+                    <path
+                      className="text-secondary stroke-current"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      fill="none"
+                      strokeDasharray="17, 100"
+                      strokeDashoffset="-83"
+                      strokeWidth="4.5"
+                    ></path>
+                  </svg>
+                  <div className="absolute flex flex-col items-center justify-center">
+                    <span className="font-headline-sm text-headline-sm text-on-surface font-metric-xl font-bold">6</span>
+                    <span className="font-label-uppercase text-label-uppercase text-outline text-[9px] font-bold">
+                      MT5 Bots
+                    </span>
+                  </div>
+                </div>
+
+                {/* Legend and Percent Details */}
+                <div className="flex flex-col gap-space-xs font-label-regular text-label-regular">
+                  <div className="flex items-center justify-between gap-space-md">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm bg-primary"></span> NYS Phase 1
+                    </span>
+                    <span className="font-metric-md text-on-surface font-semibold">
+                      50% <span className="text-outline">($30K)</span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-space-md">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm bg-tertiary"></span> NYS Alphas
+                    </span>
+                    <span className="font-metric-md text-on-surface font-semibold">
+                      33% <span className="text-outline">($20K)</span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-space-md">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-sm bg-secondary"></span> Instant Live #286991
+                    </span>
+                    <span className="font-metric-md text-on-surface font-semibold">
+                      17% <span className="text-outline">($10K)</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-surface-container p-space-xs rounded flex items-center justify-between font-label-uppercase text-label-uppercase text-outline border border-surface-container-high/40">
+                <span>MAX RISK CAPACITY: $300,000.00</span>
+                <span className="text-tertiary font-bold">20.0% ALLOCATED</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODE 2: PAST CYBER DARK TERMINAL (Preserved for 1-Click Recall)           */}
+      {/* ========================================================================= */}
+      {activeDesign === "cyber-dark" && (
+        <div className="space-y-6">
+          <div className="p-5 rounded-2xl bg-terminal-surface/80 border border-indigo-500/20 shadow-card-ambient">
+            <h2 className="text-xl font-extrabold text-terminal-primary tracking-tight">
+              Institutional Prop Trading Control Center (Cyber Dark Mode)
+            </h2>
+            <p className="text-xs text-terminal-muted mt-0.5">
+              Previous terminal design with air-gapped MT5 matrix and telemetry.
+            </p>
+          </div>
+
+          {/* Quick Metrics */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl bg-terminal-card border border-indigo-500/20">
+              <span className="text-[10px] font-mono text-terminal-muted uppercase">Total Balance</span>
+              <p className="text-xl font-bold font-mono text-cyan-400 mt-1">${totalBalance.toFixed(2)}</p>
+            </div>
+            <div className="p-4 rounded-xl bg-terminal-card border border-indigo-500/20">
+              <span className="text-[10px] font-mono text-terminal-muted uppercase">Total Equity</span>
+              <p className="text-xl font-bold font-mono text-terminal-primary mt-1">${totalEquity.toFixed(2)}</p>
+            </div>
+            <div className="p-4 rounded-xl bg-terminal-card border border-indigo-500/20">
+              <span className="text-[10px] font-mono text-terminal-muted uppercase">Floating P&L</span>
+              <p className="text-xl font-bold font-mono text-emerald-400 mt-1">+${netPnl.toFixed(2)}</p>
+            </div>
+            <div className="p-4 rounded-xl bg-terminal-card border border-indigo-500/20">
+              <span className="text-[10px] font-mono text-terminal-muted uppercase">Managed Bots</span>
+              <p className="text-xl font-bold font-mono text-purple-400 mt-1">{accountsList.length || 6} Active</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* FLOATING 1-CLICK DESIGN SWITCHER AT BOTTOM                                */}
+      {/* ========================================================================= */}
+      <div className="fixed bottom-6 right-8 z-40">
+        <div className="bg-surface-container/95 backdrop-blur-xl border border-primary/30 p-1.5 rounded-full shadow-2xl flex items-center gap-2">
+          <button
+            onClick={() => setActiveDesign(activeDesign === "executive" ? "cyber-dark" : "executive")}
+            className="px-4 py-2 rounded-full bg-gradient-to-r from-primary to-primary-container text-on-primary-container text-xs font-mono font-bold flex items-center gap-2 shadow-sm transition-all transform hover:scale-105 active:scale-95"
+          >
+            <span className="material-symbols-outlined text-[16px]">palette</span>
+            <span>
+              {activeDesign === "executive"
+                ? "Switch to Past Cyber Dark Design"
+                : "Switch to Executive Google AI Studio Design"}
+            </span>
+          </button>
         </div>
       </div>
     </div>
