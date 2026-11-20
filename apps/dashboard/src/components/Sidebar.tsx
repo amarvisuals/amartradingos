@@ -83,10 +83,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     >
       {/* Brand Header matching PPT reference */}
       <div className="p-3.5 border-b border-[#293343] flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3 overflow-hidden">
-            {/* PPT Blue Wallet/Shield Icon */}
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#4F8CFF] flex items-center justify-center text-white shadow-md shadow-[#4F8CFF]/25 ring-1 ring-white/10">
+        {isCollapsed ? (
+          <div className="flex flex-col items-center gap-2">
+            <button
+              onClick={onToggleCollapse}
+              className="w-9 h-9 rounded-xl bg-[#4F8CFF] hover:bg-[#3D7AEA] flex items-center justify-center text-white shadow-md shadow-[#4F8CFF]/25 ring-1 ring-white/10 transition"
+              title="Expand sidebar"
+            >
               <svg
                 className="w-5 h-5 text-white"
                 viewBox="0 0 24 24"
@@ -100,8 +103,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <path d="M16 12h.01" />
                 <path d="M2 10h20" />
               </svg>
-            </div>
-            {!isCollapsed && (
+            </button>
+            {onToggleCollapse && (
+              <button
+                onClick={onToggleCollapse}
+                className="p-1 rounded-lg text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
+                title="Expand sidebar"
+              >
+                <PanelLeftOpen className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3 overflow-hidden">
+              {/* PPT Blue Wallet/Shield Icon */}
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-[#4F8CFF] flex items-center justify-center text-white shadow-md shadow-[#4F8CFF]/25 ring-1 ring-white/10">
+                <svg
+                  className="w-5 h-5 text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="2" y="5" width="20" height="14" rx="3" />
+                  <path d="M16 12h.01" />
+                  <path d="M2 10h20" />
+                </svg>
+              </div>
               <div className="overflow-hidden transition-opacity duration-200">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[13px] font-black tracking-wider text-[#F3F6FB] uppercase">
@@ -115,23 +146,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   One Intelligent System
                 </p>
               </div>
+            </div>
+
+            {onToggleCollapse && (
+              <button
+                onClick={onToggleCollapse}
+                className="p-1 rounded-lg text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
+                title="Collapse sidebar"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
             )}
           </div>
-
-          {onToggleCollapse && (
-            <button
-              onClick={onToggleCollapse}
-              className="p-1 rounded-lg text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
-              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {isCollapsed ? (
-                <PanelLeftOpen className="w-4 h-4" />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" />
-              )}
-            </button>
-          )}
-        </div>
+        )}
 
         {/* Sync Status Read-Only Pill matching PPT */}
         {!isCollapsed && (

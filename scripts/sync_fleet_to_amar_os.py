@@ -337,14 +337,22 @@ def sync_fleet(db_session=None):
                                 row_map = dict(zip(header, parts))
                                 raw_ticket = row_map.get("ticket") or f"csv_{acc_num}_{row_idx}"
 
-                            deal_time_str = (
-                                row_map.get("closetimeutc")
-                                or row_map.get("close_time")
-                                or row_map.get("time")
-                                or row_map.get("opentimeutc")
-                                or row_map.get("date")
-                                or now.isoformat()
-                            )
+                            date_val = row_map.get("date") or row_map.get("date_utc")
+                            time_val = row_map.get("time") or row_map.get("time_utc")
+                            close_time_val = row_map.get("closetimeutc") or row_map.get("close_time")
+                            open_time_val = row_map.get("opentimeutc") or row_map.get("open_time")
+
+                            if close_time_val:
+                                deal_time_str = close_time_val
+                            elif open_time_val:
+                                deal_time_str = open_time_val
+                            elif date_val and time_val:
+                                deal_time_str = f"{date_val} {time_val}"
+                            elif date_val:
+                                deal_time_str = date_val
+                            else:
+                                deal_time_str = now.isoformat()
+
                             symbol = row_map.get("symbol") or "FOREX"
                             action = row_map.get("side") or row_map.get("action") or "TRADE"
                             vol_raw = row_map.get("lots") or row_map.get("volume") or "0.01"
@@ -362,21 +370,25 @@ def sync_fleet(db_session=None):
 
                             unique_deal_ticket = f"{raw_ticket}_{row_idx}"
 
+                            try:
+                                clean_dt = deal_time_str.strip().replace("Z", "").replace("/", "-")
+                                if " " in clean_dt and "T" not in clean_dt:
+                                    deal_time = datetime.strptime(clean_dt.split(".")[0], "%Y-%m-%d %H:%M:%S")
+                                elif "T" in clean_dt:
+                                    deal_time = datetime.fromisoformat(clean_dt)
+                                else:
+                                    deal_time = datetime.strptime(clean_dt[:10], "%Y-%m-%d")
+                            except Exception:
+                                deal_time = now
+
                             exists = db.query(TradingDeal).filter(
                                 TradingDeal.account_id == account.id,
                                 TradingDeal.deal_ticket == unique_deal_ticket
                             ).first()
 
-                            if not exists:
-                                try:
-                                    clean_dt = deal_time_str.strip().replace("Z", "+00:00")
-                                    if " " in clean_dt and "T" not in clean_dt:
-                                        deal_time = datetime.fromisoformat(clean_dt.replace(" ", "T"))
-                                    else:
-                                        deal_time = datetime.fromisoformat(clean_dt)
-                                except Exception:
-                                    deal_time = now
-
+                            if exists:
+                                exists.time = deal_time
+                            else:
                                 deal_obj = TradingDeal(
                                     id=str(uuid.uuid4()),
                                     account_id=account.id,

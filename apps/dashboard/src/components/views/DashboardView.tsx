@@ -152,7 +152,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         {/* Left Section (7 Cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Equity & Balance Chart matching Slide 3 */}
-          <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] ring-1 ring-white/[0.04] space-y-4 shadow-sm">
+          <div className="p-5 pb-6 rounded-xl bg-[#151B24] border border-[#293343] ring-1 ring-white/[0.04] space-y-4 shadow-sm">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
                 <h3 className="text-sm font-bold text-[#F3F6FB]">Equity & balance</h3>
@@ -187,58 +187,60 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             </div>
 
             {/* SVG Visual Equity Curve with Glow and Drop-Shadow */}
-            <div className="h-64 w-full relative pt-2">
-              <svg className="w-full h-full overflow-visible" viewBox="0 0 600 200">
-                <defs>
-                  <linearGradient id="equityGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#36D399" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#36D399" stopOpacity="0.0" />
-                  </linearGradient>
-                  <filter id="glow">
-                    <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-                    <feMerge>
-                      <feMergeNode in="coloredBlur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                </defs>
+            <div className="w-full relative pt-1">
+              <div className="h-48 w-full">
+                <svg className="w-full h-full overflow-visible" viewBox="0 0 600 170" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="equityGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#36D399" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="#36D399" stopOpacity="0.0" />
+                    </linearGradient>
+                    <filter id="glow">
+                      <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                      <feMerge>
+                        <feMergeNode in="coloredBlur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
 
-                {/* Horizontal Grid lines */}
-                <line x1="0" y1="40" x2="600" y2="40" stroke="#293343" strokeDasharray="3 3" />
-                <line x1="0" y1="90" x2="600" y2="90" stroke="#293343" strokeDasharray="3 3" />
-                <line x1="0" y1="140" x2="600" y2="140" stroke="#293343" strokeDasharray="3 3" />
+                  {/* Horizontal Grid lines */}
+                  <line x1="0" y1="30" x2="600" y2="30" stroke="#293343" strokeDasharray="3 3" />
+                  <line x1="0" y1="75" x2="600" y2="75" stroke="#293343" strokeDasharray="3 3" />
+                  <line x1="0" y1="120" x2="600" y2="120" stroke="#293343" strokeDasharray="3 3" />
 
-                {/* Shaded Equity area */}
-                <path
-                  d="M 10 150 Q 80 145, 140 135 T 260 115 T 380 95 T 480 60 T 590 35 L 590 190 L 10 190 Z"
-                  fill="url(#equityGrad)"
-                />
+                  {/* Shaded Equity area */}
+                  <path
+                    d="M 10 130 Q 80 125, 140 115 T 260 95 T 380 75 T 480 45 T 590 25 L 590 165 L 10 165 Z"
+                    fill="url(#equityGrad)"
+                  />
 
-                {/* Balance Stepped Line */}
-                <path
-                  d="M 10 155 L 140 155 L 140 140 L 260 140 L 260 120 L 380 120 L 380 100 L 480 100 L 480 70 L 590 70"
-                  fill="none"
-                  stroke="#94A0B2"
-                  strokeWidth="2"
-                  strokeDasharray="4 4"
-                />
+                  {/* Balance Stepped Line */}
+                  <path
+                    d="M 10 135 L 140 135 L 140 120 L 260 120 L 260 100 L 380 100 L 380 80 L 480 80 L 480 55 L 590 55"
+                    fill="none"
+                    stroke="#94A0B2"
+                    strokeWidth="2"
+                    strokeDasharray="4 4"
+                  />
 
-                {/* Equity Dynamic Curve Line with Glow */}
-                <path
-                  d="M 10 150 Q 80 145, 140 135 T 260 115 T 380 95 T 480 60 T 590 35"
-                  fill="none"
-                  stroke="#36D399"
-                  strokeWidth="2.5"
-                  filter="url(#glow)"
-                />
+                  {/* Equity Dynamic Curve Line with Glow */}
+                  <path
+                    d="M 10 130 Q 80 125, 140 115 T 260 95 T 380 75 T 480 45 T 590 25"
+                    fill="none"
+                    stroke="#36D399"
+                    strokeWidth="2.5"
+                    filter="url(#glow)"
+                  />
 
-                {/* End Point Indicator */}
-                <circle cx="590" cy="35" r="5" fill="#36D399" className="animate-ping opacity-75" />
-                <circle cx="590" cy="35" r="4" fill="#36D399" />
-              </svg>
+                  {/* End Point Indicator */}
+                  <circle cx="590" cy="25" r="5" fill="#36D399" className="animate-ping opacity-75" />
+                  <circle cx="590" cy="25" r="4" fill="#36D399" />
+                </svg>
+              </div>
 
-              {/* Axis Labels */}
-              <div className="flex justify-between text-[10px] text-[#94A0B2] font-mono mt-2 px-1">
+              {/* Axis Labels with proper breathing room and margin */}
+              <div className="flex justify-between text-[11px] text-[#94A0B2] font-mono pt-3 pb-1 px-2 border-t border-[#293343]/60 mt-2">
                 <span>01 Nov</span>
                 <span>06 Nov</span>
                 <span>11 Nov</span>

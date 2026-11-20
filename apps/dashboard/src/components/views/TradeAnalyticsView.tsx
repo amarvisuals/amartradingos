@@ -92,12 +92,16 @@ export const TradeAnalyticsView: React.FC = () => {
   // Day of week breakdown (0 = Sun, 1 = Mon, ..., 6 = Sat)
   const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dayPnl: { [name: string]: number } = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0 };
+  const dayCount: { [name: string]: number } = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0 };
+  const dayWins: { [name: string]: number } = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0 };
 
   tradingDeals.forEach((d) => {
     const dt = new Date(d.time);
     const day = dayNames[dt.getDay()];
     if (day in dayPnl) {
       dayPnl[day] += parseFloat(d.profit);
+      dayCount[day] += 1;
+      if (parseFloat(d.profit) > 0) dayWins[day] += 1;
     }
   });
 
@@ -225,38 +229,108 @@ export const TradeAnalyticsView: React.FC = () => {
         {/* Performance by Day & Profit Distribution (8 Cols) */}
         <div className="lg:col-span-8 p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#F3F6FB]">Performance by day</h3>
-            <span className="text-xs text-[#94A0B2]">Net P/L per Day</span>
+            <div>
+              <h3 className="text-sm font-bold text-[#F3F6FB]">Performance by day</h3>
+              <p className="text-[11px] text-[#94A0B2]">Realized P&L and deal distribution across weekdays</p>
+            </div>
+            <div className="flex items-center gap-3 text-xs">
+              <span className="flex items-center gap-1.5 text-[#36D399] font-medium text-[11px]">
+                <span className="w-2 h-2 rounded bg-[#36D399]" />
+                Profit
+              </span>
+              <span className="flex items-center gap-1.5 text-[#FF647C] font-medium text-[11px]">
+                <span className="w-2 h-2 rounded bg-[#FF647C]" />
+                Loss
+              </span>
+            </div>
           </div>
 
-          {/* Bar Chart from Real Data */}
-          <div className="h-44 flex items-end justify-between gap-3 pt-6 px-2 border-b border-[#293343]">
-            {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day) => {
-              const val = dayPnl[day] || 0;
-              const isPos = val >= 0;
-              const heightPct = Math.max(15, Math.min(100, Math.round((Math.abs(val) / maxDayPnl) * 100)));
-              const color = isPos ? "#36D399" : "#FF647C";
+          {/* Interactive Modern Bar Chart with Reference Baseline */}
+          <div className="relative h-48 pt-5 pb-3 px-3 rounded-lg bg-[#0B0D12]/70 border border-[#293343]/70 flex flex-col justify-between">
+            {/* Horizontal Grid lines */}
+            <div className="absolute inset-x-3 top-10 border-b border-[#293343]/30 border-dashed" />
+            <div className="absolute inset-x-3 top-1/2 border-b border-[#293343]/60" />
+            <div className="absolute inset-x-3 bottom-14 border-b border-[#293343]/30 border-dashed" />
 
-              return (
-                <div key={day} className="flex-1 flex flex-col items-center gap-1">
-                  <span
-                    className="text-[10px] font-mono font-bold"
-                    style={{ color }}
-                  >
-                    {isPos ? `+$${val.toFixed(0)}` : `-$${Math.abs(val).toFixed(0)}`}
-                  </span>
-                  <div
-                    className="w-full max-w-[48px] rounded-t-md transition-all"
-                    style={{ height: `${heightPct}%`, backgroundColor: color }}
-                  />
-                  <span className="text-xs text-[#94A0B2] font-medium mt-1">{day}</span>
-                </div>
-              );
-            })}
+            {/* Bars Container */}
+            <div className="relative z-10 flex-1 flex items-end justify-around gap-2 sm:gap-4 pb-1">
+              {["Mon", "Tue", "Wed", "Thu", "Fri"].map((day) => {
+                const val = dayPnl[day] || 0;
+                const count = dayCount[day] || 0;
+                const isPos = val >= 0;
+                const hasTrades = count > 0;
+                // Height scaled between 22% and 88%
+                const heightPct = hasTrades
+                  ? Math.max(22, Math.min(88, Math.round((Math.abs(val) / maxDayPnl) * 88)))
+                  : 8;
+                const color = !hasTrades ? "#94A0B2" : isPos ? "#36D399" : "#FF647C";
+
+                return (
+                  <div key={day} className="flex-1 flex flex-col items-center justify-end h-full group">
+                    {/* Value Badge */}
+                    <div className="mb-2 transition-transform duration-150 group-hover:-translate-y-1">
+                      {hasTrades ? (
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-tight ${
+                            isPos
+                              ? "bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30"
+                              : "bg-[#FF647C]/15 text-[#FF647C] border border-[#FF647C]/30"
+                          }`}
+                        >
+                          {isPos ? `+$${val.toFixed(0)}` : `-$${Math.abs(val).toFixed(0)}`}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-mono text-[#94A0B2]/50">$0</span>
+                      )}
+                    </div>
+
+                    {/* Bar Pillar */}
+                    <div
+                      className="w-full max-w-[48px] rounded-t-md transition-all duration-300 relative group-hover:opacity-90"
+                      style={{
+                        height: `${heightPct}%`,
+                        background: hasTrades
+                          ? isPos
+                            ? "linear-gradient(180deg, #36D399 0%, rgba(54, 211, 153, 0.25) 100%)"
+                            : "linear-gradient(180deg, #FF647C 0%, rgba(255, 100, 124, 0.25) 100%)"
+                          : "rgba(41, 51, 67, 0.3)",
+                        border: hasTrades
+                          ? isPos
+                            ? "1px solid rgba(54, 211, 153, 0.5)"
+                            : "1px solid rgba(255, 100, 124, 0.5)"
+                          : "1px dashed rgba(148, 160, 178, 0.2)",
+                      }}
+                    >
+                      {/* Glow Highlight on top edge */}
+                      {hasTrades && (
+                        <div
+                          className="h-1 w-full rounded-t-md shadow-sm"
+                          style={{ backgroundColor: color }}
+                        />
+                      )}
+                    </div>
+
+                    {/* Day & Count Footer */}
+                    <div className="text-center mt-2.5">
+                      <span className="text-xs font-bold text-[#F3F6FB] block leading-none">{day}</span>
+                      <span className="text-[9px] font-mono text-[#94A0B2] mt-0.5 block">
+                        {hasTrades ? `${count} ${count === 1 ? "deal" : "deals"}` : "No trades"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <p className="text-[11px] text-[#94A0B2]">
-            Data derived directly from historical closed MT5 deals and balance records.
-          </p>
+
+          <div className="flex items-center justify-between text-[11px] text-[#94A0B2] pt-1">
+            <span>Data derived directly from historical closed MT5 deals and balance records.</span>
+            <span className="font-mono hidden sm:inline">
+              Active Trading Days: <strong className="text-[#36D399]">
+                {Object.values(dayCount).filter((c) => c > 0).length}/5
+              </strong>
+            </span>
+          </div>
         </div>
       </div>
 

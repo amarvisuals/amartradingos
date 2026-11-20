@@ -104,33 +104,33 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   return (
     <>
       <header
-        className={`h-16 bg-[#151B24]/95 backdrop-blur-md border-b border-[#293343] px-6 flex items-center justify-between fixed top-0 right-0 ${
+        className={`h-16 bg-[#151B24]/95 backdrop-blur-md border-b border-[#293343] px-4 sm:px-6 flex items-center justify-between fixed top-0 right-0 ${
           isSidebarCollapsed ? "left-16" : "left-64"
         } z-20 shadow-sm ring-1 ring-white/[0.03] transition-all duration-300 ease-in-out`}
       >
-        {/* Welcome Greeting & NY Reset Countdown */}
-        <div className="flex items-center space-x-4">
+        {/* Welcome Greeting & Live Market Badge */}
+        <div className="flex items-center space-x-3 shrink-0 min-w-0">
           <div>
-            <div className="flex items-center space-x-2.5">
-              <h2 className="text-sm font-bold text-[#F3F6FB] leading-tight">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xs sm:text-sm font-bold text-[#F3F6FB] leading-tight shrink-0">
                 Welcome back, Amar
               </h2>
               {/* Live Session Pill */}
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30 shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#36D399] animate-pulse" />
                 LONDON OPEN
               </span>
-              <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30">
+              <span className="hidden 2xl:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30 shrink-0">
                 NY PRE-MARKET
               </span>
             </div>
-            <p className="text-[11px] text-[#94A0B2] mt-0.5">
+            <p className="hidden md:block text-[11px] text-[#94A0B2] mt-0.5 truncate max-w-[240px] lg:max-w-xs xl:max-w-sm">
               {currentDateFormatted} · 6 active accounts across 4 firms
             </p>
           </div>
 
           {/* 17:00 NY Reset Countdown Pill */}
-          <div className="hidden xl:flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-[#0B0D12] border border-[#293343] text-[11px] text-[#94A0B2]">
+          <div className="hidden 2xl:flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-[#0B0D12] border border-[#293343] text-[11px] text-[#94A0B2] shrink-0">
             <Clock className="w-3.5 h-3.5 text-[#FFB454]" />
             <span>NY Reset in:</span>
             <span className="font-mono font-bold text-[#F3F6FB]">{nyCountdown}</span>
@@ -140,52 +140,55 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
         {/* Center Command Bar / Spotlight Search with <kbd>Ctrl+K</kbd> */}
         <div
           onClick={() => setIsCommandOpen(true)}
-          className="hidden md:flex items-center w-72 lg:w-96 px-3 py-1.5 rounded-lg bg-[#0B0D12] border border-[#293343] hover:border-[#4F8CFF] cursor-pointer transition-all shadow-inner group"
+          className="hidden md:flex items-center flex-1 max-w-xs xl:max-w-sm 2xl:max-w-md mx-3 px-3 py-1.5 rounded-lg bg-[#0B0D12] border border-[#293343] hover:border-[#4F8CFF] cursor-pointer transition-all shadow-inner group min-w-0"
         >
-          <Search className="w-4 h-4 text-[#94A0B2] group-hover:text-[#4F8CFF] shrink-0 mr-2.5 transition" />
-          <span className="text-xs text-[#94A0B2] group-hover:text-[#F3F6FB] flex-1 transition">
+          <Search className="w-4 h-4 text-[#94A0B2] group-hover:text-[#4F8CFF] shrink-0 mr-2 transition" />
+          <span className="text-xs text-[#94A0B2] group-hover:text-[#F3F6FB] flex-1 truncate transition">
             Search workspaces, symbols (Ctrl+K)...
           </span>
-          <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-[#1C2532] text-[10px] font-mono font-semibold text-[#94A0B2] border border-[#293343] group-hover:border-[#4F8CFF]/50 transition">
+          <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-[#1C2532] text-[10px] font-mono font-semibold text-[#94A0B2] border border-[#293343] group-hover:border-[#4F8CFF]/50 transition shrink-0 ml-1">
             Ctrl+K
           </kbd>
         </div>
 
-        {/* Right Controls matching PPT with Bevel Depth */}
-        <div className="flex items-center space-x-2.5 sm:space-x-3.5">
+        {/* Right Controls with Responsive Scaling */}
+        <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
           {/* Quick Action Shortcuts */}
-          <div className="hidden xl:flex items-center space-x-2">
+          <div className="hidden lg:flex items-center space-x-1.5 xl:space-x-2 shrink-0">
             <button
               onClick={() => onSelectTab("journal")}
-              className="px-2.5 py-1 rounded-lg bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-xs font-semibold text-[#F3F6FB] hover:border-[#4F8CFF] transition flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-lg bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-xs font-semibold text-[#F3F6FB] hover:border-[#4F8CFF] transition flex items-center gap-1.5 shrink-0"
+              title="Record Trade"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#4F8CFF]" />
-              <span>Record Trade</span>
+              <BookOpen className="w-3.5 h-3.5 text-[#4F8CFF] shrink-0" />
+              <span className="hidden xl:inline">Record Trade</span>
             </button>
             <button
               onClick={() => onSelectTab("accounts")}
-              className="px-2.5 py-1 rounded-lg bg-[#4F8CFF]/15 hover:bg-[#4F8CFF]/25 border border-[#4F8CFF]/30 text-xs font-semibold text-[#4F8CFF] transition flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-lg bg-[#4F8CFF]/15 hover:bg-[#4F8CFF]/25 border border-[#4F8CFF]/30 text-xs font-semibold text-[#4F8CFF] transition flex items-center gap-1.5 shrink-0"
+              title="Add Account"
             >
-              <Wallet className="w-3.5 h-3.5" />
-              <span>Add Account</span>
+              <Wallet className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Add Account</span>
             </button>
           </div>
 
           {/* MT5 Connected Badge */}
           <div
             onClick={() => onSelectTab("sync")}
-            className="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#1C2532] border border-[#293343] ring-1 ring-white/[0.05] cursor-pointer hover:border-[#36D399]/40 transition"
+            className="flex items-center space-x-1.5 sm:space-x-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#1C2532] border border-[#293343] ring-1 ring-white/[0.05] cursor-pointer hover:border-[#36D399]/40 transition shrink-0"
+            title="MT5 Connected (Read-Only Safety Lock)"
           >
-            <span className="w-2 h-2 rounded-full bg-[#36D399] shadow-sm shadow-[#36D399]/50 animate-pulse" />
-            <span className="text-xs font-medium text-[#F3F6FB]">
-              MT5 connected <span className="text-[#94A0B2]">· read-only</span>
+            <span className="w-2 h-2 rounded-full bg-[#36D399] shadow-sm shadow-[#36D399]/50 animate-pulse shrink-0" />
+            <span className="text-xs font-medium text-[#F3F6FB] whitespace-nowrap">
+              MT5 <span className="hidden sm:inline">connected</span> <span className="hidden 2xl:inline text-[#94A0B2]">· read-only</span>
             </span>
           </div>
 
           {/* Notification Bell */}
           <button
             onClick={() => onSelectTab("risk")}
-            className="relative p-2 rounded-lg bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-[#94A0B2] hover:text-[#F3F6FB] transition ring-1 ring-white/[0.05]"
+            className="relative p-2 rounded-lg bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-[#94A0B2] hover:text-[#F3F6FB] transition ring-1 ring-white/[0.05] shrink-0"
             aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -197,7 +200,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
           </button>
 
           {/* User Avatar Circle */}
-          <div className="w-8 h-8 rounded-full bg-[#1C2532] border border-[#293343] flex items-center justify-center text-sm font-bold text-[#F3F6FB] hover:border-[#4F8CFF] cursor-pointer transition ring-1 ring-white/[0.05]">
+          <div className="w-8 h-8 rounded-full bg-[#1C2532] border border-[#293343] flex items-center justify-center text-sm font-bold text-[#F3F6FB] hover:border-[#4F8CFF] cursor-pointer transition ring-1 ring-white/[0.05] shrink-0">
             A
           </div>
         </div>

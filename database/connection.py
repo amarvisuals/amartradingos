@@ -4,9 +4,16 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
 from services.api.config import get_settings
 
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
 settings = get_settings()
 
 db_url = settings.DATABASE_URL
+if db_url.startswith("sqlite:///."):
+    rel_path = db_url.replace("sqlite:///.", "").lstrip("/\\")
+    abs_db_path = os.path.join(PROJECT_ROOT, rel_path).replace("\\", "/")
+    db_url = f"sqlite:///{abs_db_path}"
+
 connect_args = {}
 if db_url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
