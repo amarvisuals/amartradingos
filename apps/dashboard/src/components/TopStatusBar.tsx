@@ -125,7 +125,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
               </span>
             </div>
             <p className="hidden md:block text-[11px] text-[#94A0B2] mt-0.5 truncate max-w-[240px] lg:max-w-xs xl:max-w-sm">
-              {currentDateFormatted} · 6 active accounts across 4 firms
+              {currentDateFormatted} · 6 active prop accounts
             </p>
           </div>
 

@@ -174,11 +174,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   <button
                     key={t}
                     onClick={() => setTimeframe(t)}
-                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${
-                      timeframe === t
-                        ? "bg-[#1C2532] text-[#F3F6FB] shadow-sm"
-                        : "text-[#94A0B2] hover:text-[#F3F6FB]"
-                    }`}
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${timeframe === t
+                      ? "bg-[#1C2532] text-[#F3F6FB] shadow-sm"
+                      : "text-[#94A0B2] hover:text-[#F3F6FB]"
+                      }`}
                   >
                     {t}
                   </button>
@@ -323,9 +322,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                     >
                       <div className="flex items-center space-x-3">
                         <div
-                          className={`w-8 h-8 rounded-lg ${
-                            isWin ? "bg-[#36D399]/15 text-[#36D399]" : "bg-[#FF647C]/15 text-[#FF647C]"
-                          } flex items-center justify-center`}
+                          className={`w-8 h-8 rounded-lg ${isWin ? "bg-[#36D399]/15 text-[#36D399]" : "bg-[#FF647C]/15 text-[#FF647C]"
+                            } flex items-center justify-center`}
                         >
                           {isWin ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
                         </div>
@@ -340,9 +338,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                         </div>
                       </div>
                       <span
-                        className={`text-xs font-bold tabular-nums ${
-                          isWin ? "text-[#36D399]" : "text-[#FF647C]"
-                        }`}
+                        className={`text-xs font-bold tabular-nums ${isWin ? "text-[#36D399]" : "text-[#FF647C]"
+                          }`}
                       >
                         {isWin ? "+" : ""}${Number(d.profit).toFixed(2)}
                       </span>

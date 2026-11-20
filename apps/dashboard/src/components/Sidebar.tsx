@@ -57,7 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Primary PPT Reference Navigation items
   const primaryNavItems = [
     { id: "dashboard" as NavTab, label: "Dashboard", icon: LayoutDashboard },
-    { id: "accounts" as NavTab, label: "Accounts", icon: Wallet, badge: "8" },
+    { id: "accounts" as NavTab, label: "Accounts", icon: Wallet, badge: "6" },
     { id: "risk" as NavTab, label: "Risk Center", icon: Shield, badge: "Safe", badgeColor: "green" },
     { id: "journal" as NavTab, label: "Journal", icon: BookOpen },
     { id: "analytics" as NavTab, label: "Analytics", icon: LineChart },

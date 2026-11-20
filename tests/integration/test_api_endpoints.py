@@ -57,6 +57,10 @@ def test_accounts_crud_and_stages():
     history = hist_res.json()
     assert len(history) >= 2
 
+    # 4. Clean up test account
+    del_res = client.delete(f"/api/v1/accounts/{account_id}?hard_delete=true")
+    assert del_res.status_code == 200
+
 
 def test_payout_requested_vs_received():
     # Create requested payout

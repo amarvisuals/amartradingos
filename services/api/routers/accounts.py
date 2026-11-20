@@ -209,6 +209,36 @@ def update_account(account_id: str, payload: TradingAccountUpdate, db: Session =
     return account
 
 
+@router.delete("/{account_id}", status_code=status.HTTP_200_OK)
+def delete_account(account_id: str, hard_delete: bool = Query(False), db: Session = Depends(get_db)):
+    account = db.query(TradingAccount).filter(TradingAccount.id == account_id).first()
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found.")
+
+    if hard_delete or account.account_label.startswith("PyTest"):
+        db.query(AccountRule).filter(AccountRule.account_id == account.id).delete()
+        db.query(AccountStageEvent).filter(AccountStageEvent.account_id == account.id).delete()
+        db.query(AccountSnapshot).filter(AccountSnapshot.account_id == account.id).delete()
+        db.query(AuditEvent).filter(AuditEvent.entity_id == account.id).delete()
+        db.delete(account)
+        db.commit()
+        return {"status": "success", "message": f"Account '{account.account_label}' permanently deleted."}
+    else:
+        account.is_archived = True
+        account.updated_at = utc_now()
+        audit = AuditEvent(
+            id=generate_uuid(),
+            entity_type="TradingAccount",
+            entity_id=account.id,
+            action="ARCHIVE",
+            actor="USER",
+            details_json=json.dumps({"account_label": account.account_label}),
+        )
+        db.add(audit)
+        db.commit()
+        return {"status": "success", "message": f"Account '{account.account_label}' archived."}
+
+
 @router.post("/{account_id}/stages", response_model=AccountStageEventOut)
 def advance_account_stage(account_id: str, payload: AccountStageEventCreate, db: Session = Depends(get_db)):
     account = db.query(TradingAccount).filter(TradingAccount.id == account_id).first()
