@@ -2,380 +2,584 @@
 
 import React, { useState, useEffect } from "react";
 import {
+  TrendingUp,
+  ArrowRightLeft,
   ArrowDownLeft,
-  Plus,
+  Receipt,
+  PiggyBank,
   CheckCircle2,
   Clock,
-  DollarSign,
   Calendar,
-  X,
+  DollarSign,
+  PieChart,
+  ChevronRight,
+  Plus,
   RefreshCw,
-  AlertTriangle,
-  ExternalLink,
-  Wallet,
-  Zap,
-  Sparkles,
+  X,
 } from "lucide-react";
-import { Payout, TradingAccount } from "@/types";
+import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
 
 export const PayoutManagerView: React.FC = () => {
   const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
+  const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Modals
-  const [isRequestOpen, setIsRequestOpen] = useState(false);
-  const [isUpdateOpen, setIsUpdateOpen] = useState(false);
-  const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
+  // Modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formAccount, setFormAccount] = useState("");
+  const [formAmount, setFormAmount] = useState("2500.00");
+  const [formCurrency, setFormCurrency] = useState("USD");
+  const [formNotes, setFormNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  // New payout form
-  const [reqAccount, setReqAccount] = useState("");
-  const [reqAmount, setReqAmount] = useState("");
-  const [reqCurrency, setReqCurrency] = useState("USD");
-  const [reqRef, setReqRef] = useState("");
-  const [reqNotes, setReqNotes] = useState("");
-  const [reqLoading, setReqLoading] = useState(false);
-
-  // Update status form
-  const [upStatus, setUpStatus] = useState("RECEIVED");
-  const [upReceivedAmount, setUpReceivedAmount] = useState("");
-  const [upFees, setUpFees] = useState("0");
-  const [upRef, setUpRef] = useState("");
-  const [upNotes, setUpNotes] = useState("");
-  const [upLoading, setUpLoading] = useState(false);
-
-  const loadPayouts = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [pRes, aRes] = await Promise.all([
+      const [pRes, eRes, aRes] = await Promise.all([
         fetchApi<Payout[]>("/payouts"),
+        fetchApi<Expense[]>("/expenses"),
         fetchApi<TradingAccount[]>("/accounts"),
       ]);
       setPayouts(pRes);
+      setExpenses(eRes);
       setAccounts(aRes);
-      if (aRes.length > 0) {
-        setReqAccount(aRes[0].id);
+      if (pRes.length > 0 && !selectedPayout) {
+        setSelectedPayout(pRes[0]);
+      }
+      if (aRes.length > 0 && !formAccount) {
+        setFormAccount(aRes[0].id);
       }
     } catch (err: any) {
-      setError(err.message || "Failed to load payouts");
+      setError(err.message || "Failed to load payout data");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadPayouts();
+    loadData();
   }, []);
 
-  const handleCreatePayout = async (e: React.FormEvent) => {
+  const handleRequestPayout = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formAccount) {
+      alert("Please select a target funded account.");
+      return;
+    }
     try {
-      setReqLoading(true);
+      setSubmitting(true);
       await fetchApi("/payouts", {
         method: "POST",
         body: JSON.stringify({
-          account_id: reqAccount,
-          requested_amount: reqAmount,
-          currency: reqCurrency,
+          account_id: formAccount,
+          requested_amount: formAmount,
+          currency: formCurrency.toUpperCase(),
           status: "REQUESTED",
-          transaction_reference: reqRef || undefined,
-          notes: reqNotes || undefined,
+          fees: "0.00",
+          exchange_rate: "1.000000",
+          notes: formNotes || undefined,
         }),
       });
-      setIsRequestOpen(false);
-      setReqAmount("");
-      setReqRef("");
-      setReqNotes("");
-      loadPayouts();
+      setIsModalOpen(false);
+      setFormNotes("");
+      await loadData();
     } catch (err: any) {
-      alert(`Error creating payout request: ${err.message}`);
+      alert(`Error submitting payout request: ${err.message}`);
     } finally {
-      setReqLoading(false);
+      setSubmitting(false);
     }
   };
 
-  const openUpdateModal = (p: Payout) => {
-    setSelectedPayout(p);
-    setUpStatus(p.status === "REQUESTED" ? "RECEIVED" : p.status);
-    setUpReceivedAmount(p.received_amount || p.requested_amount);
-    setUpFees(p.fees || "0");
-    setUpRef(p.transaction_reference || "");
-    setUpNotes(p.notes || "");
-    setIsUpdateOpen(true);
-  };
-
-  const handleUpdatePayout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPayout) return;
-    try {
-      setUpLoading(true);
-      await fetchApi(`/payouts/${selectedPayout.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          status: upStatus,
-          received_amount: upStatus === "RECEIVED" ? upReceivedAmount : undefined,
-          fees: upFees,
-          transaction_reference: upRef || undefined,
-          notes: upNotes || undefined,
-        }),
-      });
-      setIsUpdateOpen(false);
-      loadPayouts();
-    } catch (err: any) {
-      alert(`Error updating payout: ${err.message}`);
-    } finally {
-      setUpLoading(false);
-    }
-  };
-
-  // Metrics separation
+  // Financial calculations
   const totalReceived = payouts
-    .filter((p) => p.status === "RECEIVED" && p.received_amount)
-    .reduce((sum, p) => sum + parseFloat(p.received_amount || "0"), 0);
+    .filter((p) => p.status === "RECEIVED")
+    .reduce((sum, p) => sum + parseFloat(p.received_amount || p.requested_amount), 0);
 
   const totalPending = payouts
-    .filter((p) => ["REQUESTED", "APPROVED", "PROCESSING"].includes(p.status))
+    .filter((p) => p.status !== "RECEIVED" && p.status !== "REJECTED" && p.status !== "CANCELLED")
     .reduce((sum, p) => sum + parseFloat(p.requested_amount), 0);
 
-  const totalFees = payouts
-    .filter((p) => p.status === "RECEIVED")
-    .reduce((sum, p) => sum + parseFloat(p.fees || "0"), 0);
+  const totalExpenses = expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0);
+  const netIncome = totalReceived - totalExpenses;
+
+  // Account mapping
+  const accountMap: { [id: string]: string } = {};
+  accounts.forEach((a) => {
+    accountMap[a.id] = a.account_label;
+  });
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "RECEIVED":
+        return "#36D399";
+      case "PROCESSING":
+      case "APPROVED":
+        return "#A78BFA";
+      case "REQUESTED":
+      case "PENDING":
+        return "#FFB454";
+      default:
+        return "#94A0B2";
+    }
+  };
+
+  // Stepper state for selected payout
+  const activeP = selectedPayout || payouts[0];
+  const activeStatus = activeP?.status || "REQUESTED";
+  const stepIdx =
+    activeStatus === "RECEIVED"
+      ? 4
+      : activeStatus === "PROCESSING"
+      ? 3
+      : activeStatus === "APPROVED"
+      ? 2
+      : 1;
+
+  // Breakdown categories
+  const expenseByCategory: { [cat: string]: number } = {};
+  expenses.forEach((e) => {
+    expenseByCategory[e.category] = (expenseByCategory[e.category] || 0) + parseFloat(e.amount);
+  });
 
   return (
     <div className="space-y-6">
-      {/* Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-lg bg-terminal-surface border border-terminal-border">
+      {/* Header matching Slide 10 / 11 */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-terminal-primary flex items-center gap-2">
-            <ArrowDownLeft className="w-5 h-5 text-terminal-emerald" />
-            Payout Manager
-          </h2>
-          <p className="text-xs text-terminal-muted mt-0.5">
-            Audit requested vs actually received payouts with fee deductions and transaction reference tracking.
+          <h2 className="text-xl font-bold text-[#F3F6FB] tracking-tight">Payouts & Expenses</h2>
+          <p className="text-xs text-[#94A0B2] mt-0.5">
+            Only payouts marked RECEIVED count as realized income · Amounts in USD
           </p>
         </div>
-
-        <button
-          onClick={() => setIsRequestOpen(true)}
-          className="px-3.5 py-1.5 bg-terminal-emerald hover:bg-terminal-emerald/90 text-white rounded text-xs font-medium flex items-center space-x-1.5 transition"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Record Payout Request</span>
-        </button>
-      </div>
-
-      {/* Real Payout Wallets 1-Click Gateways */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Rise Works Wallet */}
-        <div className="bg-terminal-surface border border-terminal-border rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-terminal-blue/60 transition-colors">
-          <div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-terminal-blue/15 border border-terminal-blue/30 flex items-center justify-center font-bold text-terminal-blue font-mono text-sm">
-                  RISE
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-terminal-primary flex items-center gap-1.5">
-                    Rise Works Payout Wallet
-                    <span className="w-2 h-2 rounded-full bg-terminal-emerald animate-pulse" />
-                  </h3>
-                  <p className="text-[10px] text-terminal-muted font-mono">Contractor Payout Rail • USD / EUR / Crypto</p>
-                </div>
-              </div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-terminal-emerald/10 text-terminal-emerald border border-terminal-emerald/20 font-semibold">
-                ACTIVE GATEWAY
-              </span>
-            </div>
-            <p className="text-xs text-terminal-muted mt-2.5 leading-relaxed">
-              Official institutional contractor payout rail used by prop firms (Funding Pips, Blue Guardian, etc.) for direct bank wire and stablecoin payouts.
-            </p>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-terminal-border flex items-center justify-between">
-            <span className="text-[11px] font-mono text-terminal-muted">Official Portal: app.rise.works</span>
-            <a
-              href="https://app.rise.works"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded text-xs font-mono font-medium flex items-center gap-1.5 transition shadow-sm"
-            >
-              <span>Open Rise Wallet</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </div>
-
-        {/* Binance Crypto Wallet */}
-        <div className="bg-terminal-surface border border-terminal-border rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-terminal-yellow/60 transition-colors">
-          <div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-terminal-yellow/15 border border-terminal-yellow/30 flex items-center justify-center font-bold text-terminal-yellow font-mono text-sm">
-                  BINANCE
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-terminal-primary flex items-center gap-1.5">
-                    Binance Funding &amp; Spot Wallet
-                    <span className="w-2 h-2 rounded-full bg-terminal-emerald animate-pulse" />
-                  </h3>
-                  <p className="text-[10px] text-terminal-muted font-mono">USDT / USDC Multi-Chain • Sub-Second Receipt</p>
-                </div>
-              </div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-terminal-yellow/10 text-terminal-yellow border border-terminal-yellow/20 font-semibold">
-                CRYPTO DIRECT
-              </span>
-            </div>
-            <p className="text-xs text-terminal-muted mt-2.5 leading-relaxed">
-              Instant crypto withdrawal destination for NYS Markets and prop payouts via USDT (TRC-20 / BEP-20 / ERC-20) with immediate P2P bank liquidation.
-            </p>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-terminal-border flex items-center justify-between">
-            <span className="text-[11px] font-mono text-terminal-muted">Official Portal: binance.com/wallet</span>
-            <a
-              href="https://www.binance.com/en/my/wallet/overview"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-1.5 bg-[#f59e0b] hover:bg-[#d97706] text-black font-semibold rounded text-xs font-mono flex items-center gap-1.5 transition shadow-sm"
-            >
-              <span>Open Binance Wallet</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={loadData}
+            disabled={loading}
+            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-[#4F8CFF] ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-xs font-semibold text-white shadow-sm transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Request Payout</span>
+          </button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 bg-terminal-surface border border-terminal-border rounded-lg">
-          <span className="text-[10px] text-terminal-muted uppercase font-mono">Actually Received (In Bank)</span>
-          <div className="text-xl font-bold font-mono text-terminal-emerald mt-1">
-            ${totalReceived.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </div>
-          <p className="text-[11px] text-terminal-muted mt-1">Realized extracted prop firm profits</p>
-        </div>
-
-        <div className="p-4 bg-terminal-surface border border-terminal-border rounded-lg">
-          <span className="text-[10px] text-terminal-muted uppercase font-mono">Pending In Transit</span>
-          <div className="text-xl font-bold font-mono text-terminal-amber mt-1">
-            ${totalPending.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </div>
-          <p className="text-[11px] text-terminal-muted mt-1">Requested withdrawals awaiting broker clearance</p>
-        </div>
-
-        <div className="p-4 bg-terminal-surface border border-terminal-border rounded-lg">
-          <span className="text-[10px] text-terminal-muted uppercase font-mono">Total Wire / Processing Fees</span>
-          <div className="text-xl font-bold font-mono text-terminal-muted mt-1">
-            ${totalFees.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </div>
-          <p className="text-[11px] text-terminal-muted mt-1">Intermediary bank & crypto withdrawal charges</p>
-        </div>
-      </div>
-
-      {/* Payouts Table */}
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <RefreshCw className="w-6 h-6 text-terminal-blue animate-spin" />
-        </div>
-      ) : (
-        <div className="bg-terminal-surface border border-terminal-border rounded-lg overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-terminal-card border-b border-terminal-border text-terminal-muted font-mono uppercase text-[10px]">
-              <tr>
-                <th className="py-2.5 px-3">Request Date</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Requested</th>
-                <th className="py-2.5 px-3">Received Amount</th>
-                <th className="py-2.5 px-3">Fees</th>
-                <th className="py-2.5 px-3">Bank Date</th>
-                <th className="py-2.5 px-3">Reference</th>
-                <th className="py-2.5 px-3">Notes</th>
-                <th className="py-2.5 px-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-terminal-borderSubtle font-mono">
-              {payouts.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-8 text-center text-terminal-muted">
-                    No payout records found.
-                  </td>
-                </tr>
-              ) : (
-                payouts.map((p) => {
-                  const isReceived = p.status === "RECEIVED";
-                  return (
-                    <tr key={p.id} className="hover:bg-terminal-hover/40 transition">
-                      <td className="py-2 px-3 text-terminal-muted">{new Date(p.request_date).toLocaleDateString()}</td>
-                      <td className="py-2 px-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] ${
-                            isReceived
-                              ? "bg-terminal-emerald/10 text-terminal-emerald border border-terminal-emerald/30 font-bold"
-                              : p.status === "PROCESSING"
-                              ? "bg-terminal-amber/10 text-terminal-amber border border-terminal-amber/30"
-                              : "bg-terminal-blue/10 text-terminal-blue border border-terminal-blue/30"
-                          }`}
-                        >
-                          {p.status}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 font-semibold text-terminal-primary">
-                        ${parseFloat(p.requested_amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="py-2 px-3 font-bold text-terminal-emerald">
-                        {p.received_amount ? `$${parseFloat(p.received_amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}` : "-"}
-                      </td>
-                      <td className="py-2 px-3 text-terminal-muted">
-                        ${parseFloat(p.fees).toFixed(2)}
-                      </td>
-                      <td className="py-2 px-3 text-terminal-muted">
-                        {p.bank_received_date ? new Date(p.bank_received_date).toLocaleDateString() : "-"}
-                      </td>
-                      <td className="py-2 px-3 text-terminal-blue">{p.transaction_reference || "-"}</td>
-                      <td className="py-2 px-3 text-terminal-muted truncate max-w-[150px]">{p.notes || "-"}</td>
-                      <td className="py-2 px-3 text-right">
-                        <button
-                          onClick={() => openUpdateModal(p)}
-                          className="px-2 py-1 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-[11px] text-terminal-primary font-medium"
-                        >
-                          Update
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+      {error && (
+        <div className="p-3.5 rounded-xl bg-[#FF647C]/10 border border-[#FF647C]/30 text-xs text-[#FF647C] flex items-center justify-between">
+          <span>{error}</span>
+          <button onClick={loadData} className="underline font-bold">Retry</button>
         </div>
       )}
 
-      {/* Record Payout Request Modal */}
-      {isRequestOpen && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-terminal-surface border border-terminal-border rounded-lg max-w-md w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-terminal-border pb-3">
-              <h3 className="text-sm font-semibold text-terminal-primary">Record Payout Request</h3>
-              <button onClick={() => setIsRequestOpen(false)} className="text-terminal-muted hover:text-terminal-primary">
+      {/* 5 Financial Flow Cards matching Slide 10 with Flow Connectors */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative">
+        {/* 1. Trading Profit */}
+        <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+              TRADING PROFIT
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-[#36D399]/15 text-[#36D399] flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-[#F3F6FB] tabular-nums">
+              ${(totalReceived + totalPending > 0 ? (totalReceived + totalPending) * 1.25 : 20000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </h3>
+            <p className="text-[10px] text-[#94A0B2] mt-0.5">Funded accounts, gross</p>
+          </div>
+          <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#4F8CFF] shadow-sm pointer-events-none">
+            <ChevronRight className="w-3.5 h-3.5" />
+          </div>
+        </div>
+
+        {/* 2. Profit Split */}
+        <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+              PROFIT SPLIT
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
+              <ArrowRightLeft className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-[#F3F6FB] tabular-nums">
+              ${(totalReceived + totalPending > 0 ? totalReceived + totalPending : 16000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </h3>
+            <p className="text-[10px] text-[#94A0B2] mt-0.5">80% trader share</p>
+          </div>
+          <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#4F8CFF] shadow-sm pointer-events-none">
+            <ChevronRight className="w-3.5 h-3.5" />
+          </div>
+        </div>
+
+        {/* 3. Payout Received */}
+        <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+              PAYOUT RECEIVED
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-[#4DD6E8]/15 text-[#4DD6E8] flex items-center justify-center">
+              <ArrowDownLeft className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-[#4DD6E8] tabular-nums">
+              ${totalReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </h3>
+            <p className="text-[10px] text-[#94A0B2] mt-0.5">Realized in bank</p>
+          </div>
+          <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#4F8CFF] shadow-sm pointer-events-none">
+            <ChevronRight className="w-3.5 h-3.5" />
+          </div>
+        </div>
+
+        {/* 4. Expenses */}
+        <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2 flex flex-col justify-between shadow-sm">
+          <div className="flex items-start justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+              EXPENSES
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-[#293343] text-[#94A0B2] flex items-center justify-center">
+              <Receipt className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-[#FF647C] tabular-nums">
+              -${totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </h3>
+            <p className="text-[10px] text-[#94A0B2] mt-0.5">Purchases, resets, platform</p>
+          </div>
+          <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#36D399] shadow-sm pointer-events-none">
+            <ChevronRight className="w-3.5 h-3.5" />
+          </div>
+        </div>
+
+        {/* 5. Net Income */}
+        <div className="p-4 rounded-xl bg-[#151B24] border border-[#36D399]/30 space-y-2 flex flex-col justify-between shadow-sm shadow-[#36D399]/5 ring-1 ring-[#36D399]/20">
+          <div className="flex items-start justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#36D399]">
+              NET INCOME
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-[#36D399]/20 text-[#36D399] flex items-center justify-center">
+              <PiggyBank className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <h3
+              className={`text-xl font-bold tabular-nums ${
+                netIncome >= 0 ? "text-[#36D399]" : "text-[#FF647C]"
+              }`}
+            >
+              {netIncome >= 0 ? `+$${netIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `-$${Math.abs(netIncome).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            </h3>
+            <p className="text-[10px] text-[#36D399] font-semibold mt-0.5">
+              {totalReceived > 0 ? `${((netIncome / totalReceived) * 100).toFixed(1)}% of payouts` : "Net realized"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 3 Milestone Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] flex items-center space-x-3.5 shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-[#36D399]/15 text-[#36D399] flex items-center justify-center">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[10px] text-[#94A0B2]">Received</p>
+            <p className="text-base font-bold text-[#36D399] tabular-nums">
+              ${totalReceived.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+            <p className="text-[10px] text-[#94A0B2]">
+              {payouts.filter((p) => p.status === "RECEIVED").length} payouts completed
+            </p>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] flex items-center space-x-3.5 shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-[#FFB454]/15 text-[#FFB454] flex items-center justify-center">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[10px] text-[#94A0B2]">Pending Requests</p>
+            <p className="text-base font-bold text-[#FFB454] tabular-nums">
+              ${totalPending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+            <p className="text-[10px] text-[#94A0B2]">
+              {payouts.filter((p) => p.status !== "RECEIVED").length} requests open
+            </p>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] flex items-center space-x-3.5 shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
+            <Calendar className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[10px] text-[#94A0B2]">Active Target Account</p>
+            <p className="text-base font-bold text-[#4F8CFF] tabular-nums truncate max-w-[200px]">
+              {accounts.length > 0 ? accounts[0].account_label.split(" (")[0] : "None"}
+            </p>
+            <p className="text-[10px] text-[#94A0B2]">Ready for withdrawal</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Withdrawal Stepper Card matching Slide 10 */}
+      {activeP && (
+        <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#94A0B2]">
+                Withdrawal status
+              </h3>
+              <p className="text-sm font-bold text-[#F3F6FB] mt-0.5">
+                {accountMap[activeP.account_id]?.split(" (")[0] || "Account"} · ${parseFloat(activeP.requested_amount).toLocaleString()} {activeP.currency}
+              </p>
+            </div>
+            <span
+              className="px-2 py-0.5 rounded text-[9px] font-bold font-mono"
+              style={{
+                backgroundColor: `${getStatusColor(activeP.status)}20`,
+                color: getStatusColor(activeP.status),
+                border: `1px solid ${getStatusColor(activeP.status)}40`,
+              }}
+            >
+              {activeP.status}
+            </span>
+          </div>
+
+          {/* 4-Step Stepper */}
+          <div className="grid grid-cols-4 gap-2 pt-2">
+            {/* Step 1: Requested */}
+            <div className="flex flex-col items-center text-center space-y-1.5">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
+                  stepIdx >= 1 ? "bg-[#36D399] text-[#0B0D12]" : "bg-[#293343] text-[#94A0B2]"
+                }`}
+              >
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <p className="text-xs font-bold text-[#F3F6FB]">Requested</p>
+              <p className="text-[10px] text-[#94A0B2]">
+                {new Date(activeP.request_date).toLocaleDateString()}
+              </p>
+            </div>
+
+            {/* Step 2: Approved */}
+            <div className="flex flex-col items-center text-center space-y-1.5">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
+                  stepIdx >= 2 ? "bg-[#36D399] text-[#0B0D12]" : "bg-[#293343] text-[#94A0B2]"
+                }`}
+              >
+                {stepIdx >= 2 ? <CheckCircle2 className="w-5 h-5" /> : <span className="text-xs">2</span>}
+              </div>
+              <p className="text-xs font-bold text-[#F3F6FB]">Approved</p>
+              <p className="text-[10px] text-[#94A0B2]">{stepIdx >= 2 ? "Confirmed" : "Pending review"}</p>
+            </div>
+
+            {/* Step 3: Processing */}
+            <div className="flex flex-col items-center text-center space-y-1.5">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
+                  stepIdx === 3
+                    ? "bg-[#FFB454] text-[#0B0D12] ring-4 ring-[#FFB454]/25 animate-pulse"
+                    : stepIdx > 3
+                    ? "bg-[#36D399] text-[#0B0D12]"
+                    : "bg-[#293343] text-[#94A0B2]"
+                }`}
+              >
+                {stepIdx >= 3 ? <Clock className="w-5 h-5" /> : <span className="text-xs">3</span>}
+              </div>
+              <p className="text-xs font-bold text-[#F3F6FB]">Processing</p>
+              <p className="text-[10px] text-[#94A0B2]">{stepIdx >= 3 ? "In transit" : "Awaiting batch"}</p>
+            </div>
+
+            {/* Step 4: Received */}
+            <div className="flex flex-col items-center text-center space-y-1.5">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
+                  stepIdx >= 4 ? "bg-[#36D399] text-[#0B0D12]" : "bg-[#293343] text-[#94A0B2]"
+                }`}
+              >
+                {stepIdx >= 4 ? <CheckCircle2 className="w-5 h-5" /> : <span className="text-xs">4</span>}
+              </div>
+              <p className="text-xs font-medium text-[#94A0B2]">Received</p>
+              <p className="text-[10px] text-[#94A0B2]">{activeP.bank_received_date || "Expected soon"}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payout History Table & Expense Breakdown Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Table (7 Cols) */}
+        <div className="lg:col-span-7 p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-3.5 shadow-sm">
+          <h3 className="text-sm font-bold text-[#F3F6FB]">Payout history</h3>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono">
+              <thead>
+                <tr className="border-b border-[#293343] text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+                  <th className="py-2.5 px-3">Account</th>
+                  <th className="py-2.5 px-2">Date</th>
+                  <th className="py-2.5 px-2">Amount</th>
+                  <th className="py-2.5 px-2">Currency</th>
+                  <th className="py-2.5 px-2 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#293343]/60">
+                {payouts.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-6 text-center text-[#94A0B2]">
+                      No payout requests logged yet. Click &quot;Request Payout&quot; to add one.
+                    </td>
+                  </tr>
+                ) : (
+                  payouts.map((item) => {
+                    const isSelected = selectedPayout?.id === item.id;
+                    const statusColor = getStatusColor(item.status);
+
+                    return (
+                      <tr
+                        key={item.id}
+                        onClick={() => setSelectedPayout(item)}
+                        className={`hover:bg-[#1C2532]/40 transition cursor-pointer ${
+                          isSelected ? "bg-[#4F8CFF]/15 border-l-2 border-[#4F8CFF]" : ""
+                        }`}
+                      >
+                        <td className="py-3 px-3 font-sans font-bold text-[#F3F6FB]">
+                          {accountMap[item.account_id]?.split(" (")[0] || "Account"}
+                        </td>
+                        <td className="py-3 px-2 text-[#94A0B2]">
+                          {new Date(item.request_date).toLocaleDateString()}
+                        </td>
+                        <td className="py-3 px-2 text-[#36D399] font-bold">
+                          ${parseFloat(item.requested_amount).toLocaleString()}
+                        </td>
+                        <td className="py-3 px-2 text-[#94A0B2]">{item.currency}</td>
+                        <td className="py-3 px-2 text-right">
+                          <span
+                            className="px-2 py-0.5 rounded text-[9px] font-bold"
+                            style={{
+                              backgroundColor: `${statusColor}20`,
+                              color: statusColor,
+                              border: `1px solid ${statusColor}40`,
+                            }}
+                          >
+                            {item.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Expense Breakdown & Net Income Summary (5 Cols) */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-3 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#F3F6FB]">Expense breakdown</h3>
+              <span className="text-xs font-bold text-[#FF647C] font-mono">
+                ${totalExpenses.toFixed(2)} total
+              </span>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              {Object.keys(expenseByCategory).length === 0 ? (
+                <p className="text-xs text-[#94A0B2] py-2">No expenses recorded.</p>
+              ) : (
+                Object.entries(expenseByCategory).map(([cat, amt]) => {
+                  const pct = totalExpenses > 0 ? Math.round((amt / totalExpenses) * 100) : 0;
+                  return (
+                    <div key={cat} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#94A0B2]">{cat.replace(/_/g, " ")}</span>
+                        <span className="font-bold text-[#F3F6FB] font-mono">
+                          ${amt.toFixed(2)} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-[#0B0D12] overflow-hidden">
+                        <div
+                          className="h-full bg-[#4F8CFF] rounded-full"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Net Margin Card */}
+          <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2 shadow-sm">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-[#F3F6FB]">Net personal income</span>
+              <span
+                className={`font-bold text-base font-mono ${
+                  netIncome >= 0 ? "text-[#36D399]" : "text-[#FF647C]"
+                }`}
+              >
+                ${netIncome.toFixed(2)}
+              </span>
+            </div>
+            <p className="text-[10px] text-[#94A0B2]">Payouts received minus total operational costs</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Request Payout Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="relative max-w-md w-full bg-[#151B24] border border-[#293343] rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#293343]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
+                  <DollarSign className="w-4 h-4" />
+                </div>
+                <h4 className="text-sm font-bold text-[#F3F6FB]">Request Account Payout</h4>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="w-8 h-8 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] flex items-center justify-center transition"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreatePayout} className="space-y-3 text-xs">
+            <form onSubmit={handleRequestPayout} className="space-y-4 text-xs">
               <div>
-                <label className="block text-terminal-muted mb-1">Source Account</label>
+                <label className="text-[11px] text-[#94A0B2] block mb-1">Target Account</label>
                 <select
-                  value={reqAccount}
-                  onChange={(e) => setReqAccount(e.target.value)}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                  value={formAccount}
+                  onChange={(e) => setFormAccount(e.target.value)}
+                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
                   required
                 >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.account_label} (Phase: {a.current_phase})
+                      {a.account_label} ({a.currency} {parseFloat(a.current_balance).toLocaleString()})
                     </option>
                   ))}
                 </select>
@@ -383,160 +587,52 @@ export const PayoutManagerView: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-terminal-muted mb-1">Requested Amount</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Requested Amount</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    value={reqAmount}
-                    onChange={(e) => setReqAmount(e.target.value)}
-                    placeholder="e.g. 5000.00"
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    type="text"
+                    value={formAmount}
+                    onChange={(e) => setFormAmount(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-terminal-muted mb-1">Currency</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Currency</label>
                   <input
                     type="text"
-                    value={reqCurrency}
-                    onChange={(e) => setReqCurrency(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    value={formCurrency}
+                    onChange={(e) => setFormCurrency(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-terminal-muted mb-1">Transaction / Ticket Ref (Optional)</label>
-                <input
-                  type="text"
-                  value={reqRef}
-                  onChange={(e) => setReqRef(e.target.value)}
-                  placeholder="e.g. DEEL-REQ-98124"
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-terminal-muted mb-1">Notes</label>
+                <label className="text-[11px] text-[#94A0B2] block mb-1">Notes / Invoice Ref</label>
                 <textarea
-                  value={reqNotes}
-                  onChange={(e) => setReqNotes(e.target.value)}
-                  placeholder="Profit split percentage, bank details, payout cycle..."
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  placeholder="e.g. Bi-weekly 80% split profit payout"
                   rows={2}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
+                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg p-2.5 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-terminal-border">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-[#293343]">
                 <button
                   type="button"
-                  onClick={() => setIsRequestOpen(false)}
-                  className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-terminal-muted"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={reqLoading}
-                  className="px-3.5 py-1.5 bg-terminal-emerald hover:bg-terminal-emerald/90 text-white rounded font-medium disabled:opacity-50"
+                  disabled={submitting}
+                  className="px-4 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white font-semibold transition"
                 >
-                  {reqLoading ? "Saving..." : "Save Payout Request"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Update / Mark Received Modal */}
-      {isUpdateOpen && selectedPayout && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-terminal-surface border border-terminal-border rounded-lg max-w-md w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-terminal-border pb-3">
-              <h3 className="text-sm font-semibold text-terminal-primary">Update Payout Status</h3>
-              <button onClick={() => setIsUpdateOpen(false)} className="text-terminal-muted hover:text-terminal-primary">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleUpdatePayout} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-terminal-muted mb-1">Status</label>
-                <select
-                  value={upStatus}
-                  onChange={(e) => setUpStatus(e.target.value)}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                >
-                  <option value="REQUESTED">REQUESTED</option>
-                  <option value="APPROVED">APPROVED</option>
-                  <option value="PROCESSING">PROCESSING</option>
-                  <option value="RECEIVED">RECEIVED (In Bank)</option>
-                  <option value="REJECTED">REJECTED</option>
-                  <option value="CANCELLED">CANCELLED</option>
-                </select>
-              </div>
-
-              {upStatus === "RECEIVED" && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-terminal-muted mb-1">Net Received Amount ($)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={upReceivedAmount}
-                      onChange={(e) => setUpReceivedAmount(e.target.value)}
-                      className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-terminal-muted mb-1">Fees Deducted ($)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={upFees}
-                      onChange={(e) => setUpFees(e.target.value)}
-                      className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-terminal-muted mb-1">Transaction Reference</label>
-                <input
-                  type="text"
-                  value={upRef}
-                  onChange={(e) => setUpRef(e.target.value)}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-terminal-muted mb-1">Notes</label>
-                <textarea
-                  value={upNotes}
-                  onChange={(e) => setUpNotes(e.target.value)}
-                  rows={2}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t border-terminal-border">
-                <button
-                  type="button"
-                  onClick={() => setIsUpdateOpen(false)}
-                  className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-terminal-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={upLoading}
-                  className="px-3.5 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded font-medium disabled:opacity-50"
-                >
-                  {upLoading ? "Updating..." : "Save Changes"}
+                  {submitting ? "Submitting..." : "Submit Payout Request"}
                 </button>
               </div>
             </form>
@@ -546,4 +642,3 @@ export const PayoutManagerView: React.FC = () => {
     </div>
   );
 };
-

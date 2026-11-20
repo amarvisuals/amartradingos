@@ -1,77 +1,286 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Bell, Clock } from "lucide-react";
+import React, { useEffect, useState, useRef } from "react";
+import {
+  Bell,
+  Search,
+  Clock,
+  Radio,
+  Activity,
+  X,
+  LayoutDashboard,
+  Wallet,
+  Shield,
+  BookOpen,
+  LineChart,
+  FlaskConical,
+  Banknote,
+  Settings,
+  Compass,
+  Receipt,
+  RefreshCw,
+  ArrowRight,
+  TrendingUp,
+} from "lucide-react";
 import { NavTab } from "./Sidebar";
 
 interface TopStatusBarProps {
   onSelectTab: (tab: NavTab) => void;
   unreadCount?: number;
+  isSidebarCollapsed?: boolean;
 }
 
-export const TopStatusBar: React.FC<TopStatusBarProps> = ({ onSelectTab, unreadCount = 0 }) => {
-  const [currentTime, setCurrentTime] = useState("");
+export const TopStatusBar: React.FC<TopStatusBarProps> = ({
+  onSelectTab,
+  unreadCount = 0,
+  isSidebarCollapsed = false,
+}) => {
+  const [currentDateFormatted, setCurrentDateFormatted] = useState("Friday, 20 November 2026");
+  const [nyCountdown, setNyCountdown] = useState("02h 45m");
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const updateTime = () => {
+    try {
       const now = new Date();
       const options: Intl.DateTimeFormatOptions = {
-        timeZone: "Asia/Kolkata",
-        hour12: false,
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
+        weekday: "long",
+        day: "numeric",
+        month: "long",
         year: "numeric",
-        month: "short",
-        day: "2-digit",
       };
-      setCurrentTime(new Intl.DateTimeFormat("en-IN", options).format(now));
-    };
-
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
+      setCurrentDateFormatted(new Intl.DateTimeFormat("en-GB", options).format(now));
+    } catch (e) {
+      // fallback
+    }
   }, []);
 
+  // Keyboard shortcut Ctrl+K listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setIsCommandOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (isCommandOpen) {
+      setTimeout(() => inputRef.current?.focus(), 50);
+    } else {
+      setSearchQuery("");
+    }
+  }, [isCommandOpen]);
+
+  const commandItems = [
+    { id: "dashboard" as NavTab, label: "Dashboard", category: "Core Workspaces", icon: LayoutDashboard, desc: "Executive KPI portfolio overview" },
+    { id: "accounts" as NavTab, label: "Accounts Hub", category: "Core Workspaces", icon: Wallet, desc: "Stage cards, profit splits & targets" },
+    { id: "risk" as NavTab, label: "Risk Guardian", category: "Core Workspaces", icon: Shield, desc: "Daily loss limits & caution gauge" },
+    { id: "journal" as NavTab, label: "Trade Journal", category: "Core Workspaces", icon: BookOpen, desc: "Deal table & screenshot inspection" },
+    { id: "analytics" as NavTab, label: "Trade Analytics", category: "Core Workspaces", icon: LineChart, desc: "Win-rate donut & session heatmaps" },
+    { id: "strategies" as NavTab, label: "Strategy Lab", category: "Core Workspaces", icon: FlaskConical, desc: "Quantitative edge comparison" },
+    { id: "backtesting" as NavTab, label: "Backtesting", category: "Core Workspaces", icon: Search, desc: "Historical simulation & drawdown" },
+    { id: "payouts" as NavTab, label: "Payouts & Expenses", category: "Core Workspaces", icon: Banknote, desc: "Financial flow & withdrawal tracker" },
+    { id: "journey" as NavTab, label: "Prop Journey Tracker", category: "Quant & Fleet", icon: Compass, desc: "All challenge stages & ROI tracker" },
+    { id: "fleet" as NavTab, label: "Live Fleet (6 Bots)", category: "Quant & Fleet", icon: Radio, desc: "Real-time bot engine telemetry" },
+    { id: "tax" as NavTab, label: "Tax & Compliance", category: "Quant & Fleet", icon: Receipt, desc: "Section 44ADA & business codes" },
+    { id: "sync" as NavTab, label: "MT5 Telemetry Hub", category: "Quant & Fleet", icon: RefreshCw, desc: "MetaTrader 5 gateway connection" },
+    { id: "settings" as NavTab, label: "Settings & System", category: "System", icon: Settings, desc: "Architecture & safety assertions" },
+  ];
+
+  const filteredCommands = commandItems.filter(
+    (c) =>
+      c.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.category.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <header className="h-16 bg-terminal-surface/85 backdrop-blur-xl border-b border-indigo-500/15 px-6 flex items-center justify-between fixed top-0 right-0 left-64 z-20 shadow-sm">
-      {/* User Greeting - Clean & Minimal */}
-      <div className="flex items-center space-x-3">
-        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-glow-cyan">
-          A
-        </div>
-        <div>
-          <h2 className="text-xs font-bold text-terminal-primary leading-tight">
-            Hello Amar
-          </h2>
-          <p className="text-[10px] text-terminal-muted font-mono">
-            Prop &amp; Quant Terminal
-          </p>
-        </div>
-      </div>
+    <>
+      <header
+        className={`h-16 bg-[#151B24]/95 backdrop-blur-md border-b border-[#293343] px-6 flex items-center justify-between fixed top-0 right-0 ${
+          isSidebarCollapsed ? "left-16" : "left-64"
+        } z-20 shadow-sm ring-1 ring-white/[0.03] transition-all duration-300 ease-in-out`}
+      >
+        {/* Welcome Greeting & NY Reset Countdown */}
+        <div className="flex items-center space-x-4">
+          <div>
+            <div className="flex items-center space-x-2.5">
+              <h2 className="text-sm font-bold text-[#F3F6FB] leading-tight">
+                Welcome back, Amar
+              </h2>
+              {/* Live Session Pill */}
+              <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#36D399] animate-pulse" />
+                LONDON OPEN
+              </span>
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30">
+                NY PRE-MARKET
+              </span>
+            </div>
+            <p className="text-[11px] text-[#94A0B2] mt-0.5">
+              {currentDateFormatted} · 6 active accounts across 4 firms
+            </p>
+          </div>
 
-      {/* Right Controls: Minimal Time & Notifications */}
-      <div className="flex items-center space-x-3">
-        {/* Time (Asia/Kolkata) */}
-        <div className="flex items-center space-x-1.5 px-3 py-1.5 text-terminal-muted text-xs font-mono bg-terminal-card/40 rounded-xl border border-indigo-500/10">
-          <Clock className="w-3.5 h-3.5 text-cyan-400" />
-          <span>{currentTime || "IST (UTC+5:30)"}</span>
+          {/* 17:00 NY Reset Countdown Pill */}
+          <div className="hidden xl:flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-[#0B0D12] border border-[#293343] text-[11px] text-[#94A0B2]">
+            <Clock className="w-3.5 h-3.5 text-[#FFB454]" />
+            <span>NY Reset in:</span>
+            <span className="font-mono font-bold text-[#F3F6FB]">{nyCountdown}</span>
+          </div>
         </div>
 
-        {/* Notification Bell */}
-        <button
-          onClick={() => onSelectTab("notifications")}
-          className="relative p-2 rounded-xl bg-terminal-card/60 hover:bg-terminal-card border border-indigo-500/15 text-terminal-muted hover:text-cyan-400 transition"
-          aria-label="Notifications"
+        {/* Center Command Bar / Spotlight Search with <kbd>Ctrl+K</kbd> */}
+        <div
+          onClick={() => setIsCommandOpen(true)}
+          className="hidden md:flex items-center w-72 lg:w-96 px-3 py-1.5 rounded-lg bg-[#0B0D12] border border-[#293343] hover:border-[#4F8CFF] cursor-pointer transition-all shadow-inner group"
         >
-          <Bell className="w-4 h-4" />
-          {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-terminal-rose text-white text-[9px] font-mono rounded-full flex items-center justify-center font-bold shadow-glow-pink">
-              {unreadCount}
+          <Search className="w-4 h-4 text-[#94A0B2] group-hover:text-[#4F8CFF] shrink-0 mr-2.5 transition" />
+          <span className="text-xs text-[#94A0B2] group-hover:text-[#F3F6FB] flex-1 transition">
+            Search workspaces, symbols (Ctrl+K)...
+          </span>
+          <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-[#1C2532] text-[10px] font-mono font-semibold text-[#94A0B2] border border-[#293343] group-hover:border-[#4F8CFF]/50 transition">
+            Ctrl+K
+          </kbd>
+        </div>
+
+        {/* Right Controls matching PPT with Bevel Depth */}
+        <div className="flex items-center space-x-2.5 sm:space-x-3.5">
+          {/* Quick Action Shortcuts */}
+          <div className="hidden xl:flex items-center space-x-2">
+            <button
+              onClick={() => onSelectTab("journal")}
+              className="px-2.5 py-1 rounded-lg bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-xs font-semibold text-[#F3F6FB] hover:border-[#4F8CFF] transition flex items-center gap-1.5"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#4F8CFF]" />
+              <span>Record Trade</span>
+            </button>
+            <button
+              onClick={() => onSelectTab("accounts")}
+              className="px-2.5 py-1 rounded-lg bg-[#4F8CFF]/15 hover:bg-[#4F8CFF]/25 border border-[#4F8CFF]/30 text-xs font-semibold text-[#4F8CFF] transition flex items-center gap-1.5"
+            >
+              <Wallet className="w-3.5 h-3.5" />
+              <span>Add Account</span>
+            </button>
+          </div>
+
+          {/* MT5 Connected Badge */}
+          <div
+            onClick={() => onSelectTab("sync")}
+            className="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#1C2532] border border-[#293343] ring-1 ring-white/[0.05] cursor-pointer hover:border-[#36D399]/40 transition"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#36D399] shadow-sm shadow-[#36D399]/50 animate-pulse" />
+            <span className="text-xs font-medium text-[#F3F6FB]">
+              MT5 connected <span className="text-[#94A0B2]">· read-only</span>
             </span>
-          )}
-        </button>
-      </div>
-    </header>
+          </div>
+
+          {/* Notification Bell */}
+          <button
+            onClick={() => onSelectTab("risk")}
+            className="relative p-2 rounded-lg bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-[#94A0B2] hover:text-[#F3F6FB] transition ring-1 ring-white/[0.05]"
+            aria-label="Notifications"
+          >
+            <Bell className="w-4 h-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#FF647C] text-white text-[9px] font-mono rounded-full flex items-center justify-center font-bold shadow-sm shadow-[#FF647C]/40">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+
+          {/* User Avatar Circle */}
+          <div className="w-8 h-8 rounded-full bg-[#1C2532] border border-[#293343] flex items-center justify-center text-sm font-bold text-[#F3F6FB] hover:border-[#4F8CFF] cursor-pointer transition ring-1 ring-white/[0.05]">
+            A
+          </div>
+        </div>
+      </header>
+
+      {/* Spotlight Command Palette Modal */}
+      {isCommandOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center pt-24 bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+          onClick={() => setIsCommandOpen(false)}
+        >
+          <div
+            className="w-full max-w-xl bg-[#151B24] border border-[#293343] rounded-2xl shadow-2xl overflow-hidden ring-1 ring-white/[0.08]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Input Header */}
+            <div className="flex items-center px-4 py-3 border-b border-[#293343] bg-[#0B0D12]">
+              <Search className="w-5 h-5 text-[#4F8CFF] mr-3 shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Type a command or jump to workspace..."
+                className="w-full bg-transparent text-sm text-[#F3F6FB] placeholder-[#94A0B2] focus:outline-none"
+              />
+              <button
+                onClick={() => setIsCommandOpen(false)}
+                className="p-1 rounded text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* List */}
+            <div className="max-h-80 overflow-y-auto p-2 divide-y divide-[#293343]/40">
+              {filteredCommands.length > 0 ? (
+                filteredCommands.map((cmd) => {
+                  const Icon = cmd.icon;
+                  return (
+                    <button
+                      key={cmd.id}
+                      onClick={() => {
+                        onSelectTab(cmd.id);
+                        setIsCommandOpen(false);
+                      }}
+                      className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#1C2532] text-left transition group"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className="w-8 h-8 rounded-lg bg-[#0B0D12] border border-[#293343] flex items-center justify-center text-[#94A0B2] group-hover:text-[#4F8CFF] group-hover:border-[#4F8CFF]/40 transition">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-[#F3F6FB] group-hover:text-[#4F8CFF] transition">
+                            {cmd.label}
+                          </p>
+                          <p className="text-[10px] text-[#94A0B2]">{cmd.desc}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#0B0D12] text-[#94A0B2] border border-[#293343]">
+                          {cmd.category}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#94A0B2] group-hover:text-[#4F8CFF] opacity-0 group-hover:opacity-100 transition" />
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="py-8 text-center text-xs text-[#94A0B2]">
+                  No matching workspaces or commands found.
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-4 py-2 border-t border-[#293343] bg-[#0B0D12] flex items-center justify-between text-[10px] text-[#94A0B2]">
+              <span>Use <kbd className="px-1 py-0.5 rounded bg-[#1C2532] text-[9px] font-mono">↑</kbd> <kbd className="px-1 py-0.5 rounded bg-[#1C2532] text-[9px] font-mono">↓</kbd> to navigate</span>
+              <span><kbd className="px-1 py-0.5 rounded bg-[#1C2532] text-[9px] font-mono">ESC</kbd> to close</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };

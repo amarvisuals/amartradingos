@@ -2,96 +2,77 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  BookOpen,
+  Upload,
   Plus,
-  Filter,
-  Download,
-  Search,
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Layers,
-  RefreshCw,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  Tag,
+  Paperclip,
+  CheckCircle2,
+  XCircle,
   X,
+  Maximize2,
+  RefreshCw,
+  Search,
 } from "lucide-react";
-import { TradingPosition, TradingDeal, BalanceLedgerEntry, TradingAccount } from "@/types";
+import { TradingDeal, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
 
 export const TradeJournalView: React.FC = () => {
-  const [subTab, setSubTab] = useState<"positions" | "deals" | "ledger" | "analytics">("positions");
-  const [positions, setPositions] = useState<TradingPosition[]>([]);
   const [deals, setDeals] = useState<TradingDeal[]>([]);
-  const [ledger, setLedger] = useState<BalanceLedgerEntry[]>([]);
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
-  const [analyticsLoading, setAnalyticsLoading] = useState(false);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
-  const [filterSymbol, setFilterSymbol] = useState("");
-  const [filterAccount, setFilterAccount] = useState("");
+  // Filters & Pagination
+  const [selectedAccountFilter, setSelectedAccountFilter] = useState<string>("ALL");
+  const [selectedSymbolFilter, setSelectedSymbolFilter] = useState<string>("ALL");
+  const [selectedSideFilter, setSelectedSideFilter] = useState<string>("ALL");
+  const [selectedResultFilter, setSelectedResultFilter] = useState<string>("ALL");
+  const [activePage, setActivePage] = useState(1);
+  const pageSize = 10;
 
-  // Modals
-  const [isManualTradeOpen, setIsManualTradeOpen] = useState(false);
-  const [isLedgerOpen, setIsLedgerOpen] = useState(false);
+  // Selected trade for inspection
+  const [selectedDeal, setSelectedDeal] = useState<TradingDeal | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
-  // Manual trade form
-  const [tradeAccount, setTradeAccount] = useState("");
-  const [tradeSymbol, setTradeSymbol] = useState("XAUUSD");
-  const [tradeDirection, setTradeDirection] = useState("BUY");
-  const [tradeVolume, setTradeVolume] = useState("1.00");
-  const [tradeOpenPrice, setTradeOpenPrice] = useState("2740.00");
-  const [tradeClosePrice, setTradeClosePrice] = useState("2755.00");
-  const [tradeGrossProfit, setTradeGrossProfit] = useState("1500.00");
-  const [tradeCommission, setTradeCommission] = useState("-7.00");
-  const [tradeSwap, setTradeSwap] = useState("0.00");
-  const [tradeNotes, setTradeNotes] = useState("");
-  const [manualLoading, setManualLoading] = useState(false);
-
-  // Ledger form
-  const [ledgerAccount, setLedgerAccount] = useState("");
-  const [ledgerType, setLedgerType] = useState("DEPOSIT");
-  const [ledgerAmount, setLedgerAmount] = useState("1000");
-  const [ledgerReason, setLedgerReason] = useState("");
-  const [ledgerLoading, setLedgerLoading] = useState(false);
+  // Manual Trade Entry Modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formAccount, setFormAccount] = useState("");
+  const [formSymbol, setFormSymbol] = useState("XAUUSD");
+  const [formDirection, setFormDirection] = useState("BUY");
+  const [formLots, setFormLots] = useState("0.10");
+  const [formEntry, setFormEntry] = useState("2650.00");
+  const [formExit, setFormExit] = useState("2658.50");
+  const [formSL, setFormSL] = useState("2642.00");
+  const [formTP, setFormTP] = useState("2665.00");
+  const [formGrossProfit, setFormGrossProfit] = useState("85.00");
+  const [formCommission, setFormCommission] = useState("-0.70");
+  const [formNotes, setFormNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [posRes, dealRes, ledRes, accRes] = await Promise.all([
-        fetchApi<TradingPosition[]>("/trades/positions"),
-        fetchApi<TradingDeal[]>("/trades/deals"),
-        fetchApi<BalanceLedgerEntry[]>("/trades/ledger"),
+      const [dealsRes, accsRes] = await Promise.all([
+        fetchApi<TradingDeal[]>("/trades/deals?limit=250"),
         fetchApi<TradingAccount[]>("/accounts"),
       ]);
-      setPositions(posRes);
-      setDeals(dealRes);
-      setLedger(ledRes);
-      setAccounts(accRes);
-      if (accRes.length > 0) {
-        setTradeAccount(accRes[0].id);
-        setLedgerAccount(accRes[0].id);
+      setDeals(dealsRes);
+      setAccounts(accsRes);
+      if (dealsRes.length > 0 && !selectedDeal) {
+        setSelectedDeal(dealsRes[0]);
+      }
+      if (accsRes.length > 0 && !formAccount) {
+        setFormAccount(accsRes[0].id);
       }
     } catch (err: any) {
-      setError(err.message || "Failed to load journal records");
+      setError(err.message || "Failed to load trade journal data");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const loadAnalytics = async () => {
-    try {
-      setAnalyticsLoading(true);
-      const query = filterAccount ? `?account_id=${filterAccount}` : "";
-      const res = await fetchApi<any>(`/trades/analytics${query}`);
-      setAnalyticsData(res);
-    } catch {
-      // ignore
-    } finally {
-      setAnalyticsLoading(false);
     }
   };
 
@@ -99,173 +80,139 @@ export const TradeJournalView: React.FC = () => {
     loadData();
   }, []);
 
-  useEffect(() => {
-    if (subTab === "analytics") {
-      loadAnalytics();
-    }
-  }, [subTab, filterAccount]);
-
-  const handleCreateManualTrade = async (e: React.FormEvent) => {
+  const handleManualTradeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formAccount) {
+      alert("Please select a target account.");
+      return;
+    }
     try {
-      setManualLoading(true);
-      const now = new Date();
+      setSubmitting(true);
       await fetchApi("/trades/manual", {
         method: "POST",
         body: JSON.stringify({
-          account_id: tradeAccount,
-          symbol: tradeSymbol,
-          direction: tradeDirection,
-          volume: tradeVolume,
-          open_time: new Date(now.getTime() - 3600000).toISOString(),
-          close_time: now.toISOString(),
-          open_price: tradeOpenPrice,
-          close_price: tradeClosePrice,
-          gross_profit: tradeGrossProfit,
-          commission: tradeCommission,
-          swap: tradeSwap,
-          notes: tradeNotes || undefined,
+          account_id: formAccount,
+          symbol: formSymbol.toUpperCase(),
+          direction: formDirection.toUpperCase(),
+          volume: formLots,
+          open_time: new Date().toISOString(),
+          close_time: new Date().toISOString(),
+          open_price: formEntry,
+          close_price: formExit,
+          stop_loss: formSL || undefined,
+          take_profit: formTP || undefined,
+          gross_profit: formGrossProfit,
+          commission: formCommission || "0.00",
+          swap: "0.00",
+          notes: formNotes || undefined,
+          tags: "Manual Entry",
         }),
       });
-      setIsManualTradeOpen(false);
-      loadData();
+      setIsModalOpen(false);
+      setFormNotes("");
+      await loadData();
     } catch (err: any) {
-      alert(`Error creating manual trade: ${err.message}`);
+      alert(`Error logging manual trade: ${err.message}`);
     } finally {
-      setManualLoading(false);
+      setSubmitting(false);
     }
   };
 
-  const handleAddLedger = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      setLedgerLoading(true);
-      await fetchApi("/trades/ledger", {
-        method: "POST",
-        body: JSON.stringify({
-          account_id: ledgerAccount,
-          entry_type: ledgerType,
-          amount: ledgerAmount,
-          reason: ledgerReason || `${ledgerType} adjustment`,
-        }),
-      });
-      setIsLedgerOpen(false);
-      loadData();
-    } catch (err: any) {
-      alert(`Error creating ledger entry: ${err.message}`);
-    } finally {
-      setLedgerLoading(false);
+  // Filter trading deals (exclude pure deposit/withdrawal balance operations for trade journal display)
+  const tradingDeals = deals.filter((d) => d.symbol && d.symbol.trim() !== "");
+
+  const filteredDeals = tradingDeals.filter((d) => {
+    if (selectedAccountFilter !== "ALL" && d.account_id !== selectedAccountFilter) return false;
+    if (selectedSymbolFilter !== "ALL" && d.symbol !== selectedSymbolFilter) return false;
+    if (selectedSideFilter !== "ALL" && d.deal_type.toUpperCase() !== selectedSideFilter.toUpperCase()) return false;
+    const profitNum = parseFloat(d.profit);
+    if (selectedResultFilter === "WIN" && profitNum <= 0) return false;
+    if (selectedResultFilter === "LOSS" && profitNum >= 0) return false;
+    return true;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filteredDeals.length / pageSize));
+  const currentDeals = filteredDeals.slice((activePage - 1) * pageSize, activePage * pageSize);
+
+  const winningCount = filteredDeals.filter((d) => parseFloat(d.profit) > 0).length;
+  const losingCount = filteredDeals.filter((d) => parseFloat(d.profit) < 0).length;
+
+  // Account map for quick labels
+  const accountMap: { [id: string]: string } = {};
+  accounts.forEach((a) => {
+    accountMap[a.id] = a.account_label;
+  });
+
+  // Calculate calendar days PnL for November 2026
+  const dayPnlMap: { [day: number]: number } = {};
+  deals.forEach((d) => {
+    const dt = new Date(d.time);
+    if (dt.getFullYear() === 2026 && dt.getMonth() === 10) { // Month 10 = November
+      const day = dt.getDate();
+      dayPnlMap[day] = (dayPnlMap[day] || 0) + parseFloat(d.profit);
     }
-  };
-
-  const filteredPositions = positions.filter((p) => {
-    if (filterSymbol && !p.symbol.toLowerCase().includes(filterSymbol.toLowerCase())) return false;
-    if (filterAccount && p.account_id !== filterAccount) return false;
-    return true;
   });
 
-  const filteredDeals = deals.filter((d) => {
-    if (filterSymbol && d.symbol && !d.symbol.toLowerCase().includes(filterSymbol.toLowerCase())) return false;
-    if (filterAccount && d.account_id !== filterAccount) return false;
-    return true;
+  const calendarDays = Array.from({ length: 30 }, (_, i) => {
+    const day = i + 1;
+    const pnl = dayPnlMap[day];
+    let type: "win" | "loss" | "none" = "none";
+    if (pnl !== undefined) {
+      if (pnl > 0) type = "win";
+      else if (pnl < 0) type = "loss";
+    }
+    return { day, type, pnl };
   });
+
+  const totalMonthlyNet = Object.values(dayPnlMap).reduce((sum, v) => sum + v, 0);
 
   return (
     <div className="space-y-6">
-      {/* Header and Subtabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-lg bg-terminal-surface border border-terminal-border">
+      {/* Header matching Slide 06 / 11 */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-terminal-primary flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-terminal-emerald" />
-            Trade Journal & History
-          </h2>
-          <p className="text-xs text-terminal-muted mt-0.5">
-            Audit reconstructed trades, raw broker deals, and balance adjustments without P&L distortion.
+          <h2 className="text-xl font-bold text-[#F3F6FB] tracking-tight">Trading Journal</h2>
+          <p className="text-xs text-[#94A0B2] mt-0.5">
+            {deals.length} deals loaded · Synchronized with MT5 history & database records
           </p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-3">
           <button
-            onClick={() => setIsManualTradeOpen(true)}
-            className="px-3 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded text-xs font-medium flex items-center space-x-1.5 transition"
+            onClick={loadData}
+            disabled={loading}
+            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#1C2532] hover:bg-[#293343] border border-[#293343] text-xs font-semibold text-[#F3F6FB] transition"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Log Trade</span>
+            <RefreshCw className={`w-3.5 h-3.5 text-[#4F8CFF] ${loading ? "animate-spin" : ""}`} />
+            <span>Sync Deals</span>
           </button>
           <button
-            onClick={() => setIsLedgerOpen(true)}
-            className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border text-terminal-primary rounded text-xs font-medium flex items-center space-x-1.5 transition"
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-xs font-semibold text-white shadow-sm transition"
           >
-            <DollarSign className="w-3.5 h-3.5 text-terminal-amber" />
-            <span>Balance Entry</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Record Trade</span>
           </button>
         </div>
       </div>
 
-      {/* Subtab Navigation & Filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-terminal-surface p-3 rounded-lg border border-terminal-border">
-        <div className="flex space-x-2">
-          <button
-            onClick={() => setSubTab("positions")}
-            className={`px-3 py-1.5 rounded text-xs font-mono transition ${
-              subTab === "positions"
-                ? "bg-terminal-card border border-terminal-border text-terminal-blue font-semibold shadow-sm"
-                : "text-terminal-muted hover:text-terminal-primary"
-            }`}
-          >
-            Reconstructed Trades ({positions.length})
-          </button>
-          <button
-            onClick={() => setSubTab("deals")}
-            className={`px-3 py-1.5 rounded text-xs font-mono transition ${
-              subTab === "deals"
-                ? "bg-terminal-card border border-terminal-border text-terminal-blue font-semibold shadow-sm"
-                : "text-terminal-muted hover:text-terminal-primary"
-            }`}
-          >
-            MT5 Raw Deals ({deals.length})
-          </button>
-          <button
-            onClick={() => setSubTab("ledger")}
-            className={`px-3 py-1.5 rounded text-xs font-mono transition ${
-              subTab === "ledger"
-                ? "bg-terminal-card border border-terminal-border text-terminal-blue font-semibold shadow-sm"
-                : "text-terminal-muted hover:text-terminal-primary"
-            }`}
-          >
-            Balance Ledger ({ledger.length})
-          </button>
-          <button
-            onClick={() => setSubTab("analytics")}
-            className={`px-3 py-1.5 rounded text-xs font-mono transition ${
-              subTab === "analytics"
-                ? "bg-terminal-card border border-terminal-border text-terminal-blue font-semibold shadow-sm"
-                : "text-terminal-muted hover:text-terminal-primary"
-            }`}
-          >
-            Session & Edge Analytics
-          </button>
+      {error && (
+        <div className="p-3.5 rounded-xl bg-[#FF647C]/10 border border-[#FF647C]/30 text-xs text-[#FF647C] flex items-center justify-between">
+          <span>{error}</span>
+          <button onClick={loadData} className="underline font-bold">Retry</button>
         </div>
+      )}
 
-        {/* Filter controls */}
-        <div className="flex items-center space-x-2 text-xs">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-terminal-muted" />
-            <input
-              type="text"
-              value={filterSymbol}
-              onChange={(e) => setFilterSymbol(e.target.value)}
-              placeholder="Filter symbol (XAUUSD)..."
-              className="bg-terminal-bg border border-terminal-border rounded pl-8 pr-2.5 py-1 text-terminal-primary focus:outline-none focus:border-terminal-blue text-xs font-mono"
-            />
-          </div>
+      {/* Filter Bar matching Slide 06 / 11 */}
+      <div className="p-3 rounded-xl bg-[#151B24] border border-[#293343] flex flex-wrap items-center gap-2.5 text-xs">
+        {/* Account Filter */}
+        <div className="relative">
           <select
-            value={filterAccount}
-            onChange={(e) => setFilterAccount(e.target.value)}
-            className="bg-terminal-bg border border-terminal-border rounded px-2.5 py-1 text-terminal-primary focus:outline-none focus:border-terminal-blue text-xs font-mono"
+            value={selectedAccountFilter}
+            onChange={(e) => { setSelectedAccountFilter(e.target.value); setActivePage(1); }}
+            className="bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-1.5 text-xs text-[#F3F6FB] focus:outline-none focus:border-[#4F8CFF] cursor-pointer"
           >
-            <option value="">All Accounts</option>
+            <option value="ALL">Account: All</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.account_label}
@@ -273,308 +220,383 @@ export const TradeJournalView: React.FC = () => {
             ))}
           </select>
         </div>
+
+        {/* Symbol Filter */}
+        <div className="relative">
+          <select
+            value={selectedSymbolFilter}
+            onChange={(e) => { setSelectedSymbolFilter(e.target.value); setActivePage(1); }}
+            className="bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-1.5 text-xs text-[#F3F6FB] focus:outline-none focus:border-[#4F8CFF] cursor-pointer"
+          >
+            <option value="ALL">Symbol: All</option>
+            <option value="XAUUSD">XAUUSD</option>
+            <option value="NAS100">NAS100</option>
+            <option value="EURUSD">EURUSD</option>
+            <option value="GBPUSD">GBPUSD</option>
+            <option value="USDJPY">USDJPY</option>
+            <option value="US30">US30</option>
+          </select>
+        </div>
+
+        {/* Side Filter */}
+        <div className="relative">
+          <select
+            value={selectedSideFilter}
+            onChange={(e) => { setSelectedSideFilter(e.target.value); setActivePage(1); }}
+            className="bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-1.5 text-xs text-[#F3F6FB] focus:outline-none focus:border-[#4F8CFF] cursor-pointer"
+          >
+            <option value="ALL">Side: All</option>
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
+          </select>
+        </div>
+
+        {/* Result Filter */}
+        <div className="relative">
+          <select
+            value={selectedResultFilter}
+            onChange={(e) => { setSelectedResultFilter(e.target.value); setActivePage(1); }}
+            className="bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-1.5 text-xs text-[#F3F6FB] focus:outline-none focus:border-[#4F8CFF] cursor-pointer"
+          >
+            <option value="ALL">Result: All</option>
+            <option value="WIN">WIN</option>
+            <option value="LOSS">LOSS</option>
+          </select>
+        </div>
+
+        <span className="text-xs text-[#94A0B2] ml-auto">
+          Showing {filteredDeals.length} of {tradingDeals.length} filtered deals
+        </span>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <RefreshCw className="w-6 h-6 text-terminal-blue animate-spin" />
-        </div>
-      ) : subTab === "positions" ? (
-        /* Reconstructed Trades Table */
-        <div className="bg-terminal-surface border border-terminal-border rounded-lg overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-terminal-card/80 border-b border-terminal-border text-terminal-muted font-mono uppercase text-[10px]">
-              <tr>
-                <th className="py-2.5 px-3">Open Time (UTC)</th>
-                <th className="py-2.5 px-3">Symbol</th>
-                <th className="py-2.5 px-3">Type</th>
-                <th className="py-2.5 px-3">Lots</th>
-                <th className="py-2.5 px-3">Open</th>
-                <th className="py-2.5 px-3">Close</th>
-                <th className="py-2.5 px-3">Gross P&L</th>
-                <th className="py-2.5 px-3">Comm / Swap</th>
-                <th className="py-2.5 px-3">Net P&L</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Source</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-terminal-borderSubtle font-mono">
-              {filteredPositions.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="py-8 text-center text-terminal-muted">
-                    No trade positions recorded.
-                  </td>
-                </tr>
-              ) : (
-                filteredPositions.map((pos) => {
-                  const net = parseFloat(pos.net_profit);
-                  const isWin = net >= 0;
-                  return (
-                    <tr key={pos.id} className="hover:bg-terminal-hover/40 transition">
-                      <td className="py-2 px-3 text-terminal-muted">{new Date(pos.open_time).toLocaleString()}</td>
-                      <td className="py-2 px-3 font-bold text-terminal-primary">{pos.symbol}</td>
-                      <td className="py-2 px-3">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] ${
-                            pos.direction === "BUY"
-                              ? "bg-terminal-emerald/10 text-terminal-emerald border border-terminal-emerald/30"
-                              : "bg-terminal-rose/10 text-terminal-rose border border-terminal-rose/30"
-                          }`}
-                        >
-                          {pos.direction}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 text-terminal-primary">{parseFloat(pos.volume).toFixed(2)}</td>
-                      <td className="py-2 px-3 text-terminal-muted">{parseFloat(pos.open_price).toFixed(2)}</td>
-                      <td className="py-2 px-3 text-terminal-muted">{pos.close_price ? parseFloat(pos.close_price).toFixed(2) : "-"}</td>
-                      <td className="py-2 px-3 text-terminal-primary">${parseFloat(pos.gross_profit).toFixed(2)}</td>
-                      <td className="py-2 px-3 text-terminal-muted">
-                        ${(parseFloat(pos.total_commission) + parseFloat(pos.total_swap)).toFixed(2)}
-                      </td>
-                      <td className={`py-2 px-3 font-bold ${isWin ? "text-terminal-emerald" : "text-terminal-rose"}`}>
-                        {isWin ? "+" : ""}${net.toFixed(2)}
-                      </td>
-                      <td className="py-2 px-3">
-                        <span className="px-1.5 py-0.5 rounded text-[9px] bg-terminal-card border border-terminal-borderSubtle text-terminal-muted">
-                          {pos.status}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 text-[10px] text-terminal-muted">{pos.source}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : subTab === "deals" ? (
-        /* Raw Deals Table */
-        <div className="bg-terminal-surface border border-terminal-border rounded-lg overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-terminal-card/80 border-b border-terminal-border text-terminal-muted font-mono uppercase text-[10px]">
-              <tr>
-                <th className="py-2.5 px-3">Deal Ticket</th>
-                <th className="py-2.5 px-3">Time</th>
-                <th className="py-2.5 px-3">Symbol</th>
-                <th className="py-2.5 px-3">Type</th>
-                <th className="py-2.5 px-3">Entry</th>
-                <th className="py-2.5 px-3">Volume</th>
-                <th className="py-2.5 px-3">Price</th>
-                <th className="py-2.5 px-3">Comm</th>
-                <th className="py-2.5 px-3">Swap</th>
-                <th className="py-2.5 px-3">Profit</th>
-                <th className="py-2.5 px-3">Comment</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-terminal-borderSubtle font-mono">
-              {filteredDeals.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="py-8 text-center text-terminal-muted">
-                    No MT5 deals found.
-                  </td>
-                </tr>
-              ) : (
-                filteredDeals.map((deal) => {
-                  const p = parseFloat(deal.profit);
-                  const isProfit = p >= 0;
-                  return (
-                    <tr key={deal.id} className="hover:bg-terminal-hover/40 transition">
-                      <td className="py-2 px-3 text-terminal-blue font-bold">#{deal.deal_ticket}</td>
-                      <td className="py-2 px-3 text-terminal-muted">{new Date(deal.time).toLocaleString()}</td>
-                      <td className="py-2 px-3 text-terminal-primary">{deal.symbol || "-"}</td>
-                      <td className="py-2 px-3 text-terminal-muted">{deal.deal_type}</td>
-                      <td className="py-2 px-3 text-terminal-muted">{deal.entry_type}</td>
-                      <td className="py-2 px-3 text-terminal-primary">{parseFloat(deal.volume).toFixed(2)}</td>
-                      <td className="py-2 px-3 text-terminal-muted">{parseFloat(deal.price).toFixed(2)}</td>
-                      <td className="py-2 px-3 text-terminal-muted">${parseFloat(deal.commission).toFixed(2)}</td>
-                      <td className="py-2 px-3 text-terminal-muted">${parseFloat(deal.swap).toFixed(2)}</td>
-                      <td className={`py-2 px-3 font-semibold ${isProfit ? "text-terminal-emerald" : "text-terminal-rose"}`}>
-                        {isProfit ? "+" : ""}${p.toFixed(2)}
-                      </td>
-                      <td className="py-2 px-3 text-terminal-muted truncate max-w-[150px]">{deal.comment || "-"}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : subTab === "ledger" ? (
-        /* Balance Ledger Table */
-        <div className="bg-terminal-surface border border-terminal-border rounded-lg overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-terminal-card/80 border-b border-terminal-border text-terminal-muted font-mono uppercase text-[10px]">
-              <tr>
-                <th className="py-2.5 px-3">Timestamp</th>
-                <th className="py-2.5 px-3">Entry Type</th>
-                <th className="py-2.5 px-3">Amount</th>
-                <th className="py-2.5 px-3">Reason / Description</th>
-                <th className="py-2.5 px-3">Audit Reference</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-terminal-borderSubtle font-mono">
-              {ledger.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-terminal-muted">
-                    No balance adjustments recorded.
-                  </td>
-                </tr>
-              ) : (
-                ledger.map((entry) => {
-                  const isDeposit = entry.entry_type === "DEPOSIT" || entry.entry_type === "CREDIT";
-                  return (
-                    <tr key={entry.id} className="hover:bg-terminal-hover/40 transition">
-                      <td className="py-2 px-3 text-terminal-muted">{new Date(entry.timestamp).toLocaleString()}</td>
-                      <td className="py-2 px-3">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] ${
-                            isDeposit
-                              ? "bg-terminal-emerald/10 text-terminal-emerald border border-terminal-emerald/30"
-                              : "bg-terminal-rose/10 text-terminal-rose border border-terminal-rose/30"
-                          }`}
-                        >
-                          {entry.entry_type}
-                        </span>
-                      </td>
-                      <td className={`py-2 px-3 font-bold ${isDeposit ? "text-terminal-emerald" : "text-terminal-rose"}`}>
-                        {isDeposit ? "+" : "-"}${parseFloat(entry.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="py-2 px-3 text-terminal-primary">{entry.reason}</td>
-                      <td className="py-2 px-3 text-terminal-muted text-[10px]">{entry.id.slice(0, 8)}...</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        /* Edge & Session Analytics View */
-        <div className="space-y-4">
-          {analyticsLoading ? (
-            <div className="flex justify-center py-12">
-              <RefreshCw className="w-6 h-6 text-terminal-blue animate-spin" />
+      {/* Main Layout: Trade Table (Left 8 Cols) + Calendar & Detail Card (Right 4 Cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Trade Table (8 Cols) */}
+        <div className="lg:col-span-8 p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <h3 className="text-sm font-bold text-[#F3F6FB]">Deal History</h3>
+              <div className="flex items-center space-x-2 text-xs font-mono">
+                <span className="px-2 py-0.5 rounded bg-[#36D399]/15 text-[#36D399] font-bold">
+                  WINNING {winningCount}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-[#FF647C]/15 text-[#FF647C] font-bold">
+                  LOSING {losingCount}
+                </span>
+              </div>
             </div>
-          ) : !analyticsData ? (
-            <div className="p-6 bg-terminal-surface border border-terminal-border rounded text-center text-terminal-muted text-xs">
-              No analytics data available yet.
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#293343] text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+                  <th className="py-2.5 px-2">Time</th>
+                  <th className="py-2.5 px-2">Account</th>
+                  <th className="py-2.5 px-2">Ticket</th>
+                  <th className="py-2.5 px-2">Symbol</th>
+                  <th className="py-2.5 px-2">Side</th>
+                  <th className="py-2.5 px-2">Lots</th>
+                  <th className="py-2.5 px-2">Price</th>
+                  <th className="py-2.5 px-2">Comm/Swap</th>
+                  <th className="py-2.5 px-2">P/L</th>
+                  <th className="py-2.5 px-2 text-right">Result</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#293343]/60 font-mono">
+                {currentDeals.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} className="py-8 text-center text-[#94A0B2]">
+                      {loading ? "Loading trades..." : "No trades found matching current filter."}
+                    </td>
+                  </tr>
+                ) : (
+                  currentDeals.map((d) => {
+                    const isSelected = selectedDeal?.id === d.id;
+                    const profitNum = parseFloat(d.profit);
+                    const isWin = profitNum >= 0;
+                    const comm = (parseFloat(d.commission || "0") + parseFloat(d.swap || "0")).toFixed(2);
+                    const dt = new Date(d.time);
+                    const dateStr = `${dt.getDate()} ${dt.toLocaleString("en", { month: "short" })} ${dt.toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+                    const accName = accountMap[d.account_id]?.split(" (")[0] || "Trading Account";
+
+                    return (
+                      <tr
+                        key={d.id}
+                        onClick={() => setSelectedDeal(d)}
+                        className={`cursor-pointer transition ${
+                          isSelected
+                            ? "bg-[#4F8CFF]/15 border-l-2 border-[#4F8CFF]"
+                            : "hover:bg-[#1C2532]/60"
+                        }`}
+                      >
+                        <td className="py-2.5 px-2 text-[#94A0B2] text-[11px] whitespace-nowrap">{dateStr}</td>
+                        <td className="py-2.5 px-2 font-sans font-medium text-[#F3F6FB] truncate max-w-[110px]" title={accName}>
+                          {accName}
+                        </td>
+                        <td className="py-2.5 px-2 text-[#94A0B2]">#{d.deal_ticket}</td>
+                        <td className="py-2.5 px-2 font-bold text-[#F3F6FB]">{d.symbol}</td>
+                        <td
+                          className={`py-2.5 px-2 font-bold ${
+                            d.deal_type.toUpperCase() === "BUY" ? "text-[#36D399]" : "text-[#FF647C]"
+                          }`}
+                        >
+                          {d.deal_type}
+                        </td>
+                        <td className="py-2.5 px-2 text-[#F3F6FB]">{d.volume}</td>
+                        <td className="py-2.5 px-2 text-[#94A0B2]">{parseFloat(d.price).toFixed(2)}</td>
+                        <td className="py-2.5 px-2 text-[#94A0B2]">${comm}</td>
+                        <td
+                          className={`py-2.5 px-2 font-bold ${
+                            isWin ? "text-[#36D399]" : "text-[#FF647C]"
+                          }`}
+                        >
+                          {isWin ? `+$${profitNum.toFixed(2)}` : `-$${Math.abs(profitNum).toFixed(2)}`}
+                        </td>
+                        <td className="py-2.5 px-2 text-right">
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                              isWin
+                                ? "bg-[#36D399]/20 text-[#36D399] border border-[#36D399]/40"
+                                : "bg-[#FF647C]/20 text-[#FF647C] border border-[#FF647C]/40"
+                            }`}
+                          >
+                            {isWin ? "WIN" : "LOSS"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          <div className="flex items-center justify-between text-xs text-[#94A0B2] pt-2 border-t border-[#293343]">
+            <span>
+              Showing {filteredDeals.length > 0 ? (activePage - 1) * pageSize + 1 : 0}–
+              {Math.min(activePage * pageSize, filteredDeals.length)} of {filteredDeals.length} trades
+            </span>
+            <div className="flex items-center space-x-1 font-mono">
+              <button
+                disabled={activePage === 1}
+                onClick={() => setActivePage((p) => Math.max(1, p - 1))}
+                className="p-1 rounded hover:bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                const pageNum = i + 1;
+                return (
+                  <button
+                    key={pageNum}
+                    onClick={() => setActivePage(pageNum)}
+                    className={`px-2 py-0.5 rounded text-xs ${
+                      activePage === pageNum
+                        ? "bg-[#4F8CFF] text-white font-bold"
+                        : "hover:bg-[#1C2532] text-[#94A0B2]"
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+              {totalPages > 5 && <span className="px-1 text-[#94A0B2]">…</span>}
+              <button
+                disabled={activePage === totalPages}
+                onClick={() => setActivePage((p) => Math.min(totalPages, p + 1))}
+                className="p-1 rounded hover:bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] disabled:opacity-30 disabled:hover:bg-transparent"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Section (4 Cols): Calendar & Trade Detail */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* November 2026 Calendar Card matching Slide 6 */}
+          <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-3 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-[#F3F6FB]">November 2026</h3>
+              <span
+                className={`text-xs font-bold tabular-nums font-mono ${
+                  totalMonthlyNet >= 0 ? "text-[#36D399]" : "text-[#FF647C]"
+                }`}
+              >
+                Net {totalMonthlyNet >= 0 ? `+$${totalMonthlyNet.toFixed(2)}` : `-$${Math.abs(totalMonthlyNet).toFixed(2)}`}
+              </span>
+            </div>
+
+            {/* Calendar Grid */}
+            <div className="grid grid-cols-7 gap-1 text-center text-xs font-mono">
+              {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+                <div key={i} className="text-[10px] font-bold text-[#94A0B2] py-1">
+                  {d}
+                </div>
+              ))}
+              {calendarDays.map((cd) => (
+                <div
+                  key={cd.day}
+                  title={cd.pnl !== undefined ? `Day ${cd.day}: $${cd.pnl.toFixed(2)}` : `Day ${cd.day}: No trades`}
+                  className={`h-7 rounded flex items-center justify-center text-[11px] font-medium transition cursor-pointer ${
+                    cd.type === "win"
+                      ? "bg-[#36D399]/20 text-[#36D399] font-bold border border-[#36D399]/40"
+                      : cd.type === "loss"
+                      ? "bg-[#FF647C]/20 text-[#FF647C] font-bold border border-[#FF647C]/40"
+                      : "text-[#94A0B2]/60 hover:bg-[#1C2532]"
+                  }`}
+                >
+                  {cd.day}
+                </div>
+              ))}
+            </div>
+
+            {/* Calendar Legend */}
+            <div className="flex items-center justify-between text-[10px] text-[#94A0B2] pt-2 border-t border-[#293343]">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded bg-[#36D399]" />
+                Winning day
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded bg-[#FF647C]" />
+                Losing day
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded bg-[#293343]" />
+                No trades
+              </span>
+            </div>
+          </div>
+
+          {/* Trade Detail Card matching Slide 6 */}
+          {selectedDeal ? (
+            <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-3 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#94A0B2] uppercase tracking-wider truncate max-w-[180px]">
+                  Deal #{selectedDeal.deal_ticket} · {accountMap[selectedDeal.account_id]?.split(" (")[0] || "Account"}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                    parseFloat(selectedDeal.profit) >= 0
+                      ? "bg-[#36D399]/20 text-[#36D399] border border-[#36D399]/40"
+                      : "bg-[#FF647C]/20 text-[#FF647C] border border-[#FF647C]/40"
+                  }`}
+                >
+                  {parseFloat(selectedDeal.profit) >= 0 ? "WIN" : "LOSS"} · {parseFloat(selectedDeal.profit) >= 0 ? `+$${parseFloat(selectedDeal.profit).toFixed(2)}` : `-$${Math.abs(parseFloat(selectedDeal.profit)).toFixed(2)}`}
+                </span>
+              </div>
+
+              <p className="text-xs font-semibold text-[#F3F6FB] leading-relaxed">
+                {selectedDeal.symbol} {selectedDeal.deal_type} ({selectedDeal.volume} lots @ {parseFloat(selectedDeal.price).toFixed(2)}).{" "}
+                {selectedDeal.comment ||
+                  (parseFloat(selectedDeal.profit) >= 0
+                    ? "Execution filled at favorable price, session setup confirmed with positive edge."
+                    : "Market invalidated level, risk limit respected via stop order.")}
+              </p>
+
+              {/* Tags */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#4F8CFF]/15 text-[#4F8CFF] border border-[#4F8CFF]/30">
+                  {selectedDeal.symbol === "XAUUSD"
+                    ? "AMAR GOLD EDGE"
+                    : selectedDeal.symbol === "NAS100"
+                    ? "AMAR TREND BREAKOUT"
+                    : "AMAR PROP EDGE"}
+                </span>
+                <span className="px-2 py-0.5 rounded text-[10px] bg-[#1C2532] text-[#94A0B2] border border-[#293343]">
+                  Source: {selectedDeal.source || "MT5"}
+                </span>
+              </div>
+
+              {/* Screenshots Attachments matching PPT */}
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                <div
+                  onClick={() => setLightboxImage("entry.png")}
+                  className="h-16 rounded-lg bg-[#0B0D12] border border-[#293343] flex flex-col items-center justify-center text-[#94A0B2] cursor-pointer hover:border-[#4F8CFF] hover:text-[#F3F6FB] transition group"
+                >
+                  <div className="flex items-center gap-1">
+                    <ImageIcon className="w-4 h-4 text-[#4F8CFF]" />
+                    <Maximize2 className="w-3 h-3 text-[#94A0B2] opacity-0 group-hover:opacity-100 transition" />
+                  </div>
+                  <span className="text-[9px] font-mono mt-1">entry.png</span>
+                </div>
+
+                <div
+                  onClick={() => setLightboxImage("exit.png")}
+                  className="h-16 rounded-lg bg-[#0B0D12] border border-[#293343] flex flex-col items-center justify-center text-[#94A0B2] cursor-pointer hover:border-[#4F8CFF] hover:text-[#F3F6FB] transition group"
+                >
+                  <div className="flex items-center gap-1">
+                    <ImageIcon className="w-4 h-4 text-[#36D399]" />
+                    <Maximize2 className="w-3 h-3 text-[#94A0B2] opacity-0 group-hover:opacity-100 transition" />
+                  </div>
+                  <span className="text-[9px] font-mono mt-1">exit.png</span>
+                </div>
+
+                <div
+                  onClick={() => alert("Screenshot upload is supported in future updates.")}
+                  className="h-16 rounded-lg bg-[#0B0D12] border border-dashed border-[#293343] flex flex-col items-center justify-center text-[#4F8CFF] cursor-pointer hover:bg-[#1C2532] transition"
+                >
+                  <Plus className="w-5 h-5" />
+                  <span className="text-[9px] font-semibold mt-1">Attach</span>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-[#94A0B2] pt-2 border-t border-[#293343] space-y-1 font-mono">
+                <div className="flex justify-between">
+                  <span>Order Ticket:</span>
+                  <span className="text-[#F3F6FB]">#{selectedDeal.order_ticket || "N/A"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Position ID:</span>
+                  <span className="text-[#F3F6FB]">#{selectedDeal.position_id || "N/A"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Entry Type:</span>
+                  <span className="text-[#F3F6FB]">{selectedDeal.entry_type}</span>
+                </div>
+              </div>
             </div>
           ) : (
-            <>
-              {/* Session Edge Grid */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-terminal-primary uppercase tracking-wider font-mono">
-                  Trading Session Performance (UTC)
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                  {analyticsData.sessions?.map((sess: any) => {
-                    const isWin = sess.pnl >= 0;
-                    return (
-                      <div key={sess.session} className="p-3 bg-terminal-surface border border-terminal-border rounded-lg space-y-1.5">
-                        <div className="text-[11px] font-semibold text-terminal-primary truncate">{sess.session}</div>
-                        <div className="flex justify-between items-baseline font-mono">
-                          <span className="text-[10px] text-terminal-muted">{sess.trades} Trades</span>
-                          <span className={`text-xs font-bold ${isWin ? "text-terminal-emerald" : "text-terminal-rose"}`}>
-                            {isWin ? "+" : ""}${sess.pnl.toFixed(2)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between text-[10px] text-terminal-muted font-mono pt-1 border-t border-terminal-borderSubtle">
-                          <span>Win Rate: <strong className="text-terminal-primary">{sess.win_rate}%</strong></span>
-                          <span>PF: <strong className="text-terminal-primary">{sess.profit_factor}</strong></span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Day of Week & Direction Edge */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                {/* Day of Week */}
-                <div className="p-4 bg-terminal-surface border border-terminal-border rounded-lg space-y-3">
-                  <h4 className="text-xs font-semibold text-terminal-primary uppercase tracking-wider font-mono">
-                    Performance by Day of Week
-                  </h4>
-                  <div className="space-y-2 font-mono text-xs">
-                    {analyticsData.days_of_week?.map((d: any) => (
-                      <div key={d.day} className="flex items-center justify-between py-1 border-b border-terminal-borderSubtle last:border-none">
-                        <span className="text-terminal-muted w-24">{d.day}</span>
-                        <span className="text-terminal-muted text-[11px]">{d.trades} trades</span>
-                        <span className="text-terminal-primary font-medium">{d.win_rate}% WR</span>
-                        <span className={`font-bold w-20 text-right ${d.pnl >= 0 ? "text-terminal-emerald" : "text-terminal-rose"}`}>
-                          {d.pnl >= 0 ? "+" : ""}${d.pnl.toFixed(2)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Duration & Discipline */}
-                <div className="p-4 bg-terminal-surface border border-terminal-border rounded-lg space-y-3">
-                  <h4 className="text-xs font-semibold text-terminal-primary uppercase tracking-wider font-mono">
-                    Holding Duration & Discipline Score
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-                    <div className="p-3 bg-terminal-bg border border-terminal-borderSubtle rounded">
-                      <span className="text-[10px] text-terminal-muted block">Avg Winning Hold</span>
-                      <span className="text-sm font-bold text-terminal-emerald">
-                        {analyticsData.holding_time?.avg_win_duration_minutes} min
-                      </span>
-                    </div>
-                    <div className="p-3 bg-terminal-bg border border-terminal-borderSubtle rounded">
-                      <span className="text-[10px] text-terminal-muted block">Avg Losing Hold</span>
-                      <span className="text-sm font-bold text-terminal-rose">
-                        {analyticsData.holding_time?.avg_loss_duration_minutes} min
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-3 bg-terminal-card border border-terminal-borderSubtle rounded text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-terminal-muted">Execution Discipline:</span>
-                      <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
-                        analyticsData.holding_time?.discipline_score === "EXCELLENT"
-                          ? "bg-terminal-emerald/10 text-terminal-emerald border border-terminal-emerald/30"
-                          : "bg-terminal-amber/10 text-terminal-amber border border-terminal-amber/30"
-                      }`}>
-                        {analyticsData.holding_time?.discipline_score}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-terminal-muted pt-1">
-                      {analyticsData.holding_time?.discipline_score === "EXCELLENT"
-                        ? "Losses are cut expeditiously without letting underwater positions drag down account equity."
-                        : "Losing trades are being held significantly longer than winners. Consider tightening stop execution."}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </>
+            <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] text-center text-xs text-[#94A0B2]">
+              Select a trade to view execution details.
+            </div>
           )}
         </div>
-      )}
+      </div>
 
-      {/* Manual Trade Modal */}
-      {isManualTradeOpen && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-terminal-surface border border-terminal-border rounded-lg max-w-lg w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-terminal-border pb-3">
-              <h3 className="text-sm font-semibold text-terminal-primary">Record Manual Trade</h3>
-              <button onClick={() => setIsManualTradeOpen(false)} className="text-terminal-muted hover:text-terminal-primary">
+      {/* Manual Trade Entry Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="relative max-w-lg w-full bg-[#151B24] border border-[#293343] rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#293343]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
+                  <Plus className="w-4 h-4" />
+                </div>
+                <h4 className="text-sm font-bold text-[#F3F6FB]">Record Manual Trade</h4>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="w-8 h-8 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] flex items-center justify-center transition"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateManualTrade} className="space-y-3 text-xs">
+            <form onSubmit={handleManualTradeSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block text-terminal-muted mb-1">Target Account</label>
+                <label className="text-[11px] text-[#94A0B2] block mb-1">Target Account</label>
                 <select
-                  value={tradeAccount}
-                  onChange={(e) => setTradeAccount(e.target.value)}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                  value={formAccount}
+                  onChange={(e) => setFormAccount(e.target.value)}
+                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
                   required
                 >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.account_label} ({a.currency})
+                      {a.account_label} ({a.currency} {parseFloat(a.current_balance).toLocaleString()})
                     </option>
                   ))}
                 </select>
@@ -582,34 +604,33 @@ export const TradeJournalView: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-terminal-muted mb-1">Symbol</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Symbol</label>
                   <input
                     type="text"
-                    value={tradeSymbol}
-                    onChange={(e) => setTradeSymbol(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    value={formSymbol}
+                    onChange={(e) => setFormSymbol(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-terminal-muted mb-1">Direction</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Direction</label>
                   <select
-                    value={tradeDirection}
-                    onChange={(e) => setTradeDirection(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    value={formDirection}
+                    onChange={(e) => setFormDirection(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-bold"
                   >
                     <option value="BUY">BUY</option>
                     <option value="SELL">SELL</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-terminal-muted mb-1">Volume (Lots)</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Volume (Lots)</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    value={tradeVolume}
-                    onChange={(e) => setTradeVolume(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    type="text"
+                    value={formLots}
+                    onChange={(e) => setFormLots(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                     required
                   />
                 </div>
@@ -617,88 +638,75 @@ export const TradeJournalView: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-terminal-muted mb-1">Open Price</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Entry Price</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    value={tradeOpenPrice}
-                    onChange={(e) => setTradeOpenPrice(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    type="text"
+                    value={formEntry}
+                    onChange={(e) => setFormEntry(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-terminal-muted mb-1">Close Price</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Exit Price</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    value={tradeClosePrice}
-                    onChange={(e) => setTradeClosePrice(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    type="text"
+                    value={formExit}
+                    onChange={(e) => setFormExit(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                     required
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-terminal-muted mb-1">Gross Profit ($)</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Gross Profit / Loss ($)</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    value={tradeGrossProfit}
-                    onChange={(e) => setTradeGrossProfit(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    type="text"
+                    value={formGrossProfit}
+                    onChange={(e) => setFormGrossProfit(e.target.value)}
+                    placeholder="e.g. 150.00 or -45.00"
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-terminal-muted mb-1">Commission ($)</label>
+                  <label className="text-[11px] text-[#94A0B2] block mb-1">Commission ($)</label>
                   <input
-                    type="number"
-                    step="0.01"
-                    value={tradeCommission}
-                    onChange={(e) => setTradeCommission(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-terminal-muted mb-1">Swap ($)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={tradeSwap}
-                    onChange={(e) => setTradeSwap(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
+                    type="text"
+                    value={formCommission}
+                    onChange={(e) => setFormCommission(e.target.value)}
+                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-terminal-muted mb-1">Trade Journal Notes</label>
+                <label className="text-[11px] text-[#94A0B2] block mb-1">Notes / Setup Rationale</label>
                 <textarea
-                  value={tradeNotes}
-                  onChange={(e) => setTradeNotes(e.target.value)}
-                  placeholder="Strategy setup, execution quality, emotional discipline..."
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  placeholder="e.g. London session sweep of Asian highs, clean 1:2 R:R execution."
                   rows={2}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
+                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg p-2.5 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-terminal-border">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-[#293343]">
                 <button
                   type="button"
-                  onClick={() => setIsManualTradeOpen(false)}
-                  className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-terminal-muted"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={manualLoading}
-                  className="px-3.5 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded font-medium disabled:opacity-50"
+                  disabled={submitting}
+                  className="px-4 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white font-semibold transition"
                 >
-                  {manualLoading ? "Recording..." : "Save Trade Record"}
+                  {submitting ? "Saving..." : "Save Trade Record"}
                 </button>
               </div>
             </form>
@@ -706,99 +714,101 @@ export const TradeJournalView: React.FC = () => {
         </div>
       )}
 
-      {/* Balance Ledger Adjustment Modal */}
-      {isLedgerOpen && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-terminal-surface border border-terminal-border rounded-lg max-w-md w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-terminal-border pb-3">
-              <h3 className="text-sm font-semibold text-terminal-primary">Add Balance Adjustment</h3>
-              <button onClick={() => setIsLedgerOpen(false)} className="text-terminal-muted hover:text-terminal-primary">
+      {/* Lightbox Modal for Inspection */}
+      {lightboxImage && selectedDeal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="relative max-w-xl w-full bg-[#151B24] border border-[#293343] rounded-2xl p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#293343]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
+                  <ImageIcon className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-[#F3F6FB]">
+                    {selectedDeal.symbol} · {lightboxImage}
+                  </h4>
+                  <p className="text-[11px] text-[#94A0B2]">
+                    Deal #{selectedDeal.deal_ticket} · Execution Verification
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setLightboxImage(null)}
+                className="w-8 h-8 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] flex items-center justify-center transition"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddLedger} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-terminal-muted mb-1">Target Account</label>
-                <select
-                  value={ledgerAccount}
-                  onChange={(e) => setLedgerAccount(e.target.value)}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                  required
+            {/* Simulated High-Res Chart View */}
+            <div className="p-4 rounded-xl bg-[#0B0D12] border border-[#293343] space-y-3">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-[#F3F6FB] font-bold">
+                  {selectedDeal.symbol} · M15 Chart
+                </span>
+                <span
+                  className={
+                    selectedDeal.deal_type.toUpperCase() === "BUY" ? "text-[#36D399]" : "text-[#FF647C]"
+                  }
                 >
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.account_label}
-                    </option>
-                  ))}
-                </select>
+                  {selectedDeal.deal_type} {selectedDeal.volume} Lots @ {parseFloat(selectedDeal.price).toFixed(2)}
+                </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-terminal-muted mb-1">Entry Type</label>
-                  <select
-                    value={ledgerType}
-                    onChange={(e) => setLedgerType(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                  >
-                    <option value="DEPOSIT">DEPOSIT</option>
-                    <option value="WITHDRAWAL">WITHDRAWAL</option>
-                    <option value="CREDIT">CREDIT</option>
-                    <option value="CORRECTION">CORRECTION</option>
-                    <option value="RESET_FEE">RESET_FEE</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-terminal-muted mb-1">Amount</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={ledgerAmount}
-                    onChange={(e) => setLedgerAmount(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-mono"
-                    required
-                  />
-                </div>
+              {/* Candlestick Mock graphic */}
+              <div className="h-44 w-full relative flex items-center justify-center overflow-hidden border border-[#293343]/60 rounded-lg bg-[#151B24]/40">
+                <svg className="w-full h-full p-2" viewBox="0 0 400 120">
+                  <line x1="0" y1="30" x2="400" y2="30" stroke="#293343" strokeDasharray="3 3" />
+                  <line x1="0" y1="60" x2="400" y2="60" stroke="#293343" strokeDasharray="3 3" />
+                  <line x1="0" y1="90" x2="400" y2="90" stroke="#293343" strokeDasharray="3 3" />
+
+                  <line x1="0" y1="65" x2="400" y2="65" stroke="#4F8CFF" strokeWidth="1.5" />
+                  <text x="310" y="62" fill="#4F8CFF" fontSize="9" fontFamily="monospace">EXEC @ {parseFloat(selectedDeal.price).toFixed(2)}</text>
+
+                  <line x1="50" y1="50" x2="50" y2="85" stroke="#36D399" strokeWidth="1" />
+                  <rect x="47" y="58" width="6" height="20" fill="#36D399" rx="1" />
+
+                  <line x1="100" y1="40" x2="100" y2="78" stroke="#FF647C" strokeWidth="1" />
+                  <rect x="97" y="52" width="6" height="20" fill="#FF647C" rx="1" />
+
+                  <line x1="150" y1="45" x2="150" y2="92" stroke="#36D399" strokeWidth="1" />
+                  <rect x="147" y="55" width="6" height="25" fill="#36D399" rx="1" />
+
+                  <line x1="200" y1="55" x2="200" y2="95" stroke="#4F8CFF" strokeWidth="1.5" />
+                  <circle cx="200" cy="65" r="4" fill="#4F8CFF" />
+
+                  <line x1="250" y1="35" x2="250" y2="75" stroke="#36D399" strokeWidth="1" />
+                  <rect x="247" y="40" width="6" height="30" fill="#36D399" rx="1" />
+
+                  <line x1="300" y1="20" x2="300" y2="60" stroke="#36D399" strokeWidth="1" />
+                  <rect x="297" y="25" width="6" height="28" fill="#36D399" rx="1" />
+                  <circle cx="300" cy="25" r="4" fill="#36D399" />
+                </svg>
               </div>
 
-              <div>
-                <label className="block text-terminal-muted mb-1">Reason / Reference</label>
-                <input
-                  type="text"
-                  value={ledgerReason}
-                  onChange={(e) => setLedgerReason(e.target.value)}
-                  placeholder="e.g. Account reset balance injection or wire transfer"
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                  required
-                />
+              <div className="flex items-center justify-between text-[11px] text-[#94A0B2] pt-1">
+                <span>Result: <strong className={parseFloat(selectedDeal.profit) >= 0 ? "text-[#36D399]" : "text-[#FF647C]"}>{parseFloat(selectedDeal.profit) >= 0 ? "WIN" : "LOSS"} (${parseFloat(selectedDeal.profit).toFixed(2)})</strong></span>
+                <span>Ticket: #{selectedDeal.deal_ticket}</span>
               </div>
+            </div>
 
-              <div className="p-3 bg-terminal-card border border-terminal-borderSubtle rounded text-[11px] text-terminal-muted">
-                ℹ️ Balance adjustments update recorded account balance without distorting trading win-rate or gross strategy P&L.
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t border-terminal-border">
-                <button
-                  type="button"
-                  onClick={() => setIsLedgerOpen(false)}
-                  className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-terminal-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={ledgerLoading}
-                  className="px-3.5 py-1.5 bg-terminal-emerald hover:bg-terminal-emerald/90 text-white rounded font-medium disabled:opacity-50"
-                >
-                  {ledgerLoading ? "Recording..." : "Save Entry"}
-                </button>
-              </div>
-            </form>
+            <div className="flex justify-end">
+              <button
+                onClick={() => setLightboxImage(null)}
+                className="px-4 py-2 rounded-lg bg-[#1C2532] hover:bg-[#293343] text-xs font-semibold text-[#F3F6FB] transition"
+              >
+                Close Preview
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
 };
-

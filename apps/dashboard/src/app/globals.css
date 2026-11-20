@@ -1,16 +1,22 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --background: #0B0E14;
-  --foreground: #F8FAFC;
+  --background: #0B0D12;
+  --surface: #151B24;
+  --elevated: #1C2532;
+  --border: #293343;
+  --foreground: #F3F6FB;
+  --text-muted: #94A0B2;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   overflow-x: hidden;
 }
 
@@ -21,21 +27,50 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0E14;
+  background: #0B0D12;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #23334D;
+  background: #293343;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #38BDF8;
+  background: #4F8CFF;
 }
 
-/* Number Monospace */
+/* Tabular Number Class */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .num-mono {
   font-family: "JetBrains Mono", "Fira Code", monospace;
   font-variant-numeric: tabular-nums;
 }
+
+/* Card Elevation Inner Highlight Bevel */
+.card-bevel {
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05), 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.card-bevel-hover:hover {
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08), 0 4px 12px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Subtle Institutional Glow Effects */
+.glow-blue {
+  box-shadow: 0 0 20px -3px rgba(79, 140, 255, 0.25);
+}
+
+.glow-green {
+  box-shadow: 0 0 20px -3px rgba(54, 211, 153, 0.25);
+}
+
+.glow-amber {
+  box-shadow: 0 0 20px -3px rgba(255, 180, 84, 0.25);
+}
+
+
+
 

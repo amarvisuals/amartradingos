@@ -2,691 +2,654 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Layers,
+  Flag,
+  BarChart2,
+  CheckSquare,
+  Trophy,
+  CreditCard,
   Plus,
-  Edit,
-  Archive,
-  History,
-  ShieldAlert,
-  Check,
+  ChevronDown,
+  Clock,
+  ShieldCheck,
+  TrendingUp,
   X,
   RefreshCw,
-  AlertCircle,
+  Archive,
+  ArrowRight,
+  AlertTriangle,
+  Layers,
+  Wallet,
 } from "lucide-react";
-import { TradingAccount, AccountStageEvent } from "@/types";
 import { fetchApi } from "@/lib/api";
+
+interface AccountRule {
+  profit_target_pct: number;
+  profit_target_amount: number;
+  daily_loss_limit_pct: number;
+  daily_loss_limit_amount: number;
+  max_loss_limit_pct: number;
+  max_loss_limit_amount: number;
+}
+
+interface TradingAccount {
+  id: string;
+  firm_id?: string;
+  account_label: string;
+  login?: string;
+  server?: string;
+  currency: string;
+  starting_balance: number;
+  current_balance: number;
+  current_equity: number;
+  current_phase: string;
+  account_type: string;
+  is_mt5_linked: boolean;
+  is_archived: boolean;
+  rules?: AccountRule;
+  firm?: { id: string; name: string };
+  created_at: string;
+}
 
 export const AccountsView: React.FC = () => {
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
+  const [firms, setFirms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [selectedFirm, setSelectedFirm] = useState("All firms");
+  const [selectedStage, setSelectedStage] = useState("All");
 
-  // Modals state
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isAdvanceOpen, setIsAdvanceOpen] = useState(false);
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [newLabel, setNewLabel] = useState("");
+  const [newFirmId, setNewFirmId] = useState("");
+  const [newBalance, setNewBalance] = useState("100000");
+  const [newPhase, setNewPhase] = useState("Phase 1");
+  const [newType, setNewType] = useState("Evaluation");
+  const [newLogin, setNewLogin] = useState("");
+  const [newServer, setNewServer] = useState("");
+  const [targetPct, setTargetPct] = useState("8.0");
+  const [dailyLossPct, setDailyLossPct] = useState("5.0");
+  const [maxLossPct, setMaxLossPct] = useState("10.0");
 
-  const [selectedAccount, setSelectedAccount] = useState<TradingAccount | null>(null);
-  const [stageHistory, setStageHistory] = useState<AccountStageEvent[]>([]);
-
-  // Advance stage form
-  const [newStage, setNewStage] = useState("Phase 2");
-  const [advanceReason, setAdvanceReason] = useState("");
-  const [advanceLoading, setAdvanceLoading] = useState(false);
-
-  // Create account form
-  const [formLabel, setFormLabel] = useState("");
-  const [formFirm, setFormFirm] = useState("NYS Markets");
-  const [formLogin, setFormLogin] = useState("");
-  const [formServer, setFormServer] = useState("NYSMarketsLtd-trade");
-  const [formCurrency, setFormCurrency] = useState("USD");
-  const [formStartingBalance, setFormStartingBalance] = useState("10000");
-  const [formPhase, setFormPhase] = useState("Phase 1");
-  const [formType, setFormType] = useState("Evaluation");
-  const [formNotes, setFormNotes] = useState("");
-  const [createLoading, setCreateLoading] = useState(false);
-
-  // Preset & Rules state
-  const [presetKey, setPresetKey] = useState("NYS_CHALLENGE");
-  const [profitTargetPct, setProfitTargetPct] = useState("8.25");
-  const [dailyLossPct, setDailyLossPct] = useState("3.0");
-  const [maxLossPct, setMaxLossPct] = useState("5.0");
-  const [dailyDdType, setDailyDdType] = useState("balance_based");
-  const [maxDdType, setMaxDdType] = useState("trailing_equity");
-
-  const applyPreset = (key: string) => {
-    setPresetKey(key);
-    if (key === "NYS_CHALLENGE") {
-      setProfitTargetPct("8.25");
-      setDailyLossPct("3.0");
-      setMaxLossPct("5.0");
-      setDailyDdType("balance_based");
-      setMaxDdType("trailing_equity");
-      setFormStartingBalance("10000");
-      setFormServer("NYSMarketsLtd-trade");
-      setFormFirm("NYS Markets");
-      setFormLabel("NYS Markets $10k Challenge");
-    } else if (key === "NYS_INSTANT") {
-      setProfitTargetPct("2.0");
-      setDailyLossPct("3.0");
-      setMaxLossPct("5.0");
-      setDailyDdType("balance_based");
-      setMaxDdType("trailing_equity");
-      setFormStartingBalance("10000");
-      setFormServer("NYSMarketsLtd-trade");
-      setFormFirm("NYS Markets");
-      setFormPhase("Instant Funded Live");
-      setFormType("Funded");
-      setFormLabel("NYS Markets $10k Instant Funded (7-Day)");
-    } else if (key === "FTMO") {
-      setProfitTargetPct("10.0");
-      setDailyLossPct("5.0");
-      setMaxLossPct("10.0");
-      setDailyDdType("equity_based");
-      setMaxDdType("static");
-      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("FTMO $100k Challenge");
-    } else if (key === "FundedNext") {
-      setProfitTargetPct("10.0");
-      setDailyLossPct("5.0");
-      setMaxLossPct("10.0");
-      setDailyDdType("equity_based");
-      setMaxDdType("static");
-      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("FTMO $100k Challenge");
-    } else if (key === "FundedNext") {
-      setProfitTargetPct("8.0");
-      setDailyLossPct("5.0");
-      setMaxLossPct("10.0");
-      setDailyDdType("balance_based");
-      setMaxDdType("static");
-      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("FundedNext Stellar $100k");
-    } else if (key === "The5ers") {
-      setProfitTargetPct("8.0");
-      setDailyLossPct("5.0");
-      setMaxLossPct("10.0");
-      setDailyDdType("equity_based");
-      setMaxDdType("trailing_equity");
-      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("The 5%ers High Stakes $100k");
-    } else if (key === "AlphaCapital") {
-      setProfitTargetPct("8.0");
-      setDailyLossPct("5.0");
-      setMaxLossPct("10.0");
-      setDailyDdType("balance_based");
-      setMaxDdType("static");
-      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("Alpha Capital $100k");
-    } else if (key === "Topstep") {
-      setProfitTargetPct("6.0");
-      setDailyLossPct("4.0");
-      setMaxLossPct("6.0");
-      setDailyDdType("equity_based");
-      setMaxDdType("trailing_equity");
-      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("Topstep 50k Combine");
-    } else if (key === "Apex") {
-      setProfitTargetPct("6.0");
-      setDailyLossPct("0.0");
-      setMaxLossPct("5.0");
-      setDailyDdType("balance_based");
-      setMaxDdType("trailing_equity");
-      if (!formLabel || formLabel.includes("Challenge")) setFormLabel("Apex 50k Evaluation");
-    }
-  };
-
-  const loadAccounts = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
-      setError(null);
-      const res = await fetchApi<TradingAccount[]>("/accounts");
-      setAccounts(res);
-    } catch (err: any) {
-      setError(err.message || "Failed to load accounts");
+      const [accRes, firmRes] = await Promise.all([
+        fetchApi<TradingAccount[]>("/accounts"),
+        fetchApi<any[]>("/prop-firms").catch(() => []),
+      ]);
+      setAccounts(accRes || []);
+      setFirms(firmRes || []);
+      if (firmRes && firmRes.length > 0 && !newFirmId) {
+        setNewFirmId(firmRes[0].id);
+      }
+    } catch {
+      // ignore
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadAccounts();
+    loadData();
   }, []);
-
-  const openAdvanceModal = (account: TradingAccount) => {
-    setSelectedAccount(account);
-    setNewStage(account.current_phase === "Phase 1" ? "Phase 2" : account.current_phase === "Phase 2" ? "Funded" : "Completed");
-    setAdvanceReason("");
-    setIsAdvanceOpen(true);
-  };
-
-  const handleAdvanceStage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedAccount) return;
-    try {
-      setAdvanceLoading(true);
-      await fetchApi(`/accounts/${selectedAccount.id}/stages`, {
-        method: "POST",
-        body: JSON.stringify({
-          to_phase: newStage,
-          reason: advanceReason || `Stage updated to ${newStage}`,
-        }),
-      });
-      setIsAdvanceOpen(false);
-      loadAccounts();
-    } catch (err: any) {
-      alert(`Error advancing stage: ${err.message}`);
-    } finally {
-      setAdvanceLoading(false);
-    }
-  };
-
-  const openHistoryModal = async (account: TradingAccount) => {
-    setSelectedAccount(account);
-    try {
-      const res = await fetchApi<AccountStageEvent[]>(`/accounts/${account.id}/stages`);
-      setStageHistory(res);
-      setIsHistoryOpen(true);
-    } catch (err: any) {
-      alert(`Error fetching history: ${err.message}`);
-    }
-  };
 
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      setCreateLoading(true);
-      const startBal = parseFloat(formStartingBalance) || 100000;
-      const targetPct = parseFloat(profitTargetPct) || 10.0;
-      const dailyPct = parseFloat(dailyLossPct) || 5.0;
-      const maxPct = parseFloat(maxLossPct) || 10.0;
+      setSubmitting(true);
+      const balanceNum = parseFloat(newBalance) || 100000;
+      const tPct = parseFloat(targetPct) || 8.0;
+      const dPct = parseFloat(dailyLossPct) || 5.0;
+      const mPct = parseFloat(maxLossPct) || 10.0;
 
       await fetchApi("/accounts", {
         method: "POST",
         body: JSON.stringify({
-          account_label: formLabel,
-          login: formLogin || undefined,
-          server: formServer || undefined,
-          currency: formCurrency,
-          starting_balance: formStartingBalance,
-          current_phase: formPhase,
-          account_type: formType,
-          notes: formNotes || undefined,
+          account_label: newLabel || `Account ${accounts.length + 1}`,
+          firm_id: newFirmId || undefined,
+          starting_balance: balanceNum.toString(),
+          current_balance: balanceNum.toString(),
+          current_equity: balanceNum.toString(),
+          currency: "USD",
+          current_phase: newPhase,
+          account_type: newType,
+          login: newLogin || undefined,
+          server: newServer || undefined,
+          is_mt5_linked: !!newLogin,
           rules: {
-            profit_target_pct: targetPct.toString(),
-            profit_target_amount: ((startBal * targetPct) / 100).toString(),
-            daily_loss_limit_pct: dailyPct.toString(),
-            daily_loss_limit_amount: ((startBal * dailyPct) / 100).toString(),
-            max_loss_limit_pct: maxPct.toString(),
-            max_loss_limit_amount: ((startBal * maxPct) / 100).toString(),
-            daily_drawdown_type: dailyDdType,
-            max_drawdown_type: maxDdType,
+            profit_target_pct: tPct.toString(),
+            profit_target_amount: ((balanceNum * tPct) / 100).toString(),
+            daily_loss_limit_pct: dPct.toString(),
+            daily_loss_limit_amount: ((balanceNum * dPct) / 100).toString(),
+            max_loss_limit_pct: mPct.toString(),
+            max_loss_limit_amount: ((balanceNum * mPct) / 100).toString(),
+            daily_drawdown_type: "BALANCE_START_OF_DAY",
+            max_drawdown_type: "STATIC",
+            daily_reset_hour_utc: 17,
+            min_trading_days: 5,
+            max_trading_days: 0,
+            payout_frequency_days: 14,
           },
         }),
       });
-      setIsCreateOpen(false);
-      // Reset
-      setFormLabel("");
-      setFormLogin("");
-      setFormServer("");
-      setFormStartingBalance("100000");
-      loadAccounts();
+
+      setIsModalOpen(false);
+      setNewLabel("");
+      setNewLogin("");
+      setNewServer("");
+      await loadData();
     } catch (err: any) {
       alert(`Error creating account: ${err.message}`);
     } finally {
-      setCreateLoading(false);
+      setSubmitting(false);
     }
   };
 
-  const handleArchiveAccount = async (account: TradingAccount) => {
-    if (!confirm(`Are you sure you want to archive '${account.account_label}'? Records will be preserved in database audit.`)) {
+  const handleAdvanceStage = async (id: string, currentPhase: string) => {
+    let nextPhase = "Phase 2";
+    if (currentPhase === "Phase 1" || currentPhase === "Step 1" || currentPhase === "Challenge") nextPhase = "Phase 2";
+    else if (currentPhase === "Phase 2" || currentPhase === "Step 2") nextPhase = "Funded";
+    else if (currentPhase.toLowerCase().includes("funded")) nextPhase = "Funded Scaled";
+
+    const reason = prompt(`Advance stage from "${currentPhase}" to "${nextPhase}". Reason or notes:`, "Passed objectives with verified compliance");
+    if (reason === null) return;
+
+    try {
+      await fetchApi(`/accounts/${id}/stages`, {
+        method: "POST",
+        body: JSON.stringify({
+          from_phase: currentPhase,
+          to_phase: nextPhase,
+          reason,
+        }),
+      });
+      await loadData();
+    } catch (err: any) {
+      alert(`Failed to advance stage: ${err.message}`);
+    }
+  };
+
+  const handleArchiveAccount = async (id: string, label: string) => {
+    if (!confirm(`Are you sure you want to archive account "${label}"? Historical trades and reports remain intact.`)) {
       return;
     }
     try {
-      await fetchApi(`/accounts/${account.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ is_archived: true }),
-      });
-      loadAccounts();
+      await fetchApi(`/accounts/${id}`, { method: "DELETE" });
+      await loadData();
     } catch (err: any) {
-      alert(`Error archiving account: ${err.message}`);
+      alert(`Failed to archive: ${err.message}`);
     }
   };
 
+  // Stage Summary metrics
+  const challengeCount = accounts.filter(
+    (a) => a.current_phase.toLowerCase().includes("challenge") || a.current_phase === "Step 1"
+  ).length;
+  const phase1Count = accounts.filter((a) => a.current_phase === "Phase 1").length;
+  const phase2Count = accounts.filter((a) => a.current_phase === "Phase 2" || a.current_phase === "Step 2").length;
+  const fundedCount = accounts.filter((a) => a.current_phase.toLowerCase().includes("funded")).length;
+
+  const stageSummary = [
+    {
+      title: "Challenge",
+      count: `${challengeCount} accounts`,
+      desc: "Initial evaluation setup",
+      icon: Flag,
+      color: "#4F8CFF",
+    },
+    {
+      title: "Phase 1",
+      count: `${phase1Count} accounts`,
+      desc: "Profit target 8–10%",
+      icon: BarChart2,
+      color: "#4DD6E8",
+    },
+    {
+      title: "Phase 2",
+      count: `${phase2Count} accounts`,
+      desc: "Profit target 5%",
+      icon: CheckSquare,
+      color: "#A78BFA",
+    },
+    {
+      title: "Funded",
+      count: `${fundedCount} accounts`,
+      desc: "Firm capital allocation",
+      icon: Trophy,
+      color: "#36D399",
+    },
+    {
+      title: "Payout",
+      count: `${fundedCount > 0 ? "Active" : "None"}`,
+      desc: "Profit split withdrawal",
+      icon: CreditCard,
+      color: "#F3F6FB",
+    },
+  ];
+
+  // Filtering
+  const filteredAccounts = accounts.filter((a) => {
+    const matchFirm = selectedFirm === "All firms" || a.firm?.name === selectedFirm;
+    const pLower = a.current_phase.toLowerCase();
+    let matchStage = true;
+    if (selectedStage === "Challenge") matchStage = pLower.includes("challenge") || a.current_phase === "Step 1";
+    else if (selectedStage === "Phase 1") matchStage = a.current_phase === "Phase 1";
+    else if (selectedStage === "Phase 2") matchStage = a.current_phase === "Phase 2" || a.current_phase === "Step 2";
+    else if (selectedStage === "Funded") matchStage = pLower.includes("funded");
+    else if (selectedStage === "Payout") matchStage = pLower.includes("funded");
+    return matchFirm && matchStage;
+  });
+
+  const totalAllocatedCapital = accounts.reduce((s, a) => s + Number(a.starting_balance), 0);
+
   return (
     <div className="space-y-6">
-      {/* Title & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-lg bg-terminal-surface border border-terminal-border">
+      {/* Header matching Slide 04 / 11 */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-terminal-primary flex items-center gap-2">
-            <Layers className="w-5 h-5 text-terminal-blue" />
-            Accounts & Prop-Firm Challenges
-          </h2>
-          <p className="text-xs text-terminal-muted mt-0.5">
-            Configure challenge profit targets, daily loss limits, and immutable stage history.
+          <h2 className="text-xl font-bold text-[#F3F6FB] tracking-tight">Account Portfolio</h2>
+          <p className="text-xs text-[#94A0B2] mt-0.5">
+            {accounts.length} active prop &amp; personal accounts · ${totalAllocatedCapital.toLocaleString()} total portfolio allocation
           </p>
         </div>
 
-        <button
-          onClick={() => setIsCreateOpen(true)}
-          className="px-3.5 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded text-xs font-medium flex items-center space-x-1.5 shadow-sm transition"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Account</span>
-        </button>
+        <div className="flex items-center space-x-3">
+          {/* Refresh Button */}
+          <button
+            onClick={loadData}
+            disabled={loading}
+            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-[#4F8CFF] ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+
+          {/* All Firms Filter */}
+          <select
+            value={selectedFirm}
+            onChange={(e) => setSelectedFirm(e.target.value)}
+            className="px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] text-xs text-[#F3F6FB] focus:outline-none focus:border-[#4F8CFF] transition cursor-pointer"
+          >
+            <option value="All firms">All firms</option>
+            {firms.map((f) => (
+              <option key={f.id} value={f.name}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Add Account Button */}
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white text-xs font-semibold shadow-md shadow-[#4F8CFF]/20 transition"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Account</span>
+          </button>
+        </div>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <RefreshCw className="w-6 h-6 text-terminal-blue animate-spin" />
+      {/* Stage Summary Cards with Interactive Filtering */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        {stageSummary.map((s) => {
+          const Icon = s.icon;
+          const isFilterActive = selectedStage === s.title;
+          return (
+            <div
+              key={s.title}
+              onClick={() => setSelectedStage(isFilterActive ? "All" : s.title)}
+              className={`p-4 rounded-xl bg-[#151B24] border cursor-pointer transition-all space-y-2 flex flex-col justify-between shadow-sm ${
+                isFilterActive
+                  ? "border-[#4F8CFF] shadow-lg shadow-[#4F8CFF]/15 ring-2 ring-[#4F8CFF]/30 scale-[1.02]"
+                  : "border-[#293343] hover:border-[#4F8CFF]/50"
+              }`}
+            >
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center transition"
+                style={{ backgroundColor: `${s.color}20`, color: s.color }}
+              >
+                <Icon className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="flex items-baseline justify-between">
+                  <h4 className="text-sm font-bold text-[#F3F6FB]">{s.title}</h4>
+                  {isFilterActive && (
+                    <span className="text-[9px] font-mono font-bold text-[#4F8CFF]">ACTIVE</span>
+                  )}
+                </div>
+                <p className="text-xs font-bold mt-0.5 text-[#F3F6FB] tabular-nums">{s.count}</p>
+                <p className="text-[10px] text-[#94A0B2] mt-0.5">{s.desc}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {selectedStage !== "All" && (
+        <div className="flex items-center space-x-2 text-xs">
+          <span className="text-[#94A0B2]">Filtered by:</span>
+          <span className="px-2 py-0.5 rounded-full font-bold bg-[#4F8CFF]/20 text-[#4F8CFF] border border-[#4F8CFF]/40">
+            {selectedStage}
+          </span>
+          <button
+            onClick={() => setSelectedStage("All")}
+            className="text-[11px] text-[#94A0B2] hover:text-[#F3F6FB] underline ml-2 cursor-pointer"
+          >
+            Reset to All Accounts
+          </button>
         </div>
-      ) : error ? (
-        <div className="p-4 bg-terminal-rose/10 border border-terminal-rose/30 rounded text-xs text-terminal-rose">
-          {error}
-        </div>
-      ) : accounts.length === 0 ? (
-        <div className="text-center py-12 bg-terminal-surface border border-terminal-border rounded-lg">
-          <p className="text-sm text-terminal-muted">No accounts found. Create your first challenge account.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {accounts.map((acc) => {
-            const isDemo = acc.account_label.toUpperCase().includes("DEMO");
+      )}
+
+      {/* Account Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredAccounts.length === 0 ? (
+          <div className="col-span-full p-8 text-center bg-[#151B24] border border-[#293343] rounded-2xl text-xs text-[#94A0B2]">
+            No accounts match the current filter. Click &quot;Add Account&quot; to register a new account.
+          </div>
+        ) : (
+          filteredAccounts.map((acc) => {
+            const starting = Number(acc.starting_balance);
+            const equity = Number(acc.current_equity);
+            const balance = Number(acc.current_balance);
+            const netPnl = equity - starting;
+            const targetAmt = acc.rules?.profit_target_amount ? Number(acc.rules.profit_target_amount) : starting * 0.08;
+            const targetProg = targetAmt > 0 ? Math.min(100, Math.max(0, (netPnl / targetAmt) * 100)) : 0;
+            const isFunded = acc.current_phase.toLowerCase().includes("funded");
+
+            // Drawdown buffer calculation
+            const maxLossAmt = acc.rules?.max_loss_limit_amount ? Number(acc.rules.max_loss_limit_amount) : starting * 0.10;
+            const currentDrawdown = Math.max(0, starting - equity);
+            const ddUsagePct = maxLossAmt > 0 ? Math.min(100, (currentDrawdown / maxLossAmt) * 100) : 0;
+            const remainingBuffer = Math.max(0, maxLossAmt - currentDrawdown);
+
+            const badgeColor = isFunded
+              ? "#36D399"
+              : acc.current_phase === "Phase 2"
+              ? "#A78BFA"
+              : "#4F8CFF";
+
             return (
               <div
                 key={acc.id}
-                className="p-4 bg-terminal-surface border border-terminal-border rounded-lg space-y-3 relative hover:border-terminal-blue/40 transition"
+                className="p-5 rounded-xl bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF]/50 transition space-y-3.5 shadow-sm flex flex-col justify-between ring-1 ring-white/[0.03]"
               >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center space-x-1.5">
-                      <h3 className="text-sm font-semibold text-terminal-primary">{acc.account_label}</h3>
-                      {isDemo && (
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-terminal-amber/20 text-terminal-amber border border-terminal-amber/40">
-                          DEMO
+                <div>
+                  {/* Card Header */}
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="text-sm font-bold text-[#F3F6FB] truncate max-w-[190px]">
+                        {acc.account_label}
+                      </h4>
+                      <div className="flex items-center gap-1.5 mt-0.5 font-mono text-[11px] text-[#94A0B2]">
+                        <span>{acc.firm?.name || "Independent"}</span>
+                        <span>·</span>
+                        <span>#{acc.login || "Manual"}</span>
+                      </div>
+                    </div>
+                    <span
+                      className="px-2 py-0.5 rounded text-[10px] font-mono font-bold"
+                      style={{
+                        backgroundColor: `${badgeColor}20`,
+                        color: badgeColor,
+                        border: `1px solid ${badgeColor}40`,
+                      }}
+                    >
+                      {acc.current_phase.toUpperCase()}
+                    </span>
+                  </div>
+
+                  {/* Financial Metrics Row */}
+                  <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#293343]/60 mt-3 font-mono">
+                    <div>
+                      <p className="text-[10px] text-[#94A0B2] font-sans">Current Balance</p>
+                      <p className="text-sm font-bold text-[#F3F6FB] mt-0.5">
+                        ${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-[#94A0B2] font-sans">Net P/L</p>
+                      <p className={`text-sm font-bold mt-0.5 ${netPnl >= 0 ? "text-[#36D399]" : "text-[#FF647C]"}`}>
+                        {netPnl >= 0 ? "+" : ""}${netPnl.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Dual Metric Bars: Target & Drawdown Buffer */}
+                  <div className="space-y-2.5 pt-3 border-t border-[#293343]/60 mt-3 text-xs">
+                    {/* Profit Target Bar */}
+                    {!isFunded ? (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#94A0B2]">Profit target ({targetProg.toFixed(1)}%)</span>
+                          <span className="font-bold text-[#36D399] font-mono">
+                            ${Math.max(0, netPnl).toFixed(0)} / ${targetAmt.toFixed(0)}
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#0B0D12] overflow-hidden">
+                          <div
+                            className="h-full bg-[#36D399] rounded-full transition-all"
+                            style={{ width: `${Math.max(3, targetProg)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between text-[11px] text-[#94A0B2]">
+                        <span>Profit split: <strong className="text-[#36D399]">80 / 20</strong></span>
+                        <span className="font-mono text-[#36D399] font-bold">Payout Eligible</span>
+                      </div>
+                    )}
+
+                    {/* Max Loss Buffer Bar */}
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-[#94A0B2]">Drawdown buffer</span>
+                        <span className="font-bold text-[#FFB454] font-mono">
+                          +${remainingBuffer.toFixed(0)} buffer ({ddUsagePct.toFixed(1)}% used)
                         </span>
-                      )}
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-[#0B0D12] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${Math.max(3, ddUsagePct)}%`,
+                            backgroundColor: ddUsagePct > 70 ? "#FF647C" : "#FFB454",
+                          }}
+                        />
+                      </div>
                     </div>
-                    <p className="text-xs text-terminal-muted font-mono mt-0.5">
-                      {acc.server || "Manual"} • Login: {acc.login ? `****${acc.login.slice(-3)}` : "None"}
-                    </p>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
-                      acc.current_phase === "Funded"
-                        ? "bg-terminal-emerald/20 text-terminal-emerald border border-terminal-emerald/40"
-                        : acc.current_phase === "Failed"
-                        ? "bg-terminal-rose/20 text-terminal-rose border border-terminal-rose/40"
-                        : "bg-terminal-blue/20 text-terminal-blue border border-terminal-blue/40"
-                    }`}
-                  >
-                    {acc.current_phase}
-                  </span>
-                </div>
-
-                {/* Balances */}
-                <div className="grid grid-cols-3 gap-2 py-2 border-y border-terminal-borderSubtle text-[11px] font-mono">
-                  <div>
-                    <span className="text-terminal-muted text-[9px] uppercase">Starting</span>
-                    <div className="text-terminal-primary">${parseFloat(acc.starting_balance).toLocaleString()}</div>
-                  </div>
-                  <div>
-                    <span className="text-terminal-muted text-[9px] uppercase">Balance</span>
-                    <div className="text-terminal-primary">${parseFloat(acc.current_balance).toLocaleString()}</div>
-                  </div>
-                  <div>
-                    <span className="text-terminal-muted text-[9px] uppercase">Equity</span>
-                    <div className="text-terminal-primary font-bold">${parseFloat(acc.current_equity).toLocaleString()}</div>
                   </div>
                 </div>
 
-                {/* Rules Details */}
-                {acc.rules && (
-                  <div className="text-[10px] font-mono bg-terminal-bg/50 p-2 rounded border border-terminal-borderSubtle space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-terminal-muted">Target:</span>
-                      <span className="text-terminal-primary">${parseFloat(acc.rules.profit_target_amount).toLocaleString()} ({acc.rules.profit_target_pct}%)</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-terminal-muted">Daily Loss Limit:</span>
-                      <span className="text-terminal-primary">${parseFloat(acc.rules.daily_loss_limit_amount).toLocaleString()} ({acc.rules.daily_drawdown_type})</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-terminal-muted">Max Loss Limit:</span>
-                      <span className="text-terminal-primary">${parseFloat(acc.rules.max_loss_limit_amount).toLocaleString()} ({acc.rules.max_drawdown_type})</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex items-center justify-between pt-2">
+                {/* Card Action Buttons */}
+                <div className="pt-3 border-t border-[#293343]/60 flex items-center justify-between text-xs">
                   <button
-                    onClick={() => openHistoryModal(acc)}
-                    className="text-xs text-terminal-muted hover:text-terminal-primary flex items-center space-x-1"
+                    onClick={() => handleAdvanceStage(acc.id, acc.current_phase)}
+                    className="flex items-center gap-1 text-[11px] font-semibold text-[#4F8CFF] hover:text-[#F3F6FB] transition cursor-pointer"
                   >
-                    <History className="w-3.5 h-3.5" />
-                    <span>Stage History</span>
+                    <span>Advance Stage</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
-
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={() => openAdvanceModal(acc)}
-                      className="px-2 py-1 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-[11px] font-medium text-terminal-blue"
-                    >
-                      Advance Phase
-                    </button>
-                    <button
-                      onClick={() => handleArchiveAccount(acc)}
-                      className="p-1 text-terminal-muted hover:text-terminal-rose transition"
-                      title="Archive Account"
-                    >
-                      <Archive className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => handleArchiveAccount(acc.id, acc.account_label)}
+                    className="text-[11px] text-[#94A0B2] hover:text-[#FF647C] transition cursor-pointer"
+                    title="Archive account safely"
+                  >
+                    Archive
+                  </button>
                 </div>
               </div>
             );
-          })}
-        </div>
-      )}
+          })
+        )}
+      </div>
 
-      {/* Advance Stage Modal */}
-      {isAdvanceOpen && selectedAccount && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-terminal-surface border border-terminal-border rounded-lg max-w-md w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-terminal-border pb-3">
-              <h3 className="text-sm font-semibold text-terminal-primary">
-                Advance Stage: {selectedAccount.account_label}
-              </h3>
-              <button onClick={() => setIsAdvanceOpen(false)} className="text-terminal-muted hover:text-terminal-primary">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAdvanceStage} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-terminal-muted mb-1">Target Phase</label>
-                <select
-                  value={newStage}
-                  onChange={(e) => setNewStage(e.target.value)}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                >
-                  <option value="Phase 1">Phase 1</option>
-                  <option value="Phase 2">Phase 2</option>
-                  <option value="Funded">Funded (Passed)</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Paused">Paused</option>
-                  <option value="Failed">Failed (Rule Breached)</option>
-                </select>
+      {/* Add Account Modal */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#151B24] border border-[#293343] rounded-2xl p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#293343]">
+              <div className="flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-[#4F8CFF]" />
+                <h3 className="text-sm font-bold text-[#F3F6FB]">Add Trading Account</h3>
               </div>
-
-              <div>
-                <label className="block text-terminal-muted mb-1">Audit Reason / Justification</label>
-                <textarea
-                  value={advanceReason}
-                  onChange={(e) => setAdvanceReason(e.target.value)}
-                  placeholder="e.g. Target reached with 10 trading days. Verification approved by firm."
-                  rows={3}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                  required
-                />
-              </div>
-
-              <div className="p-3 bg-terminal-card border border-terminal-borderSubtle rounded text-[11px] text-terminal-muted">
-                ⚠️ All stage changes are recorded in an immutable audit ledger with timestamp and reason.
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAdvanceOpen(false)}
-                  className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-terminal-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={advanceLoading}
-                  className="px-3.5 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded font-medium disabled:opacity-50"
-                >
-                  {advanceLoading ? "Recording..." : "Confirm Stage Change"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Stage History Modal */}
-      {isHistoryOpen && selectedAccount && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-terminal-surface border border-terminal-border rounded-lg max-w-lg w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-terminal-border pb-3">
-              <div>
-                <h3 className="text-sm font-semibold text-terminal-primary">Immutable Stage History</h3>
-                <p className="text-xs text-terminal-muted font-mono">{selectedAccount.account_label}</p>
-              </div>
-              <button onClick={() => setIsHistoryOpen(false)} className="text-terminal-muted hover:text-terminal-primary">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="max-h-80 overflow-y-auto space-y-3 pr-1 text-xs">
-              {stageHistory.map((item, idx) => (
-                <div key={item.id} className="p-3 bg-terminal-bg/60 border border-terminal-borderSubtle rounded space-y-1">
-                  <div className="flex items-center justify-between font-mono">
-                    <span className="text-terminal-blue font-medium">
-                      {item.from_phase} → {item.to_phase}
-                    </span>
-                    <span className="text-[10px] text-terminal-muted">
-                      {new Date(item.created_at).toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="text-terminal-muted text-[11px]">{item.reason || "No reason specified"}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex justify-end pt-2">
               <button
-                onClick={() => setIsHistoryOpen(false)}
-                className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-terminal-muted text-xs"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 rounded text-[#94A0B2] hover:text-[#F3F6FB] transition cursor-pointer"
               >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create Account Modal */}
-      {isCreateOpen && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-terminal-surface border border-terminal-border rounded-lg max-w-lg w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-terminal-border pb-3">
-              <h3 className="text-sm font-semibold text-terminal-primary">Create New Account / Prop Challenge</h3>
-              <button onClick={() => setIsCreateOpen(false)} className="text-terminal-muted hover:text-terminal-primary">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateAccount} className="space-y-3 text-xs">
-              {/* Prop Firm Rule Preset */}
+            <form onSubmit={handleCreateAccount} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-terminal-muted mb-1 font-semibold text-terminal-blue">
-                  Prop Firm Rule Preset
-                </label>
-                <select
-                  value={presetKey}
-                  onChange={(e) => applyPreset(e.target.value)}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue font-medium"
-                >
-                  <option value="NYS_CHALLENGE">NYS Markets (Standard $10k: 8.25% Target, 3% Daily, 5% Trailing)</option>
-                  <option value="NYS_INSTANT">NYS Markets (Instant Funded $10k: 7-Day Payout, 3% Daily, 5% Trailing, 15% Lock)</option>
-                  <option value="FTMO">FTMO (10% Target, 5% Equity Daily, 10% Static Max)</option>
-                  <option value="FundedNext">FundedNext Stellar (8% Target, 5% Balance Daily, 10% Static Max)</option>
-                  <option value="The5ers">The 5%ers High Stakes (8% Target, 5% Equity Daily, 10% Trailing Max)</option>
-                  <option value="AlphaCapital">Alpha Capital Group (8% Target, 5% Balance Daily, 10% Static Max)</option>
-                  <option value="Topstep">Topstep Combine (6% Target, 4% Daily, 6% Trailing Max)</option>
-                  <option value="Apex">Apex Trader Funding (6% Target, 5% Trailing Max)</option>
-                  <option value="Custom">Custom Configuration</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-terminal-muted mb-1">Account Label</label>
+                <label className="text-[10px] text-[#94A0B2] block mb-1">Account Label</label>
                 <input
                   type="text"
-                  value={formLabel}
-                  onChange={(e) => setFormLabel(e.target.value)}
-                  placeholder="e.g. FTMO $100k Swing #2"
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  placeholder="e.g. BrightFunded $100k Evaluation"
+                  className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-terminal-muted mb-1">Login (MT5 / Broker)</label>
-                  <input
-                    type="text"
-                    value={formLogin}
-                    onChange={(e) => setFormLogin(e.target.value)}
-                    placeholder="e.g. 21094821"
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                  />
+                  <label className="text-[10px] text-[#94A0B2] block mb-1">Prop Firm</label>
+                  <select
+                    value={newFirmId}
+                    onChange={(e) => setNewFirmId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none cursor-pointer"
+                  >
+                    <option value="">Independent / Self</option>
+                    {firms.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="block text-terminal-muted mb-1">Server</label>
+                  <label className="text-[10px] text-[#94A0B2] block mb-1">Starting Allocation ($)</label>
                   <input
-                    type="text"
-                    value={formServer}
-                    onChange={(e) => setFormServer(e.target.value)}
-                    placeholder="e.g. FTMO-Server"
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
+                    type="number"
+                    value={newBalance}
+                    onChange={(e) => setNewBalance(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                    required
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-terminal-muted mb-1">Starting Balance</label>
-                  <input
-                    type="number"
-                    value={formStartingBalance}
-                    onChange={(e) => setFormStartingBalance(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-terminal-muted mb-1">Currency</label>
-                  <input
-                    type="text"
-                    value={formCurrency}
-                    onChange={(e) => setFormCurrency(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-terminal-muted mb-1">Phase</label>
+                  <label className="text-[10px] text-[#94A0B2] block mb-1">Phase</label>
                   <select
-                    value={formPhase}
-                    onChange={(e) => setFormPhase(e.target.value)}
-                    className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
+                    value={newPhase}
+                    onChange={(e) => setNewPhase(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none cursor-pointer"
                   >
-                    <option value="New">New</option>
+                    <option value="Challenge">Challenge</option>
                     <option value="Phase 1">Phase 1</option>
                     <option value="Phase 2">Phase 2</option>
                     <option value="Funded">Funded</option>
-                    <option value="Personal">Personal</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] text-[#94A0B2] block mb-1">Account Type</label>
+                  <select
+                    value={newType}
+                    onChange={(e) => setNewType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none cursor-pointer"
+                  >
+                    <option value="Evaluation">Evaluation</option>
+                    <option value="Instant Funded">Instant Funded</option>
+                    <option value="Direct Personal">Direct Personal</option>
                   </select>
                 </div>
               </div>
 
-              {/* Challenge Rules Breakdown */}
-              <div className="p-2.5 bg-terminal-bg/80 border border-terminal-borderSubtle rounded space-y-2">
-                <div className="text-[11px] font-semibold text-terminal-muted uppercase tracking-wider">
-                  Preset Challenge Rules
-                </div>
-                <div className="grid grid-cols-3 gap-2">
+              {/* Rules Configuration */}
+              <div className="p-3 rounded-lg bg-[#0B0D12] border border-[#293343] space-y-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+                  Risk &amp; Target Limits
+                </span>
+                <div className="grid grid-cols-3 gap-2 font-mono">
                   <div>
-                    <span className="text-[10px] text-terminal-muted block">Profit Target %</span>
+                    <label className="text-[9px] text-[#94A0B2] block">Target (%)</label>
                     <input
-                      type="number"
-                      step="0.1"
-                      value={profitTargetPct}
-                      onChange={(e) => setProfitTargetPct(e.target.value)}
-                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary font-mono text-[11px]"
+                      type="text"
+                      value={targetPct}
+                      onChange={(e) => setTargetPct(e.target.value)}
+                      className="w-full p-1.5 rounded bg-[#151B24] border border-[#293343] text-[#F3F6FB] text-xs outline-none focus:border-[#4F8CFF]"
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-terminal-muted block">Daily Loss %</span>
+                    <label className="text-[9px] text-[#94A0B2] block">Daily Loss (%)</label>
                     <input
-                      type="number"
-                      step="0.1"
+                      type="text"
                       value={dailyLossPct}
                       onChange={(e) => setDailyLossPct(e.target.value)}
-                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary font-mono text-[11px]"
+                      className="w-full p-1.5 rounded bg-[#151B24] border border-[#293343] text-[#F3F6FB] text-xs outline-none focus:border-[#4F8CFF]"
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-terminal-muted block">Max Loss %</span>
+                    <label className="text-[9px] text-[#94A0B2] block">Max Loss (%)</label>
                     <input
-                      type="number"
-                      step="0.1"
+                      type="text"
                       value={maxLossPct}
                       onChange={(e) => setMaxLossPct(e.target.value)}
-                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary font-mono text-[11px]"
+                      className="w-full p-1.5 rounded bg-[#151B24] border border-[#293343] text-[#F3F6FB] text-xs outline-none focus:border-[#4F8CFF]"
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
-                  <div>
-                    <span className="text-[10px] text-terminal-muted block">Daily Drawdown Basis</span>
-                    <select
-                      value={dailyDdType}
-                      onChange={(e) => setDailyDdType(e.target.value)}
-                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary text-[11px]"
-                    >
-                      <option value="equity_based">Equity-Based (Simulated High)</option>
-                      <option value="balance_based">Balance-Based (Day Start)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-terminal-muted block">Max Drawdown Basis</span>
-                    <select
-                      value={maxDdType}
-                      onChange={(e) => setMaxDdType(e.target.value)}
-                      className="w-full bg-terminal-surface border border-terminal-border rounded px-2 py-1 text-terminal-primary text-[11px]"
-                    >
-                      <option value="static">Static (Initial Balance)</option>
-                      <option value="trailing_equity">Trailing Peak Equity</option>
-                    </select>
-                  </div>
+              </div>
+
+              {/* MT5 Telemetry Link (Optional) */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] text-[#94A0B2] block mb-1">MT5 Login Ticket</label>
+                  <input
+                    type="text"
+                    value={newLogin}
+                    onChange={(e) => setNewLogin(e.target.value)}
+                    placeholder="e.g. 286969"
+                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-[#94A0B2] block mb-1">Broker Server</label>
+                  <input
+                    type="text"
+                    value={newServer}
+                    onChange={(e) => setNewServer(e.target.value)}
+                    placeholder="e.g. BrightFunded-Server"
+                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                  />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-terminal-muted mb-1">Notes / Plan</label>
-                <textarea
-                  value={formNotes}
-                  onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder="Trading strategy, rules, consistency requirements..."
-                  rows={2}
-                  className="w-full bg-terminal-bg border border-terminal-border rounded px-3 py-1.5 text-terminal-primary focus:outline-none focus:border-terminal-blue"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-3 border-t border-terminal-border">
+              <div className="flex items-center justify-end space-x-2.5 pt-3 border-t border-[#293343]">
                 <button
                   type="button"
-                  onClick={() => setIsCreateOpen(false)}
-                  className="px-3 py-1.5 bg-terminal-card hover:bg-terminal-hover border border-terminal-border rounded text-terminal-muted"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={createLoading}
-                  className="px-3.5 py-1.5 bg-terminal-blue hover:bg-terminal-blue/90 text-white rounded font-medium disabled:opacity-50"
+                  disabled={submitting}
+                  className="px-4 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white font-semibold shadow-md shadow-[#4F8CFF]/25 transition cursor-pointer"
                 >
-                  {createLoading ? "Creating..." : "Create Account"}
+                  {submitting ? "Saving..." : "Save Account"}
                 </button>
               </div>
             </form>
@@ -696,4 +659,3 @@ export const AccountsView: React.FC = () => {
     </div>
   );
 };
-

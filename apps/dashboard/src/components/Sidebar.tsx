@@ -3,219 +3,254 @@
 import React from "react";
 import {
   LayoutDashboard,
-  ShieldAlert,
   Wallet,
-  ArrowDownLeft,
-  FileSpreadsheet,
-  RefreshCw,
-  FlaskConical,
-  CandlestickChart,
-  Calendar,
-  Bell,
-  Bot,
-  Settings,
+  Shield,
   BookOpen,
-  Lock,
-  Layers,
+  LineChart,
+  FlaskConical,
+  Search,
+  Banknote,
+  Settings,
+  Compass,
   Radio,
   Building2,
-  Compass,
+  RefreshCw,
   Receipt,
+  Layers,
   Sparkles,
-  Zap,
+  ChevronLeft,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 export type NavTab =
   | "dashboard"
+  | "accounts"
+  | "risk"
+  | "journal"
+  | "analytics"
+  | "strategies"
+  | "backtesting"
+  | "payouts"
+  | "settings"
   | "journey"
   | "fleet"
-  | "accounts"
-  | "prop-firms"
-  | "journal"
-  | "import"
-  | "sync"
-  | "risk"
-  | "payouts"
   | "tax"
-  | "expenses"
-  | "strategies"
-  | "market"
-  | "calendar"
-  | "notifications"
-  | "ai-analyst"
-  | "settings";
+  | "sync";
 
 interface SidebarProps {
   currentTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   unreadCount?: number;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-interface NavItem {
-  id: NavTab;
-  label: string;
-  icon: any;
-  badge?: string;
-  badgeColor?: "blue" | "emerald" | "amber" | "purple";
-  count?: number;
-}
-
-interface NavSection {
-  title: string;
-  items: NavItem[];
-}
-
-export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, unreadCount = 0 }) => {
-  const sections: NavSection[] = [
-    {
-      title: "COMMAND CENTER",
-      items: [
-        { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-        { id: "journey", label: "Prop Firm Journey", icon: Compass, badge: "ROI", badgeColor: "purple" },
-        { id: "fleet", label: "Fleet Command (6 Bots)", icon: Radio, badge: "Live", badgeColor: "blue" },
-        { id: "accounts", label: "Accounts & Challenges", icon: Layers },
-      ],
-    },
-    {
-      title: "OPERATIONS & DEALS",
-      items: [
-        { id: "prop-firms", label: "Prop Partners & Deals", icon: Building2, badge: "Deals", badgeColor: "amber" },
-        { id: "journal", label: "Trade Journal", icon: BookOpen },
-        { id: "sync", label: "Fleet Sync & Data Hub", icon: RefreshCw, badge: "Auto", badgeColor: "blue" },
-        { id: "risk", label: "Risk Guardian", icon: ShieldAlert, badge: "Advisory" },
-      ],
-    },
-    {
-      title: "FINANCE & COMPLIANCE",
-      items: [
-        { id: "payouts", label: "Payout Manager", icon: ArrowDownLeft },
-        { id: "tax", label: "Income Tax Hub", icon: Receipt, badge: "₹0 Tax", badgeColor: "emerald" },
-        { id: "expenses", label: "Expenses & Ledger", icon: Wallet },
-      ],
-    },
-    {
-      title: "QUANT LAB & SYSTEM",
-      items: [
-        { id: "strategies", label: "Strategy Lab", icon: FlaskConical },
-        { id: "market", label: "Market Workspace", icon: CandlestickChart },
-        { id: "calendar", label: "Events & Deadlines", icon: Calendar },
-        { id: "notifications", label: "Notifications", icon: Bell, count: unreadCount },
-        { id: "ai-analyst", label: "Quant Diagnostics", icon: Bot, badge: "Local" },
-        { id: "settings", label: "Settings & Safety", icon: Settings },
-      ],
-    },
+export const Sidebar: React.FC<SidebarProps> = ({
+  currentTab,
+  onSelectTab,
+  unreadCount = 0,
+  isCollapsed = false,
+  onToggleCollapse,
+}) => {
+  // Primary PPT Reference Navigation items
+  const primaryNavItems = [
+    { id: "dashboard" as NavTab, label: "Dashboard", icon: LayoutDashboard },
+    { id: "accounts" as NavTab, label: "Accounts", icon: Wallet, badge: "8" },
+    { id: "risk" as NavTab, label: "Risk Center", icon: Shield, badge: "Safe", badgeColor: "green" },
+    { id: "journal" as NavTab, label: "Journal", icon: BookOpen },
+    { id: "analytics" as NavTab, label: "Analytics", icon: LineChart },
+    { id: "strategies" as NavTab, label: "Strategy Lab", icon: FlaskConical },
+    { id: "backtesting" as NavTab, label: "Backtesting", icon: Search },
+    { id: "payouts" as NavTab, label: "Payouts", icon: Banknote },
+    { id: "settings" as NavTab, label: "Settings", icon: Settings },
   ];
 
-  const getBadgeClass = (color?: string) => {
-    switch (color) {
-      case "emerald":
-        return "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
-      case "amber":
-        return "bg-amber-500/20 text-amber-400 border border-amber-500/30";
-      case "purple":
-        return "bg-purple-500/20 text-purple-400 border border-purple-500/30";
-      case "blue":
-      default:
-        return "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30";
-    }
-  };
+  // Secondary Quant Fleet Modules
+  const secondaryNavItems = [
+    { id: "journey" as NavTab, label: "Prop Journey Tracker", icon: Compass },
+    { id: "fleet" as NavTab, label: "Live Fleet (6 Bots)", icon: Radio, badge: "Active", badgeColor: "blue" },
+    { id: "tax" as NavTab, label: "Tax & Compliance", icon: Receipt },
+    { id: "sync" as NavTab, label: "MT5 Telemetry Hub", icon: RefreshCw },
+  ];
 
   return (
-    <aside className="w-64 bg-terminal-surface/90 backdrop-blur-xl border-r border-indigo-500/15 flex flex-col h-screen fixed left-0 top-0 select-none z-30 shadow-2xl">
-      {/* Brand Header */}
-      <div className="p-4 border-b border-indigo-500/15 flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 p-[1px] shadow-glow-cyan flex items-center justify-center">
-            <div className="w-full h-full bg-terminal-surface rounded-[11px] flex items-center justify-center">
-              <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-300 font-mono text-base">
-                A
-              </span>
+    <aside
+      className={`${
+        isCollapsed ? "w-16" : "w-64"
+      } bg-[#151B24] border-r border-[#293343] flex flex-col h-screen fixed left-0 top-0 select-none z-30 shadow-2xl transition-all duration-300 ease-in-out`}
+    >
+      {/* Brand Header matching PPT reference */}
+      <div className="p-3.5 border-b border-[#293343] flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3 overflow-hidden">
+            {/* PPT Blue Wallet/Shield Icon */}
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#4F8CFF] flex items-center justify-center text-white shadow-md shadow-[#4F8CFF]/25 ring-1 ring-white/10">
+              <svg
+                className="w-5 h-5 text-white"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <path d="M16 12h.01" />
+                <path d="M2 10h20" />
+              </svg>
             </div>
+            {!isCollapsed && (
+              <div className="overflow-hidden transition-opacity duration-200">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[13px] font-black tracking-wider text-[#F3F6FB] uppercase">
+                    AMAR
+                  </span>
+                  <span className="text-[13px] font-bold tracking-wide text-[#94A0B2]">
+                    TRADING OS
+                  </span>
+                </div>
+                <p className="text-[10px] text-[#94A0B2] font-medium leading-tight truncate">
+                  One Intelligent System
+                </p>
+              </div>
+            )}
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-wide text-terminal-primary flex items-center gap-1.5">
-              Amar Trading OS
-            </h1>
-            <p className="text-[10px] text-cyan-400/80 font-mono tracking-wider uppercase font-semibold">
-              QUANT TERMINAL 2.0
-            </p>
-          </div>
+
+          {onToggleCollapse && (
+            <button
+              onClick={onToggleCollapse}
+              className="p-1 rounded-lg text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
+              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {isCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          )}
         </div>
+
+        {/* Sync Status Read-Only Pill matching PPT */}
+        {!isCollapsed && (
+          <div className="mt-3.5 px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#36D399] animate-pulse" />
+                <span className="text-[9px] font-bold text-[#F3F6FB] uppercase tracking-wider">
+                  SYNC: READ-ONLY
+                </span>
+              </div>
+              <p className="text-[9px] text-[#94A0B2] mt-0.5">Last sync 2 min ago</p>
+            </div>
+            <span className="px-1.5 py-0.5 rounded text-[8px] font-mono font-bold bg-[#FF647C]/15 text-[#FF647C] border border-[#FF647C]/30">
+              EXEC OFF
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Navigation Sections */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {sections.map((sec) => (
-          <div key={sec.title} className="space-y-1">
-            <p className="px-3 text-[10px] font-mono uppercase tracking-wider text-terminal-muted/60 font-bold mb-1.5">
-              {sec.title}
-            </p>
-            {sec.items.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onSelectTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all group ${
+      {/* Primary Navigation matching PPT Slides */}
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+        {!isCollapsed && (
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]">
+            Core Workspaces
+          </div>
+        )}
+        {primaryNavItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = currentTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => onSelectTab(item.id)}
+              title={isCollapsed ? item.label : undefined}
+              className={`w-full flex items-center ${
+                isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
+              } rounded-lg text-[13px] transition-all group relative ${
+                isActive
+                  ? "bg-gradient-to-r from-[#4F8CFF]/20 via-[#4F8CFF]/10 to-transparent text-[#F3F6FB] font-semibold border-l-2 border-[#4F8CFF] shadow-sm shadow-[#4F8CFF]/10 ring-1 ring-white/[0.04]"
+                  : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/60 font-medium"
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-colors ${
                     isActive
-                      ? "bg-gradient-to-r from-cyan-500/15 via-indigo-500/15 to-transparent text-cyan-300 border border-cyan-500/30 shadow-sm shadow-cyan-500/10 font-semibold"
-                      : "text-terminal-muted hover:text-terminal-primary hover:bg-terminal-card/60"
+                      ? "text-[#4F8CFF]"
+                      : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
+                  }`}
+                />
+                {!isCollapsed && <span>{item.label}</span>}
+              </div>
+
+              {!isCollapsed && item.badge && (
+                <span
+                  className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold ${
+                    item.badgeColor === "green"
+                      ? "bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30"
+                      : "bg-[#293343] text-[#94A0B2]"
                   }`}
                 >
-                  <div className="flex items-center space-x-2.5">
-                    <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${
-                        isActive
-                          ? "bg-cyan-500/20 text-cyan-400 shadow-glow-cyan"
-                          : "text-terminal-muted group-hover:text-cyan-400 group-hover:bg-terminal-card"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <span className="truncate">{item.label}</span>
-                  </div>
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
 
-                  <div className="flex items-center space-x-1 shrink-0">
-                    {item.count ? (
-                      <span className="px-1.5 py-0.5 bg-terminal-rose/20 text-terminal-rose border border-terminal-rose/40 rounded-full text-[10px] font-mono font-bold">
-                        {item.count}
-                      </span>
-                    ) : null}
-                    {item.badge ? (
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${getBadgeClass(
-                          item.badgeColor
-                        )}`}
-                      >
-                        {item.badge}
-                      </span>
-                    ) : null}
-                  </div>
-                </button>
-              );
-            })}
+        {/* Secondary Modules */}
+        {!isCollapsed ? (
+          <div className="pt-4 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]">
+            Quant & Fleet Hub
           </div>
-        ))}
+        ) : (
+          <div className="my-2 border-t border-[#293343]/60" />
+        )}
+        {secondaryNavItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = currentTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => onSelectTab(item.id)}
+              title={isCollapsed ? item.label : undefined}
+              className={`w-full flex items-center ${
+                isCollapsed ? "justify-center px-0 py-2" : "justify-between px-3 py-1.5"
+              } rounded-lg text-xs transition-all group relative ${
+                isActive
+                  ? "bg-gradient-to-r from-[#A78BFA]/20 via-[#A78BFA]/10 to-transparent text-[#F3F6FB] font-semibold border-l-2 border-[#A78BFA] shadow-sm shadow-[#A78BFA]/10 ring-1 ring-white/[0.04]"
+                  : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/40 font-medium"
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <Icon
+                  className={`w-3.5 h-3.5 shrink-0 transition-colors ${
+                    isActive ? "text-[#A78BFA]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
+                  }`}
+                />
+                {!isCollapsed && <span className="truncate">{item.label}</span>}
+              </div>
+              {!isCollapsed && item.badge && (
+                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#4F8CFF]/15 text-[#4F8CFF] border border-[#4F8CFF]/30">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Safety Status Pill */}
-      <div className="p-3 border-t border-indigo-500/15 bg-terminal-bg/80 backdrop-blur-md">
-        <div className="p-2.5 rounded-xl border border-indigo-500/20 bg-terminal-card/60 flex items-center space-x-2.5 shadow-inner">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-            <Lock className="w-3.5 h-3.5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center space-x-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <p className="text-[10px] font-bold text-terminal-primary truncate">
-                READ-ONLY ENFORCED
-              </p>
-            </div>
-            <p className="text-[9px] text-terminal-muted truncate font-mono">
-              Live Exec Disabled • Localhost
-            </p>
-          </div>
+      {/* Safety Compliance Footer */}
+      <div className="p-3 border-t border-[#293343] bg-[#0B0D12]">
+        <div className="flex items-center justify-between text-[11px] text-[#94A0B2]">
+          <span className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#36D399]" />
+            {!isCollapsed && <span>Localhost 127.0.0.1</span>}
+          </span>
+          {!isCollapsed && <span className="font-mono text-[10px]">v0.1 PPT UI</span>}
         </div>
       </div>
     </aside>

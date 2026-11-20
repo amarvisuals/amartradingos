@@ -126,10 +126,12 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
             }
         c_data = by_currency[curr]
         c_data["total_accounts"] += 1
-        if a.current_phase in ["Phase 1", "Phase 2"]:
-            c_data["active_challenges"] += 1
-        elif a.current_phase == "Funded":
+        if "funded" in a.current_phase.lower():
             c_data["funded_accounts"] += 1
+        elif a.current_phase in ["Phase 1", "Phase 2"]:
+            c_data["active_challenges"] += 1
+        else:
+            c_data["active_challenges"] += 1
 
         c_data["starting_balance"] += Decimal(str(a.starting_balance))
         c_data["current_balance"] += Decimal(str(a.current_balance))
