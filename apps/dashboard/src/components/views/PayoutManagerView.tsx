@@ -16,6 +16,12 @@ import {
   Plus,
   RefreshCw,
   X,
+  ExternalLink,
+  Tag,
+  Copy,
+  Check,
+  Building2,
+  Sparkles,
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -24,6 +30,8 @@ export const PayoutManagerView: React.FC = () => {
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
+  const [offers, setOffers] = useState<any[]>([]);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -37,18 +45,26 @@ export const PayoutManagerView: React.FC = () => {
   const [formNotes, setFormNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard.writeText(code);
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 2500);
+  };
+
   const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [pRes, eRes, aRes] = await Promise.all([
+      const [pRes, eRes, aRes, oRes] = await Promise.all([
         fetchApi<Payout[]>("/payouts"),
         fetchApi<Expense[]>("/expenses"),
         fetchApi<TradingAccount[]>("/accounts"),
+        fetchApi<any>("/prop-firms/offers").catch(() => ({ offers: [] })),
       ]);
       setPayouts(pRes);
       setExpenses(eRes);
       setAccounts(aRes);
+      setOffers(oRes?.offers || []);
       if (pRes.length > 0 && !selectedPayout) {
         setSelectedPayout(pRes[0]);
       }
@@ -182,6 +198,145 @@ export const PayoutManagerView: React.FC = () => {
           <button onClick={loadData} className="underline font-bold">Retry</button>
         </div>
       )}
+
+      {/* Real Payout Wallets 1-Click Gateways */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Rise Works Wallet */}
+        <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#4F8CFF]/60 transition">
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-[#4F8CFF]/15 border border-[#4F8CFF]/30 flex items-center justify-center font-bold text-[#4F8CFF] font-mono text-sm">
+                  RISE
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
+                    Rise Works Payout Wallet
+                    <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
+                  </h3>
+                  <p className="text-[10px] text-[#94A0B2] font-mono">Contractor Payout Rail · USD / EUR / Crypto</p>
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30 font-semibold">
+                ACTIVE GATEWAY
+              </span>
+            </div>
+            <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
+              Official institutional contractor payout rail used by prop firms (Funding Pips, Blue Guardian, NYS Markets) for direct bank wire and stablecoin payouts.
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
+            <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: app.rise.works</span>
+            <a
+              href="https://app.rise.works"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-1.5 bg-[#4F8CFF] hover:bg-[#3D77E0] text-white rounded-lg text-xs font-mono font-medium flex items-center gap-1.5 transition shadow-sm"
+            >
+              <span>Open Rise Wallet</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+
+        {/* Binance Crypto Wallet */}
+        <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#FFB454]/60 transition">
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-[#FFB454]/15 border border-[#FFB454]/30 flex items-center justify-center font-bold text-[#FFB454] font-mono text-sm">
+                  BINANCE
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
+                    Binance Funding &amp; Spot Wallet
+                    <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
+                  </h3>
+                  <p className="text-[10px] text-[#94A0B2] font-mono">USDT / USDC Multi-Chain · Sub-Second Receipt</p>
+                </div>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30 font-semibold">
+                CRYPTO DIRECT
+              </span>
+            </div>
+            <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
+              Instant crypto withdrawal destination for NYS Markets and prop payouts via USDT (TRC-20 / BEP-20 / ERC-20) with immediate P2P bank liquidation.
+            </p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
+            <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: binance.com/wallet</span>
+            <a
+              href="https://www.binance.com/en/my/wallet/overview"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-1.5 bg-[#FFB454] hover:bg-[#EAA03E] text-black font-semibold rounded-lg text-xs font-mono flex items-center gap-1.5 transition shadow-sm"
+            >
+              <span>Open Binance Wallet</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Verified Prop Firm Offers & Scaling Deals */}
+      <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Tag className="w-4 h-4 text-[#4F8CFF]" />
+            <h3 className="text-sm font-bold text-[#F3F6FB]">Prop Firm Deals &amp; Partner Scaling Offers</h3>
+            <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30">
+              100% BOT APPROVED
+            </span>
+          </div>
+          <span className="text-xs text-[#94A0B2]">Direct Contractor Payouts via Rise Works &amp; Crypto</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          {offers.slice(0, 4).map((offer) => {
+            const isCopied = copiedCode === offer.promo_code;
+            return (
+              <div
+                key={offer.id}
+                className="p-3.5 rounded-lg bg-[#0B0D12] border border-[#293343] hover:border-[#4F8CFF]/50 transition flex flex-col justify-between space-y-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#F3F6FB]">{offer.firm_name}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#4F8CFF]/20 text-[#4F8CFF]">
+                      {offer.discount_pct}% OFF
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#94A0B2] mt-1 leading-snug line-clamp-2">
+                    {offer.deal_title}
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-[#293343]/60 flex items-center justify-between gap-2">
+                  <button
+                    onClick={() => handleCopyCode(offer.promo_code)}
+                    className="flex-1 px-2 py-1 rounded bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-[10px] font-mono font-bold text-[#F3F6FB] flex items-center justify-center gap-1 transition"
+                    title="Click to copy promo code"
+                  >
+                    {isCopied ? <Check className="w-3 h-3 text-[#36D399]" /> : <Copy className="w-3 h-3 text-[#94A0B2]" />}
+                    <span>{isCopied ? "COPIED!" : offer.promo_code}</span>
+                  </button>
+                  <a
+                    href={offer.claim_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded bg-[#4F8CFF]/15 hover:bg-[#4F8CFF]/25 border border-[#4F8CFF]/30 text-[10px] font-semibold text-[#4F8CFF] flex items-center gap-1 transition"
+                  >
+                    <span>Claim</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {/* 5 Financial Flow Cards matching Slide 10 with Flow Connectors */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative">
