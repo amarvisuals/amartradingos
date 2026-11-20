@@ -19,6 +19,7 @@ import { PropJourneyView } from "@/components/views/PropJourneyView";
 import { FleetCommandView } from "@/components/views/FleetCommandView";
 import { TaxManagerView } from "@/components/views/TaxManagerView";
 import { MT5SyncView } from "@/components/views/MT5SyncView";
+import { PropFirmHubView } from "@/components/views/PropFirmHubView";
 
 export default function HomePage() {
   const [currentTab, setCurrentTab] = useState<NavTab>("dashboard");
@@ -53,6 +54,8 @@ export default function HomePage() {
         return <TaxManagerView />;
       case "sync":
         return <MT5SyncView onNavigate={setCurrentTab} />;
+      case "offers":
+        return <PropFirmHubView />;
       default:
         return <DashboardView onNavigate={setCurrentTab} />;
     }

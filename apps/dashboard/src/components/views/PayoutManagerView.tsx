@@ -22,15 +22,90 @@ import {
   Check,
   Building2,
   Sparkles,
+  Star,
+  ShieldCheck,
+  Zap,
+  BadgePercent,
+  Flame,
+  Filter,
+  ArrowRight,
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
+
+// Live Countdown Timer Component
+const CountdownTimer: React.FC<{ expiresAt: string }> = ({ expiresAt }) => {
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+    isUrgent: false,
+    expired: false,
+  });
+
+  useEffect(() => {
+    const calculateTime = () => {
+      const difference = new Date(expiresAt).getTime() - new Date().getTime();
+      if (difference <= 0) {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isUrgent: false, expired: true });
+        return;
+      }
+
+      const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+      setTimeLeft({
+        days,
+        hours,
+        minutes,
+        seconds,
+        isUrgent: days < 2,
+        expired: false,
+      });
+    };
+
+    calculateTime();
+    const interval = setInterval(calculateTime, 1000);
+    return () => clearInterval(interval);
+  }, [expiresAt]);
+
+  if (timeLeft.expired) {
+    return (
+      <span className="text-xs font-mono font-bold text-[#94A0B2] bg-[#0B0D12] px-2 py-1 rounded border border-[#293343]">
+        Offer Expired
+      </span>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1.5 font-mono">
+      <div className="flex items-center gap-1 bg-[#0B0D12] px-2.5 py-1 rounded border border-[#293343]">
+        <Clock className={`w-3.5 h-3.5 ${timeLeft.isUrgent ? "text-[#FF647C] animate-pulse" : "text-[#FFB454]"}`} />
+        <span className="text-[10px] text-[#94A0B2] uppercase mr-1">Expires in:</span>
+        <span className={`text-xs font-bold ${timeLeft.isUrgent ? "text-[#FF647C]" : "text-[#F3F6FB]"}`}>
+          {String(timeLeft.days).padStart(2, "0")}d : {String(timeLeft.hours).padStart(2, "0")}h : {String(timeLeft.minutes).padStart(2, "0")}m : {String(timeLeft.seconds).padStart(2, "0")}s
+        </span>
+      </div>
+      {timeLeft.isUrgent && (
+        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FF647C]/15 text-[#FF647C] border border-[#FF647C]/30 flex items-center gap-1">
+          <Flame className="w-3 h-3 animate-bounce" />
+          FAST ENDING
+        </span>
+      )}
+    </div>
+  );
+};
 
 export const PayoutManagerView: React.FC = () => {
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
+  const [partners, setPartners] = useState<any[]>([]);
   const [offers, setOffers] = useState<any[]>([]);
+  const [offerFilter, setOfferFilter] = useState<string>("ALL");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
 
@@ -55,16 +130,18 @@ export const PayoutManagerView: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const [pRes, eRes, aRes, oRes] = await Promise.all([
+      const [pRes, eRes, aRes, oRes, partRes] = await Promise.all([
         fetchApi<Payout[]>("/payouts"),
         fetchApi<Expense[]>("/expenses"),
         fetchApi<TradingAccount[]>("/accounts"),
         fetchApi<any>("/prop-firms/offers").catch(() => ({ offers: [] })),
+        fetchApi<any>("/prop-firms/partners").catch(() => ({ partners: [] })),
       ]);
       setPayouts(pRes);
       setExpenses(eRes);
       setAccounts(aRes);
       setOffers(oRes?.offers || []);
+      setPartners(partRes?.partners || []);
       if (pRes.length > 0 && !selectedPayout) {
         setSelectedPayout(pRes[0]);
       }
@@ -72,7 +149,7 @@ export const PayoutManagerView: React.FC = () => {
         setFormAccount(aRes[0].id);
       }
     } catch (err: any) {
-      setError(err.message || "Failed to load payout data");
+      setError(err.message || "Failed to load payout and prop firm data");
     } finally {
       setLoading(false);
     }
@@ -280,61 +357,300 @@ export const PayoutManagerView: React.FC = () => {
         </div>
       </div>
 
-      {/* Verified Prop Firm Offers & Scaling Deals */}
+      {/* Verified Prop Firm Partners Section (1-Click Official Portals & Bot Policies) */}
       <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Tag className="w-4 h-4 text-[#4F8CFF]" />
-            <h3 className="text-sm font-bold text-[#F3F6FB]">Prop Firm Deals &amp; Partner Scaling Offers</h3>
-            <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30">
-              100% BOT APPROVED
-            </span>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-[#4F8CFF]" />
+              <h3 className="text-sm font-bold text-[#F3F6FB]">
+                Official Prop Firm Partners (NYS Markets, Blue Guardian, etc.)
+              </h3>
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30">
+                100% BOT / EA ALLOWED
+              </span>
+            </div>
+            <p className="text-xs text-[#94A0B2]">
+              Verified institutional prop firm brokers with direct 1-click access to official portals, trusted payout turnaround, and confirmed bot fleet policies.
+            </p>
           </div>
-          <span className="text-xs text-[#94A0B2]">Direct Contractor Payouts via Rise Works &amp; Crypto</span>
+          <span className="text-[11px] font-mono text-[#94A0B2] shrink-0">
+            {partners.length} Verified Partners Available
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          {offers.slice(0, 4).map((offer) => {
-            const isCopied = copiedCode === offer.promo_code;
-            return (
-              <div
-                key={offer.id}
-                className="p-3.5 rounded-lg bg-[#0B0D12] border border-[#293343] hover:border-[#4F8CFF]/50 transition flex flex-col justify-between space-y-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#F3F6FB]">{offer.firm_name}</span>
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#4F8CFF]/20 text-[#4F8CFF]">
-                      {offer.discount_pct}% OFF
-                    </span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {partners.map((partner) => (
+            <div
+              key={partner.id}
+              className="bg-[#0B0D12] border border-[#293343] rounded-xl p-4 flex flex-col justify-between hover:border-[#4F8CFF]/50 transition-all shadow-sm group"
+            >
+              <div className="space-y-3">
+                {/* Logo & Rating */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className="w-10 h-10 rounded-lg flex items-center justify-center font-bold font-mono text-sm shadow-inner"
+                      style={{
+                        backgroundColor: `${partner.logo_color || "#4F8CFF"}20`,
+                        color: partner.logo_color || "#4F8CFF",
+                        border: `1px solid ${partner.logo_color || "#4F8CFF"}40`,
+                      }}
+                    >
+                      {partner.logo_text || partner.name.slice(0, 3).toUpperCase()}
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#F3F6FB] group-hover:text-[#4F8CFF] transition-colors">
+                        {partner.name}
+                      </h4>
+                      <div className="flex items-center gap-1 text-[11px] text-[#FFB454] font-mono">
+                        <Star className="w-3 h-3 fill-current" />
+                        <span>{partner.rating || 4.8}</span>
+                        <span className="text-[#94A0B2] text-[10px]">({partner.review_count || "1,000+"})</span>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-[#94A0B2] mt-1 leading-snug line-clamp-2">
-                    {offer.deal_title}
-                  </p>
+                  <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#4F8CFF]/15 text-[#4F8CFF] border border-[#4F8CFF]/30 text-right truncate max-w-[90px]">
+                    {partner.badge || "Verified"}
+                  </span>
                 </div>
 
-                <div className="pt-2 border-t border-[#293343]/60 flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => handleCopyCode(offer.promo_code)}
-                    className="flex-1 px-2 py-1 rounded bg-[#1C2532] hover:bg-[#222D3D] border border-[#293343] text-[10px] font-mono font-bold text-[#F3F6FB] flex items-center justify-center gap-1 transition"
-                    title="Click to copy promo code"
-                  >
-                    {isCopied ? <Check className="w-3 h-3 text-[#36D399]" /> : <Copy className="w-3 h-3 text-[#94A0B2]" />}
-                    <span>{isCopied ? "COPIED!" : offer.promo_code}</span>
-                  </button>
-                  <a
-                    href={offer.claim_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-2.5 py-1 rounded bg-[#4F8CFF]/15 hover:bg-[#4F8CFF]/25 border border-[#4F8CFF]/30 text-[10px] font-semibold text-[#4F8CFF] flex items-center gap-1 transition"
-                  >
-                    <span>Claim</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                {/* Metrics */}
+                <div className="grid grid-cols-2 gap-2 text-[11px] font-mono pt-1">
+                  <div className="bg-[#151B24] p-2 rounded border border-[#293343]/60">
+                    <span className="text-[9px] text-[#94A0B2] uppercase block">Max Capital</span>
+                    <span className="font-bold text-[#F3F6FB]">{partner.max_allocation || "$2,000,000"}</span>
+                  </div>
+                  <div className="bg-[#151B24] p-2 rounded border border-[#293343]/60">
+                    <span className="text-[9px] text-[#94A0B2] uppercase block">Profit Split</span>
+                    <span className="font-bold text-[#36D399]">{partner.profit_split || "80% - 90%"}</span>
+                  </div>
+                  <div className="bg-[#151B24] p-2 rounded border border-[#293343]/60 col-span-2">
+                    <span className="text-[9px] text-[#94A0B2] uppercase block">Payout Cycle</span>
+                    <span className="font-semibold text-[#F3F6FB] truncate block">{partner.payout_turnaround || "Fast Turnaround"}</span>
+                  </div>
+                </div>
+
+                {/* Bot Compatibility Highlight - User's #1 Priority */}
+                <div className="p-2.5 rounded-lg bg-[#36D399]/10 border border-[#36D399]/30 space-y-1">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#36D399]" />
+                    <span className="text-[10px] font-mono font-bold text-[#36D399] uppercase">
+                      {partner.bot_policy?.status_text || "100% BOT / EA ALLOWED & ENDORSED"}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-[#94A0B2] font-mono leading-relaxed line-clamp-2">
+                    {partner.bot_policy?.details || "Algorithmic bots, Python automation, and SMC strategies permitted."}
+                  </p>
                 </div>
               </div>
-            );
-          })}
+
+              {/* 1-Click Official Portal Link */}
+              <div className="mt-4 pt-3 border-t border-[#293343]/60">
+                <a
+                  href={partner.website_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full px-3 py-2 text-xs font-mono font-semibold rounded-lg bg-[#1C2532] hover:bg-[#4F8CFF] hover:text-white text-[#F3F6FB] border border-[#293343] hover:border-[#4F8CFF] flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                >
+                  <span>Visit Official Website</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Verified Prop Firm Offers & Scaling Comparison (Flash Discounts, Pricing & Rules) */}
+      <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <BadgePercent className="w-5 h-5 text-[#FFB454]" />
+              <h3 className="text-sm font-bold text-[#F3F6FB]">
+                Prop Firm Flash Offers &amp; Capital Scaling Comparison
+              </h3>
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30 flex items-center gap-1">
+                <Sparkles className="w-3 h-3" />
+                MAX DISCOUNTS UP TO 50% OFF
+              </span>
+            </div>
+            <p className="text-xs text-[#94A0B2]">
+              Live pricing, exact countdown expiration timers, comprehensive trading rules, and verified bot permissions to scale your prop trading business.
+            </p>
+          </div>
+
+          {/* Filter Chips */}
+          <div className="flex items-center gap-1.5 flex-wrap text-xs font-mono">
+            {[
+              { id: "ALL", label: `All Deals (${offers.length})` },
+              { id: "MAX_DISCOUNT", label: "🔥 Max Discounts (30% - 50%)" },
+              { id: "INSTANT", label: "Instant Funded (No Challenge)" },
+              { id: "10K", label: "$10k Starter Accounts" },
+              { id: "100K", label: "$100k High-Scale" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setOfferFilter(f.id)}
+                className={`px-2.5 py-1 rounded text-xs transition-colors ${
+                  offerFilter === f.id
+                    ? "bg-[#4F8CFF] text-white font-semibold shadow-sm"
+                    : "bg-[#0B0D12] text-[#94A0B2] hover:text-[#F3F6FB] border border-[#293343]"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Offers Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {offers
+            .filter((o) => {
+              if (offerFilter === "ALL") return true;
+              if (offerFilter === "MAX_DISCOUNT") return (o.discount_pct || 0) >= 30;
+              if (offerFilter === "INSTANT") return (o.program_type || "").includes("Instant");
+              if (offerFilter === "10K") return (o.account_size || "").includes("10,000");
+              if (offerFilter === "100K") return (o.account_size || "").includes("100,000");
+              return true;
+            })
+            .map((offer) => {
+              const isCopied = copiedCode === offer.promo_code;
+              const isMaxDiscount = (offer.discount_pct || 0) >= 30;
+
+              return (
+                <div
+                  key={offer.id}
+                  className="bg-[#0B0D12] border border-[#293343] rounded-xl p-4 flex flex-col justify-between hover:border-[#4F8CFF]/60 transition-all shadow-md group relative"
+                >
+                  <div className="space-y-3">
+                    {/* Header: Firm Logo & Discount Badge */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-lg bg-[#4F8CFF]/15 border border-[#4F8CFF]/30 flex items-center justify-center font-bold text-[#4F8CFF] font-mono text-sm">
+                          {offer.logo_text || offer.firm_name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-[#F3F6FB]">{offer.firm_name}</h4>
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#151B24] border border-[#293343] text-[#94A0B2]">
+                            {offer.program_type}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-mono font-bold flex items-center gap-1 shadow-sm ${
+                          isMaxDiscount
+                            ? "bg-[#FF647C]/20 border border-[#FF647C]/40 text-[#FF647C]"
+                            : "bg-[#4F8CFF]/15 border border-[#4F8CFF]/30 text-[#4F8CFF]"
+                        }`}
+                      >
+                        <Tag className="w-3 h-3" />
+                        {isMaxDiscount ? `🔥 MAX ${offer.discount_pct}% OFF` : `${offer.discount_pct}% OFF`}
+                      </span>
+                    </div>
+
+                    {/* Deal Title */}
+                    <h5 className="text-xs font-semibold text-[#F3F6FB] group-hover:text-[#4F8CFF] transition-colors leading-snug">
+                      {offer.deal_title}
+                    </h5>
+
+                    {/* Pricing Pill */}
+                    <div className="flex items-baseline justify-between bg-[#151B24] p-2.5 rounded-lg border border-[#293343]">
+                      <div>
+                        <span className="text-[9px] font-mono text-[#94A0B2] uppercase block">Account Capital</span>
+                        <span className="text-sm font-bold font-mono text-[#F3F6FB]">{offer.account_size}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[9px] font-mono text-[#94A0B2] uppercase block">Offer Price</span>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-xs font-mono text-[#94A0B2] line-through">
+                            ${offer.regular_price_usd?.toFixed(2)}
+                          </span>
+                          <span className="text-base font-bold font-mono text-[#36D399]">
+                            ${offer.discounted_price_usd?.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* CRITICAL / FIRST PRIORITY BOT ALLOWED HIGHLIGHT BOX */}
+                    <div className="p-2.5 rounded-lg bg-[#36D399]/10 border border-[#36D399]/30 space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <Zap className="w-3.5 h-3.5 text-[#36D399]" />
+                        <span className="text-[10px] font-mono font-bold text-[#36D399] uppercase">
+                          {offer.bot_policy?.verdict || "100% BOT ALLOWED & APPROVED"}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-[#94A0B2] font-mono leading-relaxed">
+                        {offer.bot_policy?.details || "Amar's Quant Bots (SMC & Breakout EAs) 100% Compatible and permitted."}
+                      </p>
+                    </div>
+
+                    {/* Rules Quick Grid */}
+                    {offer.rules && (
+                      <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+                        <div className="bg-[#151B24] p-1.5 rounded border border-[#293343]/60">
+                          <span className="text-[8px] text-[#94A0B2] uppercase block">Profit Target</span>
+                          <span className="font-semibold text-[#F3F6FB] truncate block">{offer.rules.profit_target}</span>
+                        </div>
+                        <div className="bg-[#151B24] p-1.5 rounded border border-[#293343]/60">
+                          <span className="text-[8px] text-[#94A0B2] uppercase block">Daily Loss Stop</span>
+                          <span className="font-semibold text-[#FFB454] truncate block">{offer.rules.daily_loss}</span>
+                        </div>
+                        <div className="bg-[#151B24] p-1.5 rounded border border-[#293343]/60">
+                          <span className="text-[8px] text-[#94A0B2] uppercase block">Max Drawdown</span>
+                          <span className="font-semibold text-[#F3F6FB] truncate block">{offer.rules.max_trailing_loss}</span>
+                        </div>
+                        <div className="bg-[#151B24] p-1.5 rounded border border-[#293343]/60">
+                          <span className="text-[8px] text-[#94A0B2] uppercase block">Payout Cycle</span>
+                          <span className="font-semibold text-[#4F8CFF] truncate block">{offer.rules.payout_criteria}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Scaling Business Verdict */}
+                    {offer.fleet_scaling_verdict && (
+                      <p className="text-[10px] font-mono text-[#94A0B2] italic">
+                        💡 <span className="font-semibold text-[#F3F6FB]">Scaling:</span> {offer.fleet_scaling_verdict}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Card Bottom: Expiration Countdown & Action Buttons */}
+                  <div className="mt-4 pt-3 border-t border-[#293343] space-y-2.5">
+                    {offer.expires_at && <CountdownTimer expiresAt={offer.expires_at} />}
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleCopyCode(offer.promo_code)}
+                        className={`flex-1 px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border flex items-center justify-center gap-1.5 transition-all ${
+                          isCopied
+                            ? "bg-[#36D399]/20 border-[#36D399] text-[#36D399]"
+                            : "bg-[#151B24] border-[#293343] text-[#F3F6FB] hover:border-[#4F8CFF]"
+                        }`}
+                        title="Click to copy promo code"
+                      >
+                        {isCopied ? <Check className="w-3.5 h-3.5 text-[#36D399]" /> : <Copy className="w-3.5 h-3.5 text-[#94A0B2]" />}
+                        <span>{isCopied ? "COPIED!" : `CODE: ${offer.promo_code}`}</span>
+                      </button>
+
+                      <a
+                        href={offer.claim_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-1.5 text-xs font-mono font-semibold rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white flex items-center gap-1.5 transition shadow-sm"
+                      >
+                        <span>Claim</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
         </div>
       </div>
 

@@ -18,6 +18,7 @@ import {
   Receipt,
   Layers,
   Sparkles,
+  Tag,
   ChevronLeft,
   ChevronRight,
   PanelLeftClose,
@@ -37,7 +38,8 @@ export type NavTab =
   | "journey"
   | "fleet"
   | "tax"
-  | "sync";
+  | "sync"
+  | "offers";
 
 interface SidebarProps {
   currentTab: NavTab;
@@ -73,6 +75,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: "fleet" as NavTab, label: "Live Fleet (6 Bots)", icon: Radio, badge: "Active", badgeColor: "blue" },
     { id: "tax" as NavTab, label: "Tax & Compliance", icon: Receipt },
     { id: "sync" as NavTab, label: "MT5 Telemetry Hub", icon: RefreshCw },
+    { id: "offers" as NavTab, label: "Prop Deals & Partners", icon: Tag, badge: "Hot", badgeColor: "blue" },
   ];
 
   return (
