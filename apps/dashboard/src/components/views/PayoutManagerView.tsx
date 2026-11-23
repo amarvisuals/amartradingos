@@ -20,6 +20,9 @@ import {
   Building2,
   Filter,
   Info,
+  Eye,
+  EyeOff,
+  Wallet,
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -502,6 +505,32 @@ export const PayoutManagerView: React.FC = () => {
   const [currencyMode, setCurrencyMode] = useState<"DUAL" | "USD" | "INR">("DUAL");
   const [ledgerFilter, setLedgerFilter] = useState<string>("ALL");
 
+  // Hide / Unhide Payout Wallets (Rise Works & Binance) with local storage persistence
+  const [showWallets, setShowWallets] = useState<boolean>(true);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("amar_show_payout_wallets");
+      if (saved !== null) {
+        setShowWallets(saved === "true");
+      }
+    } catch {
+      // ignore SSR or permission errors
+    }
+  }, []);
+
+  const toggleWallets = () => {
+    setShowWallets((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("amar_show_payout_wallets", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -706,6 +735,24 @@ export const PayoutManagerView: React.FC = () => {
               USD ($)
             </button>
           </div>
+
+          <button
+            onClick={toggleWallets}
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition"
+            title={showWallets ? "Hide Rise & Binance Wallets" : "Unhide Rise & Binance Wallets"}
+          >
+            {showWallets ? (
+              <>
+                <EyeOff className="w-3.5 h-3.5 text-[#FF647C]" />
+                <span>Hide Wallets</span>
+              </>
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5 text-[#36D399]" />
+                <span>Unhide Wallets</span>
+              </>
+            )}
+          </button>
 
           <button
             onClick={loadData}
@@ -1018,85 +1065,138 @@ export const PayoutManagerView: React.FC = () => {
         </div>
       </div>
 
-      {/* Real Payout Wallets 1-Click Gateways */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Rise Works Wallet */}
-        <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#4F8CFF]/60 transition">
-          <div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-[#4F8CFF]/15 border border-[#4F8CFF]/30 flex items-center justify-center font-bold text-[#4F8CFF] font-mono text-sm">
-                  RISE
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
-                    Rise Works Payout Wallet
-                    <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
-                  </h3>
-                  <p className="text-[10px] text-[#94A0B2] font-mono">Contractor Payout Rail · USD / EUR / Crypto</p>
-                </div>
-              </div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30 font-semibold">
-                ACTIVE GATEWAY
-              </span>
-            </div>
-            <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
-              Official institutional contractor payout rail used by NYS Markets for direct Indian bank wire and stablecoin payouts. Real payout of <span className="text-[#36D399] font-bold">$145.00 (₹12,397.50)</span> realized here.
-            </p>
+      {/* Real Payout Wallets 1-Click Gateways with Hide/Unhide Toggle */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#94A0B2] flex items-center gap-1.5">
+              <Wallet className="w-3.5 h-3.5 text-[#4F8CFF]" />
+              <span>Official Payout Gateways (Rise Works &amp; Binance)</span>
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${
+                showWallets
+                  ? "bg-[#36D399]/15 text-[#36D399] border-[#36D399]/30"
+                  : "bg-[#293343] text-[#94A0B2] border-[#293343]"
+              }`}
+            >
+              {showWallets ? "VISIBLE" : "HIDDEN"}
+            </span>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
-            <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: app.rise.works</span>
-            <a
-              href="https://app.rise.works"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-1.5 bg-[#4F8CFF] hover:bg-[#3D77E0] text-white rounded-lg text-xs font-mono font-medium flex items-center gap-1.5 transition shadow-sm"
-            >
-              <span>Open Rise Wallet</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
+          <button
+            onClick={toggleWallets}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition shadow-sm"
+          >
+            {showWallets ? (
+              <>
+                <EyeOff className="w-3.5 h-3.5 text-[#FF647C]" />
+                <span>Hide Wallets</span>
+              </>
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5 text-[#36D399]" />
+                <span>Unhide Wallets</span>
+              </>
+            )}
+          </button>
         </div>
 
-        {/* Binance Crypto Wallet */}
-        <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#FFB454]/60 transition">
-          <div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-[#FFB454]/15 border border-[#FFB454]/30 flex items-center justify-center font-bold text-[#FFB454] font-mono text-sm">
-                  BINANCE
+        {showWallets ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Rise Works Wallet */}
+            <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#4F8CFF]/60 transition">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-lg bg-[#4F8CFF]/15 border border-[#4F8CFF]/30 flex items-center justify-center font-bold text-[#4F8CFF] font-mono text-sm">
+                      RISE
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
+                        Rise Works Payout Wallet
+                        <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
+                      </h3>
+                      <p className="text-[10px] text-[#94A0B2] font-mono">Contractor Payout Rail · USD / EUR / Crypto</p>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30 font-semibold">
+                    ACTIVE GATEWAY
+                  </span>
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
-                    Binance Funding &amp; Spot Wallet
-                    <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
-                  </h3>
-                  <p className="text-[10px] text-[#94A0B2] font-mono">USDT / USDC Multi-Chain · Sub-Second Receipt</p>
-                </div>
+                <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
+                  Official institutional contractor payout rail used by NYS Markets for direct Indian bank wire and stablecoin payouts. Real payout of <span className="text-[#36D399] font-bold">$145.00 (₹12,397.50)</span> realized here.
+                </p>
               </div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30 font-semibold">
-                CRYPTO DIRECT
-              </span>
-            </div>
-            <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
-              Instant crypto withdrawal destination for prop payouts via USDT (TRC-20 / BEP-20 / ERC-20) with immediate P2P bank liquidation in Indian Rupees.
-            </p>
-          </div>
 
-          <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
-            <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: binance.com/wallet</span>
-            <a
-              href="https://www.binance.com/en/my/wallet/overview"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-1.5 bg-[#FFB454] hover:bg-[#EAA03E] text-black font-semibold rounded-lg text-xs font-mono flex items-center gap-1.5 transition shadow-sm"
-            >
-              <span>Open Binance Wallet</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+              <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
+                <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: app.rise.works</span>
+                <a
+                  href="https://app.rise.works"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 bg-[#4F8CFF] hover:bg-[#3D77E0] text-white rounded-lg text-xs font-mono font-medium flex items-center gap-1.5 transition shadow-sm"
+                >
+                  <span>Open Rise Wallet</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+
+            {/* Binance Crypto Wallet */}
+            <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#FFB454]/60 transition">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-lg bg-[#FFB454]/15 border border-[#FFB454]/30 flex items-center justify-center font-bold text-[#FFB454] font-mono text-sm">
+                      BINANCE
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
+                        Binance Funding &amp; Spot Wallet
+                        <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
+                      </h3>
+                      <p className="text-[10px] text-[#94A0B2] font-mono">USDT / USDC Multi-Chain · Sub-Second Receipt</p>
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30 font-semibold">
+                    CRYPTO DIRECT
+                  </span>
+                </div>
+                <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
+                  Instant crypto withdrawal destination for prop payouts via USDT (TRC-20 / BEP-20 / ERC-20) with immediate P2P bank liquidation in Indian Rupees.
+                </p>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
+                <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: binance.com/wallet</span>
+                <a
+                  href="https://www.binance.com/en/my/wallet/overview"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 bg-[#FFB454] hover:bg-[#EAA03E] text-black font-semibold rounded-lg text-xs font-mono flex items-center gap-1.5 transition shadow-sm"
+                >
+                  <span>Open Binance Wallet</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="p-3.5 rounded-xl bg-[#151B24]/60 border border-[#293343] flex items-center justify-between text-xs text-[#94A0B2]">
+            <div className="flex items-center gap-2">
+              <EyeOff className="w-4 h-4 text-[#94A0B2]" />
+              <span>Rise Works Payout Wallet &amp; Binance Funding &amp; Spot Wallet are hidden.</span>
+            </div>
+            <button
+              onClick={toggleWallets}
+              className="px-2.5 py-1 rounded bg-[#1C2532] border border-[#293343] hover:border-[#4F8CFF] text-[#4F8CFF] font-semibold flex items-center gap-1 transition"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Unhide Wallets</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 3 Milestone Summary Cards */}
