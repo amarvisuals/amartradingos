@@ -23,6 +23,7 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
+  TrendingUp,
 } from "lucide-react";
 
 export type NavTab =
@@ -119,22 +120,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3 overflow-hidden">
-              {/* PPT Blue Wallet/Shield Icon */}
-              <div className="w-9 h-9 shrink-0 rounded-xl bg-[#4F8CFF] flex items-center justify-center text-white shadow-md shadow-[#4F8CFF]/25 ring-1 ring-white/10">
-                <svg
-                  className="w-5 h-5 text-white"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="2" y="5" width="20" height="14" rx="3" />
-                  <path d="M16 12h.01" />
-                  <path d="M2 10h20" />
-                </svg>
+            <div className="flex items-center space-x-2.5 overflow-hidden">
+              {/* Luminous Rising Trend Chart Icon */}
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center text-white shadow-lg shadow-[#3B82F6]/30 ring-1 ring-white/20">
+                <TrendingUp className="w-5 h-5 text-white" />
               </div>
               <div className="overflow-hidden transition-opacity duration-200">
                 <div className="flex items-center gap-1.5">
@@ -146,20 +135,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                 </div>
                 <p className="text-[10px] text-[#94A0B2] font-medium leading-tight truncate">
-                  One Intelligent System
+                  Trade Smart. Grow Bigger.
                 </p>
               </div>
             </div>
 
-            {onToggleCollapse && (
-              <button
-                onClick={onToggleCollapse}
-                className="p-1 rounded-lg text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
-                title="Collapse sidebar"
-              >
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
-            )}
+            {/* Peacock Feather Accent */}
+            <div className="shrink-0 flex items-center gap-1">
+              <svg className="w-6 h-8 drop-shadow-[0_0_8px_rgba(6,182,212,0.6)]" viewBox="0 0 40 50" fill="none">
+                <path d="M20 48 C18 35 15 25 10 15 C8 11 12 5 20 2 C28 5 32 11 30 15 C25 25 22 35 20 48 Z" fill="url(#feather_grad)" stroke="#38BDF8" strokeWidth="1" />
+                <ellipse cx="20" cy="14" rx="6" ry="8" fill="#0D9488" />
+                <circle cx="20" cy="14" r="4.5" fill="#1D4ED8" />
+                <circle cx="20" cy="14" r="2" fill="#F59E0B" />
+                <path d="M20 48 L20 18" stroke="#FDE047" strokeWidth="1.2" strokeLinecap="round" />
+                <path d="M14 22 L8 20 M26 22 L32 20 M15 28 L9 27 M25 28 L31 27 M16 35 L11 35 M24 35 L29 35" stroke="#34D399" strokeWidth="0.8" />
+                <defs>
+                  <linearGradient id="feather_grad" x1="0" y1="0" x2="40" y2="50" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#0284C7" />
+                    <stop offset="0.5" stopColor="#059669" />
+                    <stop offset="1" stopColor="#D97706" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              {onToggleCollapse && (
+                <button
+                  onClick={onToggleCollapse}
+                  className="p-1 rounded-lg text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
+                  title="Collapse sidebar"
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
         )}
 

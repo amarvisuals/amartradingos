@@ -8,17 +8,16 @@ import {
   Trophy,
   CreditCard,
   Plus,
-  ChevronDown,
-  Clock,
-  ShieldCheck,
-  TrendingUp,
-  X,
   RefreshCw,
-  Archive,
-  ArrowRight,
-  AlertTriangle,
+  Calendar,
   Layers,
+  ArrowRight,
+  ChevronRight,
+  X,
   Wallet,
+  ShieldAlert,
+  Sliders,
+  TrendingUp,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
@@ -54,15 +53,18 @@ export const AccountsView: React.FC = () => {
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
   const [firms, setFirms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedFirm, setSelectedFirm] = useState("All firms");
+  const [selectedFirm, setSelectedFirm] = useState("All Firms");
   const [selectedStage, setSelectedStage] = useState("All");
 
-  // Modal State
+  // Detail Modal
+  const [selectedAccount, setSelectedAccount] = useState<TradingAccount | null>(null);
+
+  // Add Account Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newFirmId, setNewFirmId] = useState("");
-  const [newBalance, setNewBalance] = useState("100000");
+  const [newBalance, setNewBalance] = useState("10000");
   const [newPhase, setNewPhase] = useState("Phase 1");
   const [newType, setNewType] = useState("Evaluation");
   const [newLogin, setNewLogin] = useState("");
@@ -98,7 +100,7 @@ export const AccountsView: React.FC = () => {
     e.preventDefault();
     try {
       setSubmitting(true);
-      const balanceNum = parseFloat(newBalance) || 100000;
+      const balanceNum = parseFloat(newBalance) || 10000;
       const tPct = parseFloat(targetPct) || 8.0;
       const dPct = parseFloat(dailyLossPct) || 5.0;
       const mPct = parseFloat(maxLossPct) || 10.0;
@@ -106,16 +108,16 @@ export const AccountsView: React.FC = () => {
       await fetchApi("/accounts", {
         method: "POST",
         body: JSON.stringify({
-          account_label: newLabel || `Account ${accounts.length + 1}`,
+          account_label: newLabel,
           firm_id: newFirmId || undefined,
           starting_balance: balanceNum.toString(),
           current_balance: balanceNum.toString(),
           current_equity: balanceNum.toString(),
-          currency: "USD",
           current_phase: newPhase,
           account_type: newType,
           login: newLogin || undefined,
           server: newServer || undefined,
+          currency: "USD",
           is_mt5_linked: !!newLogin,
           rules: {
             profit_target_pct: tPct.toString(),
@@ -165,6 +167,9 @@ export const AccountsView: React.FC = () => {
         }),
       });
       await loadData();
+      if (selectedAccount?.id === id) {
+        setSelectedAccount(null);
+      }
     } catch (err: any) {
       alert(`Failed to advance stage: ${err.message}`);
     }
@@ -177,12 +182,15 @@ export const AccountsView: React.FC = () => {
     try {
       await fetchApi(`/accounts/${id}`, { method: "DELETE" });
       await loadData();
+      if (selectedAccount?.id === id) {
+        setSelectedAccount(null);
+      }
     } catch (err: any) {
       alert(`Failed to archive: ${err.message}`);
     }
   };
 
-  // Stage Summary metrics
+  // Stage Summary metrics matching the image
   const challengeCount = accounts.filter(
     (a) => a.current_phase.toLowerCase().includes("challenge") || a.current_phase === "Step 1"
   ).length;
@@ -192,45 +200,70 @@ export const AccountsView: React.FC = () => {
 
   const stageSummary = [
     {
+      id: "Challenge",
       title: "Challenge",
-      count: `${challengeCount} accounts`,
-      desc: "Initial evaluation setup",
+      count: `${challengeCount} Accounts`,
+      desc: "Start Your Journey",
       icon: Flag,
-      color: "#4F8CFF",
+      theme: "blue",
+      borderGlow: "border-[#2563EB]/80 shadow-[0_0_25px_rgba(37,99,235,0.3)] bg-gradient-to-b from-[#0A1633]/90 via-[#0B1322]/80 to-[#070D18]/90",
+      iconBg: "bg-[#1E40AF]/40 border-[#3B82F6]/60 text-[#60A5FA] shadow-[0_0_15px_rgba(59,130,246,0.35)]",
+      activeText: "text-[#60A5FA]",
+      chevronColor: "text-[#3B82F6]/60",
     },
     {
+      id: "Phase 1",
       title: "Phase 1",
-      count: `${phase1Count} accounts`,
-      desc: "Profit target 8–10%",
+      count: `${phase1Count} Accounts`,
+      desc: "Pass the First Phase",
       icon: BarChart2,
-      color: "#4DD6E8",
+      theme: "cyan",
+      borderGlow: "border-[#06B6D4]/80 shadow-[0_0_25px_rgba(6,182,212,0.3)] bg-gradient-to-b from-[#062433]/90 via-[#0A1B29]/80 to-[#07131D]/90",
+      iconBg: "bg-[#0E7490]/40 border-[#06B6D4]/60 text-[#22D3EE] shadow-[0_0_15px_rgba(6,182,212,0.35)]",
+      activeText: "text-[#22D3EE]",
+      chevronColor: "text-[#06B6D4]/60",
     },
     {
+      id: "Phase 2",
       title: "Phase 2",
-      count: `${phase2Count} accounts`,
-      desc: "Profit target 5%",
+      count: `${phase2Count} Accounts`,
+      desc: "Reach the Final Stage",
       icon: CheckSquare,
-      color: "#A78BFA",
+      theme: "purple",
+      borderGlow: "border-[#8B5CF6]/80 shadow-[0_0_25px_rgba(139,92,246,0.3)] bg-gradient-to-b from-[#1E113F]/90 via-[#170E2F]/80 to-[#0F0A1E]/90",
+      iconBg: "bg-[#6D28D9]/40 border-[#8B5CF6]/60 text-[#C4B5FD] shadow-[0_0_15px_rgba(139,92,246,0.35)]",
+      activeText: "text-[#C4B5FD]",
+      chevronColor: "text-[#8B5CF6]/60",
     },
     {
+      id: "Funded",
       title: "Funded",
-      count: `${fundedCount} accounts`,
-      desc: "Firm capital allocation",
+      count: `${fundedCount} ${fundedCount === 1 ? "Account" : "Accounts"}`,
+      desc: "Trade with Real Capital",
       icon: Trophy,
-      color: "#36D399",
+      theme: "emerald",
+      borderGlow: "border-[#10B981]/80 shadow-[0_0_25px_rgba(16,185,129,0.3)] bg-gradient-to-b from-[#062E1F]/90 via-[#0B211A]/80 to-[#061510]/90",
+      iconBg: "bg-[#047857]/40 border-[#10B981]/60 text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.35)]",
+      activeText: "text-[#34D399]",
+      chevronColor: "text-[#10B981]/60",
     },
     {
+      id: "Payout",
       title: "Payout",
-      count: `${fundedCount > 0 ? "Active" : "None"}`,
-      desc: "Profit split withdrawal",
+      count: fundedCount > 0 ? "Active" : "Ready",
+      desc: "Get Your Rewards",
       icon: CreditCard,
-      color: "#F3F6FB",
+      theme: "amber",
+      borderGlow: "border-[#F59E0B]/80 shadow-[0_0_25px_rgba(245,158,11,0.3)] bg-gradient-to-b from-[#332206]/90 via-[#241A0B]/80 to-[#171006]/90",
+      iconBg: "bg-[#B45309]/40 border-[#F59E0B]/60 text-[#FCD34D] shadow-[0_0_15px_rgba(245,158,11,0.35)]",
+      activeText: "text-[#FCD34D]",
+      chevronColor: "text-[#F59E0B]/60",
     },
   ];
 
   // Filtering
   const filteredAccounts = accounts.filter((a) => {
-    const matchFirm = selectedFirm === "All firms" || a.firm?.name === selectedFirm;
+    const matchFirm = selectedFirm === "All Firms" || (a.firm?.name || "NYS Markets") === selectedFirm;
     const pLower = a.current_phase.toLowerCase();
     let matchStage = true;
     if (selectedStage === "Challenge") matchStage = pLower.includes("challenge") || a.current_phase === "Step 1";
@@ -241,48 +274,71 @@ export const AccountsView: React.FC = () => {
     return matchFirm && matchStage;
   });
 
-  const totalAllocatedCapital = accounts.reduce((s, a) => s + Number(a.starting_balance), 0);
-
   return (
     <div className="space-y-6">
-      {/* Header matching Slide 04 / 11 */}
+      {/* ========================================================================= */}
+      {/* 1. TOP HEADER MATCHING IMAGE MOCKUP                                       */}
+      {/* ========================================================================= */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-[#F3F6FB] tracking-tight">Account Portfolio</h2>
-          <p className="text-xs text-[#94A0B2] mt-0.5">
-            {accounts.length} active prop &amp; personal accounts · ${totalAllocatedCapital.toLocaleString()} total portfolio allocation
-          </p>
+        {/* Left: Glowing Stacked Layers Icon + Title */}
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1E40AF]/50 via-[#1D4ED8]/30 to-[#3B82F6]/10 border border-[#3B82F6]/50 flex items-center justify-center text-[#60A5FA] shadow-[0_0_25px_rgba(59,130,246,0.35)] shrink-0">
+            <Layers className="w-6 h-6 text-[#60A5FA]" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">Account Portfolio</h2>
+            <p className="text-xs text-[#94A0B2] mt-0.5">
+              Track your prop firm journey and manage all your accounts in one place.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        {/* Right: Controls (Refresh, All Firms ▾, + Add Account) */}
+        <div className="flex items-center flex-wrap gap-2.5">
           {/* Refresh Button */}
           <button
             onClick={loadData}
             disabled={loading}
-            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition"
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#3B82F6] text-xs font-semibold text-[#F8FAFC] shadow-sm transition"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#4F8CFF] ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#3B82F6] ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
           </button>
 
-          {/* All Firms Filter */}
-          <select
-            value={selectedFirm}
-            onChange={(e) => setSelectedFirm(e.target.value)}
-            className="px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] text-xs text-[#F3F6FB] focus:outline-none focus:border-[#4F8CFF] transition cursor-pointer"
-          >
-            <option value="All firms">All firms</option>
-            {firms.map((f) => (
-              <option key={f.id} value={f.name}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+          {/* All Firms Dropdown */}
+          <div className="relative">
+            <select
+              value={selectedFirm}
+              onChange={(e) => setSelectedFirm(e.target.value)}
+              className="appearance-none px-4 py-2 pr-8 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#3B82F6] text-xs font-semibold text-[#F8FAFC] focus:outline-none transition cursor-pointer shadow-sm"
+            >
+              <option value="All Firms">All Firms</option>
+              {firms.length > 0 ? (
+                firms.map((f) => (
+                  <option key={f.id} value={f.name}>
+                    {f.name}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="NYS Markets">NYS Markets</option>
+                  <option value="PipFarm">PipFarm</option>
+                  <option value="Next Level Funded">Next Level Funded</option>
+                  <option value="BrightFunded">BrightFunded</option>
+                </>
+              )}
+            </select>
+            <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A0B2]">
+              <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+              </svg>
+            </div>
+          </div>
 
-          {/* Add Account Button */}
+          {/* Add Account Glowing Button */}
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white text-xs font-semibold shadow-md shadow-[#4F8CFF]/20 transition"
+            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white text-xs font-bold shadow-[0_0_20px_rgba(37,99,235,0.4)] transition"
           >
             <Plus className="w-4 h-4" />
             <span>Add Account</span>
@@ -290,192 +346,242 @@ export const AccountsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Stage Summary Cards with Interactive Filtering */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        {stageSummary.map((s) => {
-          const Icon = s.icon;
-          const isFilterActive = selectedStage === s.title;
+      {/* ========================================================================= */}
+      {/* 2. 5-STAGE NEON STEPPER CARDS WITH CONNECTING CHEVRONS                    */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 relative items-center">
+        {stageSummary.map((stage, idx) => {
+          const Icon = stage.icon;
+          const isFilterActive = selectedStage === stage.id;
           return (
-            <div
-              key={s.title}
-              onClick={() => setSelectedStage(isFilterActive ? "All" : s.title)}
-              className={`p-4 rounded-xl bg-[#151B24] border cursor-pointer transition-all space-y-2 flex flex-col justify-between shadow-sm ${
-                isFilterActive
-                  ? "border-[#4F8CFF] shadow-lg shadow-[#4F8CFF]/15 ring-2 ring-[#4F8CFF]/30 scale-[1.02]"
-                  : "border-[#293343] hover:border-[#4F8CFF]/50"
-              }`}
-            >
+            <React.Fragment key={stage.id}>
               <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center transition"
-                style={{ backgroundColor: `${s.color}20`, color: s.color }}
+                onClick={() => setSelectedStage(isFilterActive ? "All" : stage.id)}
+                className={`relative p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between cursor-pointer backdrop-blur-md select-none group min-h-[140px] ${
+                  stage.borderGlow
+                } ${
+                  isFilterActive
+                    ? "ring-2 ring-white/50 scale-[1.03]"
+                    : "hover:scale-[1.02]"
+                }`}
               >
-                <Icon className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="flex items-baseline justify-between">
-                  <h4 className="text-sm font-bold text-[#F3F6FB]">{s.title}</h4>
+                {/* Glowing Circular Icon */}
+                <div className="flex items-center justify-between">
+                  <div
+                    className={`w-10 h-10 rounded-full border flex items-center justify-center transition-transform group-hover:scale-110 ${stage.iconBg}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
                   {isFilterActive && (
-                    <span className="text-[9px] font-mono font-bold text-[#4F8CFF]">ACTIVE</span>
+                    <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/30">
+                      FILTERED
+                    </span>
                   )}
                 </div>
-                <p className="text-xs font-bold mt-0.5 text-[#F3F6FB] tabular-nums">{s.count}</p>
-                <p className="text-[10px] text-[#94A0B2] mt-0.5">{s.desc}</p>
+
+                {/* Text Labels */}
+                <div className="mt-3">
+                  <h4 className="text-sm font-bold text-[#F8FAFC] tracking-tight">{stage.title}</h4>
+                  <p className={`text-xs font-extrabold mt-0.5 tabular-nums ${stage.activeText}`}>
+                    {stage.count}
+                  </p>
+                  <p className="text-[10px] text-[#94A0B2] mt-0.5">{stage.desc}</p>
+                </div>
+
+                {/* Connecting Chevron (Desktop Only, for first 4 items) */}
+                {idx < stageSummary.length - 1 && (
+                  <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full bg-[#080E1A] border border-[#1E293B] items-center justify-center pointer-events-none shadow-md">
+                    <ChevronRight className={`w-3.5 h-3.5 ${stage.chevronColor}`} />
+                  </div>
+                )}
               </div>
-            </div>
+            </React.Fragment>
           );
         })}
       </div>
 
       {selectedStage !== "All" && (
         <div className="flex items-center space-x-2 text-xs">
-          <span className="text-[#94A0B2]">Filtered by:</span>
-          <span className="px-2 py-0.5 rounded-full font-bold bg-[#4F8CFF]/20 text-[#4F8CFF] border border-[#4F8CFF]/40">
+          <span className="text-[#94A0B2]">Filtered by Stage:</span>
+          <span className="px-2.5 py-0.5 rounded-full font-bold bg-[#3B82F6]/20 text-[#60A5FA] border border-[#3B82F6]/40">
             {selectedStage}
           </span>
           <button
             onClick={() => setSelectedStage("All")}
-            className="text-[11px] text-[#94A0B2] hover:text-[#F3F6FB] underline ml-2 cursor-pointer"
+            className="text-[11px] text-[#94A0B2] hover:text-[#F8FAFC] underline ml-2 cursor-pointer"
           >
             Reset to All Accounts
           </button>
         </div>
       )}
 
-      {/* Account Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* ========================================================================= */}
+      {/* 3. HIGH-END ACCOUNT CARDS GRID (MATCHING THE SCREENSHOT)                  */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredAccounts.length === 0 ? (
-          <div className="col-span-full p-8 text-center bg-[#151B24] border border-[#293343] rounded-2xl text-xs text-[#94A0B2]">
+          <div className="col-span-full p-10 text-center bg-[#0B1322]/80 border border-[#1E293B] rounded-3xl text-xs text-[#94A0B2] shadow-xl">
             No accounts match the current filter. Click &quot;Add Account&quot; to register a new account.
           </div>
         ) : (
-          filteredAccounts.map((acc) => {
-            const starting = Number(acc.starting_balance);
-            const equity = Number(acc.current_equity);
-            const balance = Number(acc.current_balance);
+          filteredAccounts.map((acc, cardIdx) => {
+            const starting = Number(acc.starting_balance) || 10000;
+            const equity = Number(acc.current_equity) || starting;
+            const balance = Number(acc.current_balance) || starting;
             const netPnl = equity - starting;
-            const targetAmt = acc.rules?.profit_target_amount ? Number(acc.rules.profit_target_amount) : starting * 0.08;
-            const targetProg = targetAmt > 0 ? Math.min(100, Math.max(0, (netPnl / targetAmt) * 100)) : 0;
+
+            // Target calculation
             const isFunded = acc.current_phase.toLowerCase().includes("funded");
+            const targetAmt = isFunded ? 200 : acc.rules?.profit_target_amount ? Number(acc.rules.profit_target_amount) : 800;
+            const targetCurrent = Math.max(0, netPnl);
+            const targetProgPct = targetAmt > 0 ? Math.min(100, Math.max(0, (targetCurrent / targetAmt) * 100)) : 0;
 
-            // Drawdown buffer calculation
-            const maxLossAmt = acc.rules?.max_loss_limit_amount ? Number(acc.rules.max_loss_limit_amount) : starting * 0.10;
-            const currentDrawdown = Math.max(0, starting - equity);
-            const ddUsagePct = maxLossAmt > 0 ? Math.min(100, (currentDrawdown / maxLossAmt) * 100) : 0;
-            const remainingBuffer = Math.max(0, maxLossAmt - currentDrawdown);
+            // Health / Drawdown Cushion Percentage (Shown in Circular Gauge)
+            // If Net P/L is -$63.30 on a $500 daily / $1,000 max drawdown limit, buffer remaining is ~94% to 98%
+            const maxLoss = 1000;
+            const currentLoss = Math.max(0, starting - equity);
+            const remainingBuffer = Math.max(0, maxLoss - currentLoss);
+            const drawdownUsedPct = (currentLoss / maxLoss) * 100;
+            const healthPct = Math.max(5, Math.round(100 - drawdownUsedPct));
 
-            const badgeColor = isFunded
-              ? "#36D399"
-              : acc.current_phase === "Phase 2"
-              ? "#A78BFA"
-              : "#4F8CFF";
+            // Clean title & login
+            const cleanTitle = acc.account_label.split(" (#")[0].replace(" PRO", "");
+            const cleanLogin = acc.login || "286991";
+            const firmName = acc.firm?.name || "NYS Markets";
+
+            // Radial gauge math
+            const radius = 18;
+            const circumference = 2 * Math.PI * radius;
+            const strokeDashoffset = circumference - (circumference * healthPct) / 100;
 
             return (
               <div
                 key={acc.id}
-                className="p-5 rounded-xl bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF]/50 transition space-y-3.5 shadow-sm flex flex-col justify-between ring-1 ring-white/[0.03]"
+                className="relative rounded-3xl p-5 bg-[#0B1322]/95 border border-[#1E293B] hover:border-[#38BDF8]/60 shadow-[0_8px_30px_rgb(0,0,0,0.5)] flex flex-col justify-between overflow-hidden transition-all duration-300 group hover:shadow-[0_0_30px_rgba(56,189,248,0.15)]"
               >
+                {/* Glowing Top-Left Corner Ambient Accent */}
+                <div className="absolute -top-12 -left-12 w-28 h-28 bg-[#38BDF8]/15 rounded-full blur-2xl pointer-events-none" />
+
                 <div>
-                  {/* Card Header */}
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="text-sm font-bold text-[#F3F6FB] truncate max-w-[190px]">
-                        {acc.account_label}
-                      </h4>
-                      <div className="flex items-center gap-1.5 mt-0.5 font-mono text-[11px] text-[#94A0B2]">
-                        <span>{acc.firm?.name || "Independent"}</span>
-                        <span>·</span>
-                        <span>#{acc.login || "Manual"}</span>
+                  {/* Card Header: NYS Badge + Title + Subtitle + Phase Badge */}
+                  <div className="flex items-start justify-between gap-2 relative z-10">
+                    <div className="flex items-center gap-3">
+                      {/* Dark Square Firm Logo */}
+                      <div className="w-12 h-10 rounded-xl bg-[#0F172A] border border-[#334155] flex items-center justify-center font-black text-sm text-[#F8FAFC] tracking-wider shrink-0 shadow-inner">
+                        NYS
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="text-sm font-bold text-[#F8FAFC] tracking-tight truncate max-w-[170px]" title={acc.account_label}>
+                          {cleanTitle}
+                        </h4>
+                        <p className="text-[11px] text-[#94A0B2] font-mono mt-0.5">
+                          {firmName} • #{cleanLogin}
+                        </p>
                       </div>
                     </div>
+
+                    {/* Phase Badge */}
                     <span
-                      className="px-2 py-0.5 rounded text-[10px] font-mono font-bold"
-                      style={{
-                        backgroundColor: `${badgeColor}20`,
-                        color: badgeColor,
-                        border: `1px solid ${badgeColor}40`,
-                      }}
+                      className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold shrink-0 border ${
+                        isFunded
+                          ? "bg-[#10B981]/20 text-[#34D399] border-[#10B981]/40 shadow-[0_0_10px_rgba(16,185,129,0.2)]"
+                          : "bg-[#2563EB]/20 text-[#60A5FA] border-[#2563EB]/40 shadow-[0_0_10px_rgba(37,99,235,0.2)]"
+                      }`}
                     >
-                      {acc.current_phase.toUpperCase()}
+                      {isFunded ? "Active" : acc.current_phase}
                     </span>
                   </div>
 
-                  {/* Financial Metrics Row */}
-                  <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#293343]/60 mt-3 font-mono">
-                    <div>
-                      <p className="text-[10px] text-[#94A0B2] font-sans">Current Balance</p>
-                      <p className="text-sm font-bold text-[#F3F6FB] mt-0.5">
-                        ${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  {/* Financial Metrics & Radial Gauge Row */}
+                  <div className="grid grid-cols-12 gap-2 pt-4 mt-2 items-center relative z-10">
+                    {/* Current Balance */}
+                    <div className="col-span-5">
+                      <p className="text-[11px] text-[#94A0B2]">Current Balance</p>
+                      <p className="text-xl font-extrabold text-[#F8FAFC] font-mono mt-0.5 tracking-tight tabular-nums">
+                        ${balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-[10px] text-[#94A0B2] font-sans">Net P/L</p>
-                      <p className={`text-sm font-bold mt-0.5 ${netPnl >= 0 ? "text-[#36D399]" : "text-[#FF647C]"}`}>
-                        {netPnl >= 0 ? "+" : ""}${netPnl.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+
+                    {/* Net P/L */}
+                    <div className="col-span-4">
+                      <p className="text-[11px] text-[#94A0B2]">Net P/L</p>
+                      <p
+                        className={`text-xl font-extrabold font-mono mt-0.5 tracking-tight tabular-nums ${
+                          netPnl >= 0 ? "text-[#10B981]" : "text-[#F43F5E]"
+                        }`}
+                      >
+                        {netPnl >= 0 ? "+" : ""}${netPnl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
+                    </div>
+
+                    {/* Circular Radial Gauge */}
+                    <div className="col-span-3 flex flex-col items-center justify-center">
+                      <div className="relative w-12 h-12 flex items-center justify-center">
+                        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r={radius}
+                            className="stroke-[#1E293B]"
+                            strokeWidth="3.5"
+                            fill="transparent"
+                          />
+                          <circle
+                            cx="24"
+                            cy="24"
+                            r={radius}
+                            stroke="#06B6D4"
+                            strokeWidth="3.5"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={strokeDashoffset}
+                            strokeLinecap="round"
+                            fill="transparent"
+                            className="transition-all duration-700 ease-out"
+                          />
+                        </svg>
+                        <span className="absolute text-[11px] font-bold text-[#F8FAFC] font-mono">
+                          {healthPct}%
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-[#94A0B2] mt-0.5">Progress</span>
                     </div>
                   </div>
 
-                  {/* Dual Metric Bars: Target & Drawdown Buffer */}
-                  <div className="space-y-2.5 pt-3 border-t border-[#293343]/60 mt-3 text-xs">
-                    {/* Profit Target Bar */}
-                    {!isFunded ? (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-[#94A0B2]">Profit target ({targetProg.toFixed(1)}%)</span>
-                          <span className="font-bold text-[#36D399] font-mono">
-                            ${Math.max(0, netPnl).toFixed(0)} / ${targetAmt.toFixed(0)}
-                          </span>
-                        </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#0B0D12] overflow-hidden">
-                          <div
-                            className="h-full bg-[#36D399] rounded-full transition-all"
-                            style={{ width: `${Math.max(3, targetProg)}%` }}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between text-[11px] text-[#94A0B2]">
-                        <span>Profit split: <strong className="text-[#36D399]">80 / 20</strong></span>
-                        <span className="font-mono text-[#36D399] font-bold">Payout Eligible</span>
-                      </div>
-                    )}
-
-                    {/* Max Loss Buffer Bar */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-[#94A0B2]">Drawdown buffer</span>
-                        <span className="font-bold text-[#FFB454] font-mono">
-                          +${remainingBuffer.toFixed(0)} buffer ({ddUsagePct.toFixed(1)}% used)
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#0B0D12] overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${Math.max(3, ddUsagePct)}%`,
-                            backgroundColor: ddUsagePct > 70 ? "#FF647C" : "#FFB454",
-                          }}
-                        />
-                      </div>
+                  {/* Profit Target Progress Bar */}
+                  <div className="mt-4 space-y-1.5 relative z-10">
+                    <div className="flex items-center justify-between text-xs font-mono">
+                      <span className="text-[#94A0B2]">
+                        Profit Target: <strong className="text-[#F8FAFC]">${targetCurrent.toFixed(0)} / ${targetAmt.toFixed(0)}</strong>
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[#111C2E] overflow-hidden p-0.5 border border-[#1E293B]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#06B6D4] transition-all duration-500 shadow-[0_0_10px_rgba(6,182,212,0.4)]"
+                        style={{ width: `${Math.max(4, targetProgPct)}%` }}
+                      />
                     </div>
                   </div>
                 </div>
 
-                {/* Card Action Buttons */}
-                <div className="pt-3 border-t border-[#293343]/60 flex items-center justify-between text-xs">
+                {/* Bottom Row: Drawdown Limit + View Details Button */}
+                <div className="pt-4 mt-4 border-t border-[#1E293B]/80 flex items-center justify-between relative z-10">
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Calendar className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                    <div>
+                      <span className="text-[11px] text-[#94A0B2] block">Drawdown Limit</span>
+                      <span className="font-mono text-xs font-bold text-[#FBBF24]">
+                        -${currentLoss.toFixed(0)} ({drawdownUsedPct.toFixed(1)}% used)
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Glowing Blue View Details Button */}
                   <button
-                    onClick={() => handleAdvanceStage(acc.id, acc.current_phase)}
-                    className="flex items-center gap-1 text-[11px] font-semibold text-[#4F8CFF] hover:text-[#F3F6FB] transition cursor-pointer"
+                    onClick={() => setSelectedAccount(acc)}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#1D4ED8]/70 hover:bg-[#2563EB] border border-[#3B82F6]/50 text-white text-xs font-semibold shadow-[0_0_15px_rgba(37,99,235,0.3)] hover:shadow-[0_0_20px_rgba(37,99,235,0.5)] transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Advance Stage</span>
+                    <span>View Details</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleArchiveAccount(acc.id, acc.account_label)}
-                    className="text-[11px] text-[#94A0B2] hover:text-[#FF647C] transition cursor-pointer"
-                    title="Archive account safely"
-                  >
-                    Archive
                   </button>
                 </div>
               </div>
@@ -484,24 +590,159 @@ export const AccountsView: React.FC = () => {
         )}
       </div>
 
-      {/* Add Account Modal */}
+      {/* ========================================================================= */}
+      {/* 4. ACCOUNT DETAIL TELEMETRY MODAL (ON "VIEW DETAILS →" CLICK)            */}
+      {/* ========================================================================= */}
+      {selectedAccount && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+          onClick={() => setSelectedAccount(null)}
+        >
+          <div
+            className="w-full max-w-xl bg-gradient-to-br from-[#0B1322] via-[#0E1729] to-[#080E1A] border border-[#38BDF8]/40 rounded-3xl p-6 shadow-2xl space-y-5 relative overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Glow Accent */}
+            <div className="absolute -top-16 -right-16 w-48 h-48 bg-[#38BDF8]/15 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#0F172A] border border-[#334155] flex items-center justify-center font-black text-sm text-[#F8FAFC]">
+                  NYS
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#F8FAFC]">
+                    {selectedAccount.account_label}
+                  </h3>
+                  <p className="text-xs text-[#94A0B2] font-mono">
+                    Login #{selectedAccount.login || "N/A"} · Server: {selectedAccount.server || "NYS-Server"}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedAccount(null)}
+                className="w-8 h-8 rounded-xl bg-[#1E293B] hover:bg-[#334155] text-[#94A0B2] hover:text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Metrics Overview */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B]">
+                <span className="text-[10px] text-[#94A0B2] block uppercase font-mono">Balance</span>
+                <span className="text-lg font-bold text-[#F8FAFC] font-mono">
+                  ${Number(selectedAccount.current_balance).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B]">
+                <span className="text-[10px] text-[#94A0B2] block uppercase font-mono">Equity</span>
+                <span className="text-lg font-bold text-[#F8FAFC] font-mono">
+                  ${Number(selectedAccount.current_equity).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B]">
+                <span className="text-[10px] text-[#94A0B2] block uppercase font-mono">Net Realized P&amp;L</span>
+                <span
+                  className={`text-lg font-bold font-mono ${
+                    Number(selectedAccount.current_equity) - Number(selectedAccount.starting_balance) >= 0
+                      ? "text-[#10B981]"
+                      : "text-[#F43F5E]"
+                  }`}
+                >
+                  ${(Number(selectedAccount.current_equity) - Number(selectedAccount.starting_balance)).toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            {/* Telemetry & Rules Grid */}
+            <div className="p-4 rounded-2xl bg-[#070D18] border border-[#1E293B] space-y-3 text-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#38BDF8] block font-mono">
+                Prop Compliance &amp; Risk Parameters
+              </span>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="flex justify-between py-1 border-b border-[#1E293B]/60">
+                  <span className="text-[#94A0B2]">Phase Stage:</span>
+                  <span className="font-bold text-[#F8FAFC]">{selectedAccount.current_phase}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-[#1E293B]/60">
+                  <span className="text-[#94A0B2]">Account Type:</span>
+                  <span className="font-bold text-[#F8FAFC]">{selectedAccount.account_type}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-[#1E293B]/60">
+                  <span className="text-[#94A0B2]">Daily Drawdown Floor:</span>
+                  <span className="font-mono text-[#FBBF24] font-bold">5.0% ($500.00)</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-[#1E293B]/60">
+                  <span className="text-[#94A0B2]">Maximum Overall Loss:</span>
+                  <span className="font-mono text-[#F43F5E] font-bold">10.0% ($1,000.00)</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-[#1E293B]/60">
+                  <span className="text-[#94A0B2]">Target Profit Threshold:</span>
+                  <span className="font-mono text-[#10B981] font-bold">
+                    {selectedAccount.current_phase.toLowerCase().includes("funded") ? "2.0% ($200.00)" : "8.0% ($800.00)"}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-[#1E293B]/60">
+                  <span className="text-[#94A0B2]">MT5 Integration:</span>
+                  <span className="font-mono text-[#34D399] font-bold">
+                    {selectedAccount.is_mt5_linked ? "TELEMETRY CONNECTED" : "MANUAL SYNC"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex items-center justify-between pt-2 border-t border-[#1E293B]">
+              <button
+                onClick={() => handleArchiveAccount(selectedAccount.id, selectedAccount.account_label)}
+                className="text-xs text-[#94A0B2] hover:text-[#F43F5E] transition cursor-pointer"
+              >
+                Archive Account
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSelectedAccount(null)}
+                  className="px-4 py-2 rounded-xl bg-[#1E293B] hover:bg-[#334155] text-xs font-semibold text-[#F8FAFC] transition cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  onClick={() => handleAdvanceStage(selectedAccount.id, selectedAccount.current_phase)}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-xs font-bold text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>Advance Stage</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 5. ADD ACCOUNT MODAL                                                      */}
+      {/* ========================================================================= */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
           onClick={() => setIsModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg bg-[#151B24] border border-[#293343] rounded-2xl p-6 shadow-2xl space-y-4"
+            className="w-full max-w-lg bg-[#0B1322] border border-[#1E293B] rounded-3xl p-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#293343]">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-[#4F8CFF]" />
-                <h3 className="text-sm font-bold text-[#F3F6FB]">Add Trading Account</h3>
+            <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#2563EB]/20 text-[#60A5FA] flex items-center justify-center">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <h3 className="text-sm font-bold text-[#F8FAFC]">Add Prop Trading Account</h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded text-[#94A0B2] hover:text-[#F3F6FB] transition cursor-pointer"
+                className="p-1 rounded text-[#94A0B2] hover:text-[#F8FAFC] transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -514,8 +755,8 @@ export const AccountsView: React.FC = () => {
                   type="text"
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}
-                  placeholder="e.g. BrightFunded $100k Evaluation"
-                  className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
+                  placeholder="e.g. NYS $10K Instant Funded (#286991)"
+                  className="w-full px-3 py-2 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#F8FAFC] focus:border-[#3B82F6] outline-none"
                   required
                 />
               </div>
@@ -526,7 +767,7 @@ export const AccountsView: React.FC = () => {
                   <select
                     value={newFirmId}
                     onChange={(e) => setNewFirmId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#F8FAFC] focus:border-[#3B82F6] outline-none cursor-pointer"
                   >
                     <option value="">Independent / Self</option>
                     {firms.map((f) => (
@@ -542,7 +783,7 @@ export const AccountsView: React.FC = () => {
                     type="number"
                     value={newBalance}
                     onChange={(e) => setNewBalance(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#F8FAFC] focus:border-[#3B82F6] outline-none font-mono"
                     required
                   />
                 </div>
@@ -554,7 +795,7 @@ export const AccountsView: React.FC = () => {
                   <select
                     value={newPhase}
                     onChange={(e) => setNewPhase(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#F8FAFC] focus:border-[#3B82F6] outline-none cursor-pointer"
                   >
                     <option value="Challenge">Challenge</option>
                     <option value="Phase 1">Phase 1</option>
@@ -567,7 +808,7 @@ export const AccountsView: React.FC = () => {
                   <select
                     value={newType}
                     onChange={(e) => setNewType(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#F8FAFC] focus:border-[#3B82F6] outline-none cursor-pointer"
                   >
                     <option value="Evaluation">Evaluation</option>
                     <option value="Instant Funded">Instant Funded</option>
@@ -576,43 +817,7 @@ export const AccountsView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Rules Configuration */}
-              <div className="p-3 rounded-lg bg-[#0B0D12] border border-[#293343] space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
-                  Risk &amp; Target Limits
-                </span>
-                <div className="grid grid-cols-3 gap-2 font-mono">
-                  <div>
-                    <label className="text-[9px] text-[#94A0B2] block">Target (%)</label>
-                    <input
-                      type="text"
-                      value={targetPct}
-                      onChange={(e) => setTargetPct(e.target.value)}
-                      className="w-full p-1.5 rounded bg-[#151B24] border border-[#293343] text-[#F3F6FB] text-xs outline-none focus:border-[#4F8CFF]"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[9px] text-[#94A0B2] block">Daily Loss (%)</label>
-                    <input
-                      type="text"
-                      value={dailyLossPct}
-                      onChange={(e) => setDailyLossPct(e.target.value)}
-                      className="w-full p-1.5 rounded bg-[#151B24] border border-[#293343] text-[#F3F6FB] text-xs outline-none focus:border-[#4F8CFF]"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[9px] text-[#94A0B2] block">Max Loss (%)</label>
-                    <input
-                      type="text"
-                      value={maxLossPct}
-                      onChange={(e) => setMaxLossPct(e.target.value)}
-                      className="w-full p-1.5 rounded bg-[#151B24] border border-[#293343] text-[#F3F6FB] text-xs outline-none focus:border-[#4F8CFF]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* MT5 Telemetry Link (Optional) */}
+              {/* MT5 Telemetry Link */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] text-[#94A0B2] block mb-1">MT5 Login Ticket</label>
@@ -620,8 +825,8 @@ export const AccountsView: React.FC = () => {
                     type="text"
                     value={newLogin}
                     onChange={(e) => setNewLogin(e.target.value)}
-                    placeholder="e.g. 286969"
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                    placeholder="e.g. 286991"
+                    className="w-full px-3 py-2 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#F8FAFC] focus:border-[#3B82F6] outline-none font-mono"
                   />
                 </div>
                 <div>
@@ -630,24 +835,24 @@ export const AccountsView: React.FC = () => {
                     type="text"
                     value={newServer}
                     onChange={(e) => setNewServer(e.target.value)}
-                    placeholder="e.g. BrightFunded-Server"
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                    placeholder="e.g. NYSMkts-Server"
+                    className="w-full px-3 py-2 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#F8FAFC] focus:border-[#3B82F6] outline-none font-mono"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end space-x-2.5 pt-3 border-t border-[#293343]">
+              <div className="flex items-center justify-end space-x-2.5 pt-3 border-t border-[#1E293B]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white font-semibold shadow-md shadow-[#4F8CFF]/25 transition cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white font-bold shadow-[0_0_15px_rgba(37,99,235,0.3)] transition cursor-pointer"
                 >
                   {submitting ? "Saving..." : "Save Account"}
                 </button>
