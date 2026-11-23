@@ -22,6 +22,7 @@ import {
   ArrowRight,
   TrendingUp,
   Tag,
+  Building2,
 } from "lucide-react";
 import { NavTab } from "./Sidebar";
 
@@ -92,7 +93,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
     { id: "fleet" as NavTab, label: "Live Fleet (6 Bots)", category: "Quant & Fleet", icon: Radio, desc: "Real-time bot engine telemetry" },
     { id: "tax" as NavTab, label: "Tax & Compliance", category: "Quant & Fleet", icon: Receipt, desc: "Section 44ADA & business codes" },
     { id: "sync" as NavTab, label: "MT5 Telemetry Hub", category: "Quant & Fleet", icon: RefreshCw, desc: "MetaTrader 5 gateway connection" },
-    { id: "offers" as NavTab, label: "Prop Deals & Partners", category: "Quant & Fleet", icon: Tag, desc: "Verified prop partners, flash discounts & bot rules" },
+    { id: "offers" as NavTab, label: "Prop Firm Partners & Offers", category: "Core Workspaces", icon: Building2, desc: "Official broker partners, flash discounts & bot rules" },
     { id: "settings" as NavTab, label: "Settings & System", category: "System", icon: Settings, desc: "Architecture & safety assertions" },
   ];
 

@@ -66,6 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: "strategies" as NavTab, label: "Strategy Lab", icon: FlaskConical },
     { id: "backtesting" as NavTab, label: "Backtesting", icon: Search },
     { id: "payouts" as NavTab, label: "Payouts", icon: Banknote },
+    { id: "offers" as NavTab, label: "Prop Firm Partners & Offers", icon: Building2, badge: "Hot", badgeColor: "blue" },
     { id: "settings" as NavTab, label: "Settings", icon: Settings },
   ];
 
@@ -75,7 +76,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: "fleet" as NavTab, label: "Live Fleet (6 Bots)", icon: Radio, badge: "Active", badgeColor: "blue" },
     { id: "tax" as NavTab, label: "Tax & Compliance", icon: Receipt },
     { id: "sync" as NavTab, label: "MT5 Telemetry Hub", icon: RefreshCw },
-    { id: "offers" as NavTab, label: "Prop Deals & Partners", icon: Tag, badge: "Hot", badgeColor: "blue" },
   ];
 
   return (
