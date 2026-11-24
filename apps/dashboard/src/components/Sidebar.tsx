@@ -123,21 +123,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center space-x-2.5 overflow-hidden">
               {/* Luminous Rising Trend Chart Icon */}
-              <div className="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center text-white shadow-[0_0_15px_rgba(56,189,248,0.35)] border border-[#38BDF8]/40">
-                <TrendingUp className="w-4 h-4 text-white" />
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#3B82F6] flex items-center justify-center text-white shadow-lg shadow-[#3B82F6]/30 ring-1 ring-white/20">
+                <TrendingUp className="w-5 h-5 text-white" />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1 whitespace-nowrap">
-                  <span className="text-xs font-black tracking-wider text-[#F3F6FB] uppercase">
+              <div className="overflow-hidden transition-opacity duration-200">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[13px] font-black tracking-wider text-[#F3F6FB] uppercase">
                     AMAR
                   </span>
-                  <span className="text-xs font-extrabold tracking-wider text-[#38BDF8]">
+                  <span className="text-[13px] font-bold tracking-wide text-[#94A0B2]">
                     TRADING OS
                   </span>
                 </div>
-                <p className="text-[9px] font-mono text-[#94A0B2] whitespace-nowrap tracking-tight leading-none mt-1">
+                <p className="text-[10px] text-[#94A0B2] font-medium leading-tight truncate">
                   Trade Smart. Grow Bigger.
                 </p>
               </div>

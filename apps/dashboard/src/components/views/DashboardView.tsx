@@ -23,12 +23,6 @@ import {
   ArrowRight,
   Activity,
   Layers,
-  Flag,
-  CheckSquare,
-  Trophy,
-  CreditCard,
-  Plus,
-  BookOpen,
 } from "lucide-react";
 import { DashboardSummary } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -80,156 +74,94 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const winRate = data?.trading_stats?.win_rate ?? 60.2;
   const closedTrades = data?.trading_stats?.closed_trades_count ?? 55;
 
-  // 5-Stage Pipeline Counts from Accounts
-  const challengeCount = data?.accounts?.filter((a: any) => a.current_phase?.toLowerCase().includes("challenge")).length || 0;
-  const phase1Count = data?.accounts?.filter((a: any) => a.current_phase?.toLowerCase().includes("phase 1")).length || 5;
-  const phase2Count = data?.accounts?.filter((a: any) => a.current_phase?.toLowerCase().includes("phase 2")).length || 0;
-  const fundedCount = data?.accounts?.filter((a: any) => a.current_phase?.toLowerCase().includes("funded")).length || 1;
-
-  const stageSummary = [
-    {
-      id: "Challenge",
-      title: "Challenge",
-      count: `${challengeCount} Accounts`,
-      desc: "Start Your Journey",
-      icon: Flag,
-      borderGlow: "border-[#2563EB]/80 shadow-[0_0_20px_rgba(37,99,235,0.25)] bg-gradient-to-b from-[#0A1633]/90 via-[#0B1322]/80 to-[#070D18]/90",
-      iconBg: "bg-[#1E40AF]/40 border-[#3B82F6]/60 text-[#60A5FA] shadow-[0_0_12px_rgba(59,130,246,0.35)]",
-      activeText: "text-[#60A5FA]",
-      chevronColor: "text-[#3B82F6]/60",
-    },
-    {
-      id: "Phase 1",
-      title: "Phase 1",
-      count: `${phase1Count} Accounts`,
-      desc: "Pass the First Phase",
-      icon: BarChart2,
-      borderGlow: "border-[#06B6D4]/80 shadow-[0_0_20px_rgba(6,182,212,0.25)] bg-gradient-to-b from-[#062433]/90 via-[#0A1B29]/80 to-[#07131D]/90",
-      iconBg: "bg-[#0E7490]/40 border-[#06B6D4]/60 text-[#22D3EE] shadow-[0_0_12px_rgba(6,182,212,0.35)]",
-      activeText: "text-[#22D3EE]",
-      chevronColor: "text-[#06B6D4]/60",
-    },
-    {
-      id: "Phase 2",
-      title: "Phase 2",
-      count: `${phase2Count} Accounts`,
-      desc: "Reach the Final Stage",
-      icon: CheckSquare,
-      borderGlow: "border-[#8B5CF6]/80 shadow-[0_0_20px_rgba(139,92,246,0.25)] bg-gradient-to-b from-[#1E113F]/90 via-[#170E2F]/80 to-[#0F0A1E]/90",
-      iconBg: "bg-[#6D28D9]/40 border-[#8B5CF6]/60 text-[#C4B5FD] shadow-[0_0_12px_rgba(139,92,246,0.35)]",
-      activeText: "text-[#C4B5FD]",
-      chevronColor: "text-[#8B5CF6]/60",
-    },
-    {
-      id: "Funded",
-      title: "Funded",
-      count: `${fundedCount} ${fundedCount === 1 ? "Account" : "Accounts"}`,
-      desc: "Trade with Real Capital",
-      icon: Trophy,
-      borderGlow: "border-[#10B981]/80 shadow-[0_0_20px_rgba(16,185,129,0.25)] bg-gradient-to-b from-[#062E1F]/90 via-[#0B211A]/80 to-[#061510]/90",
-      iconBg: "bg-[#047857]/40 border-[#10B981]/60 text-[#34D399] shadow-[0_0_12px_rgba(16,185,129,0.35)]",
-      activeText: "text-[#34D399]",
-      chevronColor: "text-[#10B981]/60",
-    },
-    {
-      id: "Payout",
-      title: "Payout",
-      count: "Active",
-      desc: "Get Your Rewards",
-      icon: CreditCard,
-      borderGlow: "border-[#F59E0B]/80 shadow-[0_0_20px_rgba(245,158,11,0.25)] bg-gradient-to-b from-[#332206]/90 via-[#241A0B]/80 to-[#171006]/90",
-      iconBg: "bg-[#B45309]/40 border-[#F59E0B]/60 text-[#FCD34D] shadow-[0_0_12px_rgba(245,158,11,0.35)]",
-      activeText: "text-[#FCD34D]",
-      chevronColor: "text-[#F59E0B]/60",
-    },
-  ];
-
   return (
     <div className="space-y-6">
       {/* ========================================================================= */}
-      {/* 1. TOP HEADER & ACTION SHORTCUTS (MATCHING REFERENCE DESIGN STANDARD)     */}
+      {/* 1. TOP HEADER & CONTROLS (MATCHING CYBER GLASSMORPHISM)                    */}
       {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         {/* Left: Glowing Blue LayoutDashboard Icon + Title + Subtitle */}
         <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1E40AF]/50 via-[#1D4ED8]/30 to-[#3B82F6]/10 border border-[#3B82F6]/50 flex items-center justify-center text-[#60A5FA] shadow-[0_0_25px_rgba(59,130,246,0.35)] shrink-0">
             <LayoutDashboard className="w-6 h-6 text-[#60A5FA]" />
           </div>
           <div>
-            <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">Executive Dashboard</h2>
+            <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">Trading Dashboard</h2>
             <p className="text-xs text-[#94A0B2] mt-0.5">
-              Live prop firm journey progression, capital safety runway, and automated fleet intelligence.
+              Central portfolio intelligence, equity curves, and automated prop telemetry.
             </p>
           </div>
         </div>
 
-        {/* Right Action Controls */}
+        {/* Right: Currency Toggle, Time Range, Refresh, MT5 Status */}
         <div className="flex items-center flex-wrap gap-2.5">
+          {/* Mode Selector: Dual ($ / ₹) | INR (₹) | USD ($) */}
+          <div className="flex items-center bg-[#0B1322] border border-[#1E293B] rounded-2xl p-1 text-xs font-mono">
+            <button
+              onClick={() => setCurrencyMode("DUAL")}
+              className={`px-3 py-1 rounded-xl transition ${
+                currencyMode === "DUAL"
+                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
+              }`}
+            >
+              Dual ($ / ₹)
+            </button>
+            <button
+              onClick={() => setCurrencyMode("INR")}
+              className={`px-3 py-1 rounded-xl transition ${
+                currencyMode === "INR"
+                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
+              }`}
+            >
+              INR (₹)
+            </button>
+            <button
+              onClick={() => setCurrencyMode("USD")}
+              className={`px-3 py-1 rounded-xl transition ${
+                currencyMode === "USD"
+                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
+              }`}
+            >
+              USD ($)
+            </button>
+          </div>
+
+          {/* Timeframe Dropdown */}
+          <div className="flex items-center bg-[#070D18] border border-[#1E293B] rounded-2xl p-1 text-xs font-mono">
+            {(["1W", "1M", "3M", "ALL"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTimeframe(t)}
+                className={`px-2.5 py-1 rounded-xl transition ${
+                  timeframe === t
+                    ? "bg-[#2563EB] text-white font-bold shadow-[0_0_10px_rgba(37,99,235,0.4)]"
+                    : "text-[#94A0B2] hover:text-[#F8FAFC]"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          {/* Refresh Button */}
           <button
             onClick={loadDashboardData}
             disabled={loading}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] shadow-sm transition"
+            className="w-9 h-9 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-[#F8FAFC] flex items-center justify-center shadow-sm transition"
+            title="Refresh dashboard data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#38BDF8] ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 text-[#38BDF8] ${loading ? "animate-spin" : ""}`} />
           </button>
-          <button
-            onClick={() => onNavigate("journal")}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] shadow-sm transition"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
-            <span>Record Trade</span>
-          </button>
-          <button
-            onClick={() => onNavigate("accounts")}
-            className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white text-xs font-bold shadow-[0_0_15px_rgba(37,99,235,0.4)] transition"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Account</span>
-          </button>
+
+          {/* MT5 Status Pill */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#070D18] border border-[#10B981]/50 shadow-[0_0_15px_rgba(16,185,129,0.25)] text-xs font-mono font-medium text-[#34D399]">
+            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+            <span>MT5: Connected</span>
+          </div>
         </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 1B. 5-STAGE NEON STEPPER CARDS (EXACT MATCH TO REFERENCE STYLE)            */}
-      {/* ========================================================================= */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 relative items-center">
-        {stageSummary.map((stage, idx) => {
-          const Icon = stage.icon;
-          return (
-            <React.Fragment key={stage.id}>
-              <div
-                onClick={() => onNavigate("accounts")}
-                className={`relative p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between cursor-pointer backdrop-blur-md select-none group min-h-[140px] hover:scale-[1.02] ${stage.borderGlow}`}
-              >
-                {/* Glowing Circular Icon */}
-                <div className="flex items-center justify-between">
-                  <div
-                    className={`w-10 h-10 rounded-full border flex items-center justify-center transition-transform group-hover:scale-110 ${stage.iconBg}`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                </div>
-
-                {/* Text Labels */}
-                <div className="mt-3">
-                  <h4 className="text-sm font-bold text-[#F8FAFC] tracking-tight">{stage.title}</h4>
-                  <p className={`text-xs font-extrabold mt-0.5 tabular-nums ${stage.activeText}`}>
-                    {stage.count}
-                  </p>
-                  <p className="text-[10px] text-[#94A0B2] mt-0.5">{stage.desc}</p>
-                </div>
-
-                {/* Connecting Chevron (Desktop Only, for first 4 items) */}
-                {idx < stageSummary.length - 1 && (
-                  <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full bg-[#080E1A] border border-[#1E293B] items-center justify-center pointer-events-none shadow-md">
-                    <ChevronRight className={`w-3.5 h-3.5 ${stage.chevronColor}`} />
-                  </div>
-                )}
-              </div>
-            </React.Fragment>
-          );
-        })}
       </div>
 
       {/* ========================================================================= */}
@@ -306,75 +238,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        {/* Card 2: Total Net Profit (Dynamic Emerald / Rose Glow) */}
-        <div
-          className={`rounded-3xl p-5 ${
-            netProfit < 0
-              ? "bg-[#1F0A10]/80 border border-[#F43F5E]/60 shadow-[0_0_25px_rgba(244,63,94,0.25)]"
-              : "bg-[#0B1A18]/80 border border-[#10B981]/60 shadow-[0_0_25px_rgba(16,185,129,0.25)]"
-          } flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition duration-300`}
-        >
+        {/* Card 2: Total Net Profit (Emerald Glow) */}
+        <div className="rounded-3xl p-5 bg-[#0B1A18]/80 border border-[#10B981]/60 shadow-[0_0_25px_rgba(16,185,129,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition duration-300">
           <div>
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-xs font-semibold text-[#94A0B2] block">Total Net Profit</span>
-                <p
-                  className={`text-2xl lg:text-3xl font-extrabold font-mono tracking-tight mt-1 ${
-                    netProfit < 0 ? "text-[#F43F5E]" : "text-[#34D399]"
-                  }`}
-                >
-                  {netProfit < 0 ? "-" : "+"}$
-                  {Math.abs(netProfit).toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                <p className="text-2xl lg:text-3xl font-extrabold text-[#34D399] font-mono tracking-tight mt-1">
+                  +${Math.floor(netProfit).toLocaleString()}
+                  <span className="text-lg font-normal opacity-70">.{(netProfit % 1).toFixed(2).slice(2)}</span>
                 </p>
                 {currencyMode !== "USD" && (
-                  <p
-                    className={`text-xs font-mono font-medium mt-0.5 ${
-                      netProfit < 0 ? "text-[#FB7185]" : "text-[#34D399]"
-                    }`}
-                  >
-                    ≈ {netProfit < 0 ? "-" : "+"}₹
-                    {(Math.abs(netProfit) * usdToInr).toLocaleString("en-IN", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                  <p className="text-xs text-[#34D399] font-mono font-medium mt-0.5">
+                    ≈ +₹{(netProfit * usdToInr).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                   </p>
                 )}
               </div>
-              <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                  netProfit < 0
-                    ? "bg-[#BE123C]/20 border border-[#F43F5E]/50 text-[#FB7185] shadow-[0_0_15px_rgba(244,63,94,0.3)]"
-                    : "bg-[#047857]/20 border border-[#10B981]/50 text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.3)]"
-                }`}
-              >
-                {netProfit < 0 ? <TrendingDown className="w-5 h-5 text-[#FB7185]" /> : <TrendingUp className="w-5 h-5 text-[#34D399]" />}
+              <div className="w-11 h-11 rounded-2xl bg-[#047857]/20 border border-[#10B981]/50 flex items-center justify-center text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.3)] shrink-0">
+                <TrendingUp className="w-5 h-5 text-[#34D399]" />
               </div>
             </div>
           </div>
 
           <div className="mt-4 flex items-end justify-between">
-            <span
-              className={`text-xs font-mono font-bold flex items-center gap-1 ${
-                netProfit < 0 ? "text-[#F43F5E]" : "text-[#10B981]"
-              }`}
-            >
+            <span className="text-xs font-mono font-bold text-[#10B981] flex items-center gap-1">
               {winRate.toFixed(1)}% WR <span className="text-[10px] font-normal text-[#94A0B2]">({closedTrades} deals)</span>
             </span>
 
-            {/* Glowing Sparkline */}
+            {/* Glowing Emerald Sparkline */}
             <div className="w-28 h-9 overflow-hidden">
-              <CyberSparkline
-                color={netProfit < 0 ? "rose" : "emerald"}
-                height={36}
-                data={
-                  netProfit < 0
-                    ? [35, 30, 26, 28, 22, 18, 24, 16, 14, 10]
-                    : [14, 18, 15, 24, 22, 30, 26, 36, 32, 45]
-                }
-              />
+              <CyberSparkline color="emerald" height={36} data={[14, 18, 15, 24, 22, 30, 26, 36, 32, 45]} />
             </div>
           </div>
         </div>
