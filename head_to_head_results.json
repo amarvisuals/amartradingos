@@ -1,0 +1,26 @@
+{
+  "asian_breakout": {
+    "trades": 89,
+    "win%": 42.7,
+    "pf": 0.5,
+    "profit": -3250.05,
+    "max_dd": 4156.44,
+    "dd_pct": 41.56,
+    "tp_hits": 3,
+    "trail_locks": 26,
+    "be_ctc": 1,
+    "sl_hits": 44
+  },
+  "account_1": {
+    "trades": 163,
+    "win%": 37.42,
+    "pf": 0.39,
+    "profit": -8704.88,
+    "max_dd": 9079.78,
+    "dd_pct": 90.8,
+    "tp_hits": 5,
+    "trail_locks": 37,
+    "be_ctc": 7,
+    "sl_hits": 88
+  }
+}
