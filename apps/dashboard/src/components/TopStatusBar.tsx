@@ -23,6 +23,8 @@ import {
   TrendingUp,
   Tag,
   Building2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { NavTab } from "./Sidebar";
 import { useAppStore } from "@/context/AppStoreContext";
@@ -38,7 +40,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   unreadCount = 0,
   isSidebarCollapsed = false,
 }) => {
-  const { isLiveStreaming } = useAppStore();
+  const { isLiveStreaming, currencyMode, setCurrencyMode, showWallets, toggleWallets } = useAppStore();
   const [currentDateFormatted, setCurrentDateFormatted] = useState("Friday, 20 November 2026");
   const [nyCountdown, setNyCountdown] = useState("02h 45m");
   const [isCommandOpen, setIsCommandOpen] = useState(false);
@@ -177,6 +179,52 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
               <span className="hidden xl:inline">Add Account</span>
             </button>
           </div>
+
+          {/* Universal Currency Toggle Pill (Dual / INR / USD) */}
+          <div className="hidden sm:flex items-center p-0.5 rounded-xl bg-[#070D18] border border-[#1E293B] text-[11px] font-mono font-bold shadow-inner">
+            <button
+              onClick={() => setCurrencyMode("DUAL")}
+              className={`px-2 py-1 rounded-lg transition ${
+                currencyMode === "DUAL"
+                  ? "bg-[#2563EB] text-white shadow-[0_0_10px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
+              }`}
+              title="Dual Currency Mode ($ and ₹)"
+            >
+              Dual ($/₹)
+            </button>
+            <button
+              onClick={() => setCurrencyMode("INR")}
+              className={`px-2 py-1 rounded-lg transition ${
+                currencyMode === "INR"
+                  ? "bg-[#10B981] text-white shadow-[0_0_10px_rgba(16,185,129,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
+              }`}
+              title="Indian Rupees (₹85.50)"
+            >
+              INR (₹)
+            </button>
+            <button
+              onClick={() => setCurrencyMode("USD")}
+              className={`px-2 py-1 rounded-lg transition ${
+                currencyMode === "USD"
+                  ? "bg-[#38BDF8] text-[#070D18] font-black shadow-[0_0_10px_rgba(56,189,248,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
+              }`}
+              title="US Dollars ($)"
+            >
+              USD ($)
+            </button>
+          </div>
+
+          {/* Privacy Toggle (Hide/Show Wallets) */}
+          <button
+            onClick={toggleWallets}
+            className="p-1.5 rounded-xl bg-[#070D18] hover:bg-[#1E293B] border border-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] transition shrink-0"
+            title={showWallets ? "Hide sensitive balances" : "Reveal sensitive balances"}
+          >
+            {showWallets ? <EyeOff className="w-4 h-4 text-[#F43F5E]" /> : <Eye className="w-4 h-4 text-[#38BDF8]" />}
+          </button>
 
           {/* MT5 Connected Badge matching Screenshot style & SSE Stream Pill */}
           <div

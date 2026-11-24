@@ -29,6 +29,7 @@ import { fetchApi } from "@/lib/api";
 import { NavTab } from "../Sidebar";
 import { useAppStore } from "@/context/AppStoreContext";
 import { CyberSparkline } from "@/components/CyberSparkline";
+import { PreFlightGatekeeper } from "@/components/PreFlightGatekeeper";
 
 interface DashboardViewProps {
   onNavigate: (tab: NavTab) => void;
@@ -193,6 +194,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           </span>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* 1C. PRE-FLIGHT GATEKEEPER & POSITION SIZER (INSTITUTIONAL QUANT ADDITION) */}
+      {/* ========================================================================= */}
+      <PreFlightGatekeeper />
 
       {/* ========================================================================= */}
       {/* 2. 4 HERO KPI CARDS WITH NEON SPARKLINE WAVE CURVES                       */}

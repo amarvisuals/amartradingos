@@ -36,6 +36,7 @@ import {
   Repeat,
   Copy,
   Check,
+  Download,
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -717,6 +718,17 @@ export const PayoutManagerView: React.FC = () => {
             <RefreshCw className={`w-3.5 h-3.5 text-[#38BDF8] ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
           </button>
+
+          {/* 1-Click Tax & Ledger Export Button */}
+          <a
+            href="http://127.0.0.1:8000/api/v1/payouts/export"
+            download="amar_trading_os_financial_ledger.csv"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#070D18] border border-[#10B981]/50 hover:bg-[#10B981]/15 text-[#34D399] text-xs font-bold transition shadow-sm"
+            title="Download CSV workbook for CA / Tax / Bank audit"
+          >
+            <Download className="w-3.5 h-3.5 text-[#34D399]" />
+            <span>Export Ledger</span>
+          </a>
 
           {/* Request Payout Button */}
           <button

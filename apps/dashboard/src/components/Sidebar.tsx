@@ -57,26 +57,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed = false,
   onToggleCollapse,
 }) => {
-  // Primary PPT Reference Navigation items
-  const primaryNavItems = [
+  // 1. Command Center Section
+  const commandNavItems = [
     { id: "dashboard" as NavTab, label: "Dashboard", icon: LayoutDashboard },
-    { id: "accounts" as NavTab, label: "Accounts", icon: Wallet, badge: "6" },
-    { id: "risk" as NavTab, label: "Risk Center", icon: Shield, badge: "Safe", badgeColor: "green" },
-    { id: "journal" as NavTab, label: "Journal", icon: BookOpen },
-    { id: "analytics" as NavTab, label: "Analytics", icon: LineChart },
-    { id: "strategies" as NavTab, label: "Strategy Lab", icon: FlaskConical },
-    { id: "backtesting" as NavTab, label: "Backtesting", icon: Search },
-    { id: "payouts" as NavTab, label: "Payouts", icon: Banknote },
-    { id: "offers" as NavTab, label: "Prop Firm Partners & Offers", icon: Building2, badge: "Hot", badgeColor: "blue" },
-    { id: "settings" as NavTab, label: "Settings", icon: Settings },
+    { id: "accounts" as NavTab, label: "Accounts Hub", icon: Wallet, badge: "6", badgeColor: "blue" },
+    { id: "risk" as NavTab, label: "Risk Guardian", icon: Shield, badge: "Safe", badgeColor: "green" },
   ];
 
-  // Secondary Quant Fleet Modules
-  const secondaryNavItems = [
-    { id: "journey" as NavTab, label: "Prop Journey Tracker", icon: Compass },
+  // 2. Quant & Execution Section
+  const executionNavItems = [
+    { id: "journal" as NavTab, label: "Trade Journal", icon: BookOpen },
+    { id: "analytics" as NavTab, label: "Trade Analytics", icon: LineChart },
+    { id: "strategies" as NavTab, label: "Strategy Lab", icon: FlaskConical },
+    { id: "backtesting" as NavTab, label: "Backtesting", icon: Search },
     { id: "fleet" as NavTab, label: "Live Fleet (6 Bots)", icon: Radio, badge: "Active", badgeColor: "blue" },
+  ];
+
+  // 3. Treasury & Compliance Section
+  const treasuryNavItems = [
+    { id: "payouts" as NavTab, label: "Payouts & Expenses", icon: Banknote, badge: "₹12.4k", badgeColor: "green" },
+    { id: "offers" as NavTab, label: "Prop Partners & Deals", icon: Building2, badge: "Hot", badgeColor: "amber" },
     { id: "tax" as NavTab, label: "Tax & Compliance", icon: Receipt },
     { id: "sync" as NavTab, label: "MT5 Telemetry Hub", icon: RefreshCw },
+    { id: "settings" as NavTab, label: "Settings & System", icon: Settings },
   ];
 
   return (
@@ -190,95 +193,146 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Primary Navigation matching PPT Slides */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
-        {!isCollapsed && (
-          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]">
-            Core Workspaces
-          </div>
-        )}
-        {primaryNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = currentTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              title={isCollapsed ? item.label : undefined}
-              className={`w-full flex items-center ${
-                isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
-              } rounded-lg text-[13px] transition-all group relative ${
-                isActive
-                  ? "bg-gradient-to-r from-[#4F8CFF]/20 via-[#4F8CFF]/10 to-transparent text-[#F3F6FB] font-semibold border-l-2 border-[#4F8CFF] shadow-sm shadow-[#4F8CFF]/10 ring-1 ring-white/[0.04]"
-                  : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/60 font-medium"
-              }`}
-            >
-              <div className="flex items-center space-x-3">
-                <Icon
-                  className={`w-4 h-4 shrink-0 transition-colors ${
-                    isActive
-                      ? "text-[#4F8CFF]"
-                      : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
-                  }`}
-                />
-                {!isCollapsed && <span>{item.label}</span>}
-              </div>
+      {/* Clustered Institutional Navigation */}
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+        {/* Section 1: Command Center */}
+        <div className="space-y-1">
+          {!isCollapsed && (
+            <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#4F8CFF]/90">
+              Command Center
+            </div>
+          )}
+          {commandNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onSelectTab(item.id)}
+                title={isCollapsed ? item.label : undefined}
+                className={`w-full flex items-center ${
+                  isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
+                } rounded-xl text-[13px] transition-all group relative ${
+                  isActive
+                    ? "bg-[#2563EB]/20 text-[#60A5FA] font-bold border-l-2 border-[#38BDF8] shadow-[0_0_15px_rgba(37,99,235,0.25)] ring-1 ring-[#38BDF8]/20"
+                    : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/70 font-medium"
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? "text-[#38BDF8]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
+                    }`}
+                  />
+                  {!isCollapsed && <span>{item.label}</span>}
+                </div>
+                {!isCollapsed && item.badge && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                      item.badgeColor === "green"
+                        ? "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30"
+                        : "bg-[#2563EB]/20 text-[#60A5FA] border border-[#3B82F6]/30"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-              {!isCollapsed && item.badge && (
-                <span
-                  className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold ${
-                    item.badgeColor === "green"
-                      ? "bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30"
-                      : "bg-[#293343] text-[#94A0B2]"
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {/* Section 2: Quant & Execution */}
+        <div className="space-y-1">
+          {!isCollapsed ? (
+            <div className="pt-2 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#A855F7]/90">
+              Quant &amp; Execution
+            </div>
+          ) : (
+            <div className="my-1 border-t border-[#293343]/60" />
+          )}
+          {executionNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onSelectTab(item.id)}
+                title={isCollapsed ? item.label : undefined}
+                className={`w-full flex items-center ${
+                  isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
+                } rounded-xl text-[13px] transition-all group relative ${
+                  isActive
+                    ? "bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold border-l-2 border-[#A855F7] shadow-[0_0_15px_rgba(139,92,246,0.25)] ring-1 ring-[#A855F7]/20"
+                    : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/70 font-medium"
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? "text-[#C4B5FD]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
+                    }`}
+                  />
+                  {!isCollapsed && <span>{item.label}</span>}
+                </div>
+                {!isCollapsed && item.badge && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#3B82F6]/20 text-[#60A5FA] border border-[#3B82F6]/30">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Secondary Modules */}
-        {!isCollapsed ? (
-          <div className="pt-4 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]">
-            Quant & Fleet Hub
-          </div>
-        ) : (
-          <div className="my-2 border-t border-[#293343]/60" />
-        )}
-        {secondaryNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = currentTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              title={isCollapsed ? item.label : undefined}
-              className={`w-full flex items-center ${
-                isCollapsed ? "justify-center px-0 py-2" : "justify-between px-3 py-1.5"
-              } rounded-lg text-xs transition-all group relative ${
-                isActive
-                  ? "bg-gradient-to-r from-[#A78BFA]/20 via-[#A78BFA]/10 to-transparent text-[#F3F6FB] font-semibold border-l-2 border-[#A78BFA] shadow-sm shadow-[#A78BFA]/10 ring-1 ring-white/[0.04]"
-                  : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/40 font-medium"
-              }`}
-            >
-              <div className="flex items-center space-x-3">
-                <Icon
-                  className={`w-3.5 h-3.5 shrink-0 transition-colors ${
-                    isActive ? "text-[#A78BFA]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
-                  }`}
-                />
-                {!isCollapsed && <span className="truncate">{item.label}</span>}
-              </div>
-              {!isCollapsed && item.badge && (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#4F8CFF]/15 text-[#4F8CFF] border border-[#4F8CFF]/30">
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {/* Section 3: Treasury & Compliance */}
+        <div className="space-y-1">
+          {!isCollapsed ? (
+            <div className="pt-2 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#10B981]/90">
+              Treasury &amp; System
+            </div>
+          ) : (
+            <div className="my-1 border-t border-[#293343]/60" />
+          )}
+          {treasuryNavItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onSelectTab(item.id)}
+                title={isCollapsed ? item.label : undefined}
+                className={`w-full flex items-center ${
+                  isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
+                } rounded-xl text-[13px] transition-all group relative ${
+                  isActive
+                    ? "bg-[#10B981]/20 text-[#34D399] font-bold border-l-2 border-[#10B981] shadow-[0_0_15px_rgba(16,185,129,0.25)] ring-1 ring-[#10B981]/20"
+                    : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/70 font-medium"
+                }`}
+              >
+                <div className="flex items-center space-x-3">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? "text-[#34D399]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
+                    }`}
+                  />
+                  {!isCollapsed && <span>{item.label}</span>}
+                </div>
+                {!isCollapsed && item.badge && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                      item.badgeColor === "amber"
+                        ? "bg-[#F59E0B]/20 text-[#FCD34D] border border-[#F59E0B]/30"
+                        : "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Safety Compliance Footer */}
