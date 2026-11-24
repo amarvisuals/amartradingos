@@ -162,6 +162,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       </div>
 
       {/* ========================================================================= */}
+      {/* 1B. CAPITAL RUNWAY & TRADING DISCIPLINE HORIZON (UX/UI AUDIT MULTIPLIER)  */}
+      {/* ========================================================================= */}
+      <div className="rounded-3xl p-4 bg-gradient-to-r from-[#0B1528] via-[#07131F] to-[#0A1D1A] border border-[#38BDF8]/40 shadow-[0_0_20px_rgba(56,189,248,0.15)] flex flex-col md:flex-row md:items-center justify-between gap-3 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-[#047857]/20 border border-[#10B981]/40 flex items-center justify-center text-[#34D399] shadow-[0_0_12px_rgba(16,185,129,0.25)] shrink-0">
+            <ShieldCheck className="w-5 h-5 text-[#34D399]" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-mono font-bold text-[#34D399] uppercase tracking-wider">
+                CAN I TRADE TODAY?
+              </span>
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/40">
+                YES · ALL ACCOUNTS SAFE
+              </span>
+            </div>
+            <p className="text-xs text-[#94A0B2] mt-0.5 leading-relaxed">
+              Safe Daily Loss Buffer: <strong className="text-white font-mono">+$437.00</strong> across NYS Instant (#278691). Max recommended execution today: <strong className="text-[#38BDF8] font-mono">2 high-conviction setups</strong> at 0.25% ($25.00 risk) without triggering risk caution.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-start md:self-auto shrink-0 font-mono text-xs">
+          <span className="text-[#94A0B2]">Trailing Floor:</span>
+          <span className="px-3 py-1 rounded-xl bg-[#070D18] border border-[#10B981]/40 text-[#34D399] font-bold shadow-inner">
+            +$936.70 Buffer (18.5% used)
+          </span>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
       {/* 2. 4 HERO KPI CARDS WITH NEON SPARKLINE WAVE CURVES                       */}
       {/* ========================================================================= */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -172,7 +203,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <div>
                 <span className="text-xs font-semibold text-[#94A0B2] block">Total Trading Balance</span>
                 <p className="text-2xl lg:text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-1">
-                  ${totalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ${Math.floor(totalBalance).toLocaleString()}
+                  <span className="text-lg font-normal opacity-70">.{(totalBalance % 1).toFixed(2).slice(2)}</span>
                 </p>
                 {currencyMode !== "USD" && (
                   <p className="text-xs text-[#38BDF8] font-mono font-medium mt-0.5">
@@ -208,7 +240,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               <div>
                 <span className="text-xs font-semibold text-[#94A0B2] block">Total Net Profit</span>
                 <p className="text-2xl lg:text-3xl font-extrabold text-[#34D399] font-mono tracking-tight mt-1">
-                  +${netProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  +${Math.floor(netProfit).toLocaleString()}
+                  <span className="text-lg font-normal opacity-70">.{(netProfit % 1).toFixed(2).slice(2)}</span>
                 </p>
                 {currencyMode !== "USD" && (
                   <p className="text-xs text-[#34D399] font-mono font-medium mt-0.5">

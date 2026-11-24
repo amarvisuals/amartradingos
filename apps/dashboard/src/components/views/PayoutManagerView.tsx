@@ -34,6 +34,8 @@ import {
   FileText,
   Send,
   Repeat,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -520,6 +522,13 @@ export const PayoutManagerView: React.FC = () => {
 
   // Hide / Unhide Payout Wallets (Rise Works & Finance) with local storage persistence
   const [showWallets, setShowWallets] = useState<boolean>(true);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedText(text);
+    setTimeout(() => setCopiedText(null), 2000);
+  };
 
   useEffect(() => {
     try {
@@ -789,7 +798,8 @@ export const PayoutManagerView: React.FC = () => {
               </div>
               <p className="text-[11px] text-[#94A0B2] mt-1">Realized in Bank Account</p>
               <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-3">
-                ₹{totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ₹{Math.floor(totalReceivedInr).toLocaleString()}
+                <span className="text-xl font-normal opacity-70">.{(totalReceivedInr % 1).toFixed(2).slice(2)}</span>
               </p>
             </div>
 
@@ -817,7 +827,8 @@ export const PayoutManagerView: React.FC = () => {
               </div>
               <p className="text-[11px] text-[#94A0B2] mt-1">Account Purchases &amp; Bundles</p>
               <p className="text-3xl font-extrabold text-[#FB7185] font-mono tracking-tight mt-3">
-                -₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                -₹{Math.floor(totalExpensesInr).toLocaleString()}
+                <span className="text-xl font-normal opacity-70">.{(totalExpensesInr % 1).toFixed(2).slice(2)}</span>
               </p>
             </div>
 
@@ -845,7 +856,8 @@ export const PayoutManagerView: React.FC = () => {
               </div>
               <p className="text-[11px] text-[#94A0B2] mt-1">Payout Received – Expenses</p>
               <p className="text-3xl font-extrabold text-[#C4B5FD] font-mono tracking-tight mt-3">
-                -₹{Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                -₹{Math.floor(Math.abs(netIncomeInr)).toLocaleString()}
+                <span className="text-xl font-normal opacity-70">.{(Math.abs(netIncomeInr) % 1).toFixed(2).slice(2)}</span>
               </p>
             </div>
 
@@ -1313,7 +1325,20 @@ export const PayoutManagerView: React.FC = () => {
                 >
                   <td className="py-2.5 px-2 text-[#94A0B2]">{acc.id}</td>
                   <td className="py-2.5 px-3 font-sans font-bold text-[#F8FAFC]">{acc.firm}</td>
-                  <td className="py-2.5 px-3 font-mono text-[#F8FAFC]">{acc.login}</td>
+                  <td className="py-2.5 px-3 font-mono text-[#F8FAFC]">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleCopy(acc.login); }}
+                      className="inline-flex items-center gap-1.5 hover:text-[#38BDF8] transition group text-left"
+                      title="Click to copy login/ID"
+                    >
+                      <span>{acc.login}</span>
+                      {copiedText === acc.login ? (
+                        <Check className="w-3 h-3 text-[#10B981] animate-in zoom-in" />
+                      ) : (
+                        <Copy className="w-3 h-3 text-[#475569] group-hover:text-[#38BDF8] opacity-0 group-hover:opacity-100 transition" />
+                      )}
+                    </button>
+                  </td>
                   <td className="py-2.5 px-3 text-[#94A0B2] truncate max-w-[150px]">{acc.order_id}</td>
                   <td className="py-2.5 px-3 text-[#F8FAFC]">{acc.challenge_type}</td>
                   <td className="py-2.5 px-2 text-[#94A0B2]">{acc.purchase_date}</td>
