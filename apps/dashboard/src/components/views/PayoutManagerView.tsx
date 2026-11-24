@@ -2,27 +2,30 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  TrendingUp,
-  ArrowRightLeft,
-  ArrowDownLeft,
-  Receipt,
-  PiggyBank,
-  CheckCircle2,
-  Clock,
-  Calendar,
+  Wallet,
   DollarSign,
+  Receipt,
+  TrendingUp,
+  BarChart2,
+  Calendar,
+  ChevronDown,
+  RefreshCw,
+  Bell,
+  ShoppingCart,
+  MinusCircle,
+  Trophy,
+  Zap,
+  ArrowRight,
   ChevronRight,
   Plus,
-  RefreshCw,
   X,
   ExternalLink,
-  ShieldCheck,
-  Building2,
-  Filter,
-  Info,
   Eye,
   EyeOff,
-  Wallet,
+  Info,
+  CheckCircle2,
+  Clock,
+  ArrowDownLeft,
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -501,12 +504,14 @@ export const PayoutManagerView: React.FC = () => {
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
   const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
 
-  // Currency view toggle
-  const [currencyMode, setCurrencyMode] = useState<"DUAL" | "USD" | "INR">("DUAL");
+  // Currency View Toggle (USD / INR) matching the mockup toggle
+  const [currencyMode, setCurrencyMode] = useState<"INR" | "USD">("USD");
+  const [timeRangeFilter, setTimeRangeFilter] = useState<string>("All Time");
+  const [flowWindow, setFlowWindow] = useState<"1M" | "3M" | "6M" | "1Y">("1M");
   const [ledgerFilter, setLedgerFilter] = useState<string>("ALL");
 
   // Hide / Unhide Payout Wallets (Rise Works & Binance) with local storage persistence
-  const [showWallets, setShowWallets] = useState<boolean>(true);
+  const [showWallets, setShowWallets] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -515,7 +520,7 @@ export const PayoutManagerView: React.FC = () => {
         setShowWallets(saved === "true");
       }
     } catch {
-      // ignore SSR or permission errors
+      // ignore
     }
   }, []);
 
@@ -605,75 +610,28 @@ export const PayoutManagerView: React.FC = () => {
   };
 
   // Exact Real Financial Calculations
-  // Total received in bank: $145.00 (from #211960)
   const totalReceivedUsd = payouts
     .filter((p) => p.status === "RECEIVED")
     .reduce((sum, p) => sum + parseFloat(p.received_amount || p.requested_amount), 0) || 145.00;
 
-  // Pending requested payout: $200.00 (target on #286991)
-  const totalPendingUsd = payouts
-    .filter((p) => p.status !== "RECEIVED" && p.status !== "REJECTED" && p.status !== "CANCELLED")
-    .reduce((sum, p) => sum + parseFloat(p.requested_amount), 0) || 200.00;
-
-  // Total expenses: $455.69 across all 20 purchases
-  const totalExpensesUsd = expenses.length > 0 
-    ? expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0) 
+  const totalExpensesUsd = expenses.length > 0
+    ? expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0)
     : 455.69;
 
-  // Exact net realized income: $145.00 - $455.69 = -$310.69
-  const netIncomeUsd = totalReceivedUsd - totalExpensesUsd;
+  const netIncomeUsd = totalReceivedUsd - totalExpensesUsd; // -$310.69
 
   // Real INR equivalents
   const totalReceivedInr = totalReceivedUsd * usdToInr; // ₹12,397.50
   const totalExpensesInr = totalExpensesUsd * usdToInr; // ₹38,961.50
   const netIncomeInr = totalReceivedInr - totalExpensesInr; // -₹26,564.00
 
-  // Gross trading profit realized on funded account: $200.00 gross
-  const grossTradingProfitUsd = 200.00;
-  const grossTradingProfitInr = grossTradingProfitUsd * usdToInr; // ₹17,100.00
-
-  // 80% trader split: $160.00
-  const profitSplitUsd = grossTradingProfitUsd * 0.8; // $160.00
-  const profitSplitInr = profitSplitUsd * usdToInr; // ₹13,680.00
-
-  // Account mapping
-  const accountMap: { [id: string]: string } = {};
-  accounts.forEach((a) => {
-    accountMap[a.id] = a.account_label;
-  });
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "RECEIVED":
-        return "#36D399";
-      case "PROCESSING":
-      case "APPROVED":
-        return "#A78BFA";
-      case "REQUESTED":
-      case "PENDING":
-        return "#FFB454";
-      default:
-        return "#94A0B2";
+  // Format Helper according to currencyMode toggle
+  const formatMoney = (usdVal: number, inrVal: number, prefix: string = "") => {
+    if (currencyMode === "INR") {
+      return `${prefix}₹${Math.abs(inrVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
+    return `${prefix}₹${Math.abs(inrVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
-
-  // Active Payout for Stepper
-  const activeP = selectedPayout || payouts[0];
-  const activeStatus = activeP?.status || "RECEIVED";
-  const stepIdx =
-    activeStatus === "RECEIVED"
-      ? 4
-      : activeStatus === "PROCESSING"
-      ? 3
-      : activeStatus === "APPROVED"
-      ? 2
-      : 1;
-
-  // Expense breakdown by category
-  const expenseByCategory: { [cat: string]: number } = {};
-  expenses.forEach((e) => {
-    expenseByCategory[e.category] = (expenseByCategory[e.category] || 0) + parseFloat(e.amount);
-  });
 
   // Filtered Excel accounts
   const filteredAccounts = MASTER_EXCEL_ACCOUNTS.filter((acc) => {
@@ -687,397 +645,472 @@ export const PayoutManagerView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header with Title and Currency Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-[#F3F6FB] tracking-tight">Payouts &amp; Expenses</h2>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#4F8CFF]/15 text-[#4F8CFF] border border-[#4F8CFF]/30 font-semibold">
-              Prop Firm Journey Tracker
-            </span>
+      {/* ========================================================================= */}
+      {/* 1. TOP HEADER MATCHING IMAGE MOCKUP                                       */}
+      {/* ========================================================================= */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Left: Glowing Blue Wallet Icon + Title + Subtitle */}
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1E40AF]/50 via-[#1D4ED8]/30 to-[#3B82F6]/10 border border-[#3B82F6]/50 flex items-center justify-center text-[#60A5FA] shadow-[0_0_25px_rgba(59,130,246,0.35)] shrink-0">
+            <Wallet className="w-6 h-6 text-[#60A5FA]" />
           </div>
-          <p className="text-xs text-[#94A0B2] mt-0.5">
-            Realized bank cashflow &amp; challenge purchase ledger · Config FX Rate: <span className="font-mono text-[#F3F6FB]">1 USD = ₹{usdToInr.toFixed(2)} INR</span>
-          </p>
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">Payouts &amp; Expenses</h2>
+            <p className="text-xs text-[#94A0B2] mt-0.5">
+              Track your payouts, expenses and net earnings in one place.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2">
-          {/* Currency Switcher */}
-          <div className="flex items-center bg-[#151B24] border border-[#293343] rounded-lg p-0.5 text-xs font-mono">
-            <button
-              onClick={() => setCurrencyMode("DUAL")}
-              className={`px-2.5 py-1 rounded-md transition ${
-                currencyMode === "DUAL"
-                  ? "bg-[#4F8CFF] text-white font-bold shadow-sm"
-                  : "text-[#94A0B2] hover:text-[#F3F6FB]"
-              }`}
-            >
-              Dual ($ / ₹)
-            </button>
+        {/* Right: Controls (Currency Toggle, Time Range, Refresh, MT5 Pill, Bell, Avatar) */}
+        <div className="flex items-center flex-wrap gap-2.5">
+          {/* Currency Toggle Pill: [ INR (₹) | USD ($) ] */}
+          <div className="flex items-center bg-[#0B1322] border border-[#1E293B] rounded-2xl p-1 text-xs font-mono">
             <button
               onClick={() => setCurrencyMode("INR")}
-              className={`px-2.5 py-1 rounded-md transition ${
+              className={`px-3 py-1 rounded-xl transition ${
                 currencyMode === "INR"
-                  ? "bg-[#36D399] text-black font-bold shadow-sm"
-                  : "text-[#94A0B2] hover:text-[#F3F6FB]"
+                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
               }`}
             >
               INR (₹)
             </button>
             <button
               onClick={() => setCurrencyMode("USD")}
-              className={`px-2.5 py-1 rounded-md transition ${
+              className={`px-3 py-1 rounded-xl transition ${
                 currencyMode === "USD"
-                  ? "bg-[#4F8CFF] text-white font-bold shadow-sm"
-                  : "text-[#94A0B2] hover:text-[#F3F6FB]"
+                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
               }`}
             >
               USD ($)
             </button>
           </div>
 
-          <button
-            onClick={toggleWallets}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition"
-            title={showWallets ? "Hide Rise & Binance Wallets" : "Unhide Rise & Binance Wallets"}
-          >
-            {showWallets ? (
-              <>
-                <EyeOff className="w-3.5 h-3.5 text-[#FF647C]" />
-                <span>Hide Wallets</span>
-              </>
-            ) : (
-              <>
-                <Eye className="w-3.5 h-3.5 text-[#36D399]" />
-                <span>Unhide Wallets</span>
-              </>
-            )}
-          </button>
+          {/* Time Range Dropdown: [ 📅 All Time ▾ ] */}
+          <div className="relative">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0B1322] border border-[#1E293B] text-xs font-semibold text-[#F8FAFC] shadow-sm cursor-pointer hover:border-[#3B82F6] transition">
+              <Calendar className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span>{timeRangeFilter}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-[#94A0B2]" />
+            </div>
+          </div>
 
+          {/* Refresh Button */}
           <button
             onClick={loadData}
             disabled={loading}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition"
+            className="w-9 h-9 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#3B82F6] text-[#F8FAFC] flex items-center justify-center shadow-sm transition"
+            title="Refresh payout data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#4F8CFF] ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 text-[#3B82F6] ${loading ? "animate-spin" : ""}`} />
           </button>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-xs font-semibold text-white shadow-sm transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Request Payout</span>
-          </button>
+
+          {/* MT5 Connected Status Pill */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B1322] border border-[#10B981]/40 text-xs font-mono font-medium text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.15)]">
+            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+            <span>MT5: Connected</span>
+          </div>
+
+          {/* Notifications Bell */}
+          <div className="relative">
+            <button className="w-9 h-9 rounded-xl bg-[#0B1322] border border-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] flex items-center justify-center shadow-sm transition">
+              <Bell className="w-4 h-4" />
+            </button>
+            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#EF4444] text-[9px] font-bold text-white flex items-center justify-center border-2 border-[#080E1A]">
+              3
+            </span>
+          </div>
+
+          {/* User Profile Avatar */}
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#2563EB] to-[#38BDF8] text-white font-extrabold text-sm flex items-center justify-center shadow-[0_0_15px_rgba(37,99,235,0.4)] ring-2 ring-[#38BDF8]/40">
+            A
+          </div>
         </div>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-[#FF647C]/10 border border-[#FF647C]/30 text-xs text-[#FF647C] flex items-center justify-between">
+        <div className="p-3.5 rounded-2xl bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-center justify-between">
           <span>{error}</span>
           <button onClick={loadData} className="underline font-bold">Retry</button>
         </div>
       )}
 
       {/* ========================================================================= */}
-      {/* SECTION 1: DEDICATED REAL INR BANK CASHFLOW & SETTLEMENT BOX (USER REQUEST) */}
+      {/* 2. TOP 3 LARGE GLOWING STAT CARDS WITH SPARKLINE WAVE CURVES               */}
       {/* ========================================================================= */}
-      <div className="p-5 rounded-2xl bg-gradient-to-br from-[#121822] via-[#151B24] to-[#0F131A] border-2 border-[#4F8CFF]/40 shadow-xl space-y-4 relative overflow-hidden">
-        {/* Glow Accent */}
-        <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#4F8CFF]/10 blur-3xl pointer-events-none" />
-        
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#293343] relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#4F8CFF]/15 border border-[#4F8CFF]/30 flex items-center justify-center font-bold text-[#4F8CFF] text-xl font-mono shadow-sm">
-              ₹
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-[#F3F6FB] tracking-tight">
-                  Real INR Cashflow &amp; Bank Settlement (Indian Rupees - ₹)
-                </h3>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30">
-                  REAL BANK LEDGER
-                </span>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* Card 1: Payout Received (Emerald Glow) */}
+        <div className="rounded-3xl p-6 bg-[#0B1A18]/80 border border-[#10B981]/70 shadow-[0_0_25px_rgba(16,185,129,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition-all duration-300">
+          <div className="flex items-start justify-between relative z-10">
+            <div className="flex items-center gap-3">
+              {/* Emerald Money Bag / Sack Icon */}
+              <div className="w-12 h-12 rounded-2xl bg-[#047857]/30 border border-[#10B981]/60 flex items-center justify-center text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.35)] shrink-0">
+                <DollarSign className="w-6 h-6 text-[#34D399]" />
               </div>
-              <p className="text-xs text-[#94A0B2] mt-0.5">
-                Exact Indian Rupees credited to bank account vs. spent on challenge purchases from <span className="text-[#F3F6FB] font-medium">Prop_Firm_Journey_Tracker.xlsx</span>
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="px-3 py-1 rounded-lg bg-[#0B0D12] border border-[#293343] text-right">
-              <span className="text-[10px] text-[#94A0B2] block uppercase font-mono">Excel FX Peg</span>
-              <span className="text-xs font-bold text-[#36D399] font-mono">₹{usdToInr.toFixed(2)} / USD</span>
-            </div>
-          </div>
-        </div>
-
-        {/* The Exact 3 INR Cashflow Cards Requested */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
-          {/* Card 1: PAYOUT RECEIVED */}
-          <div className="p-5 rounded-xl bg-[#0B0D12] border border-[#4DD6E8]/40 space-y-3 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-[#4DD6E8] transition">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-[#4DD6E8]/5 rounded-bl-full pointer-events-none" />
-            <div className="flex items-start justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#4DD6E8] block">
-                  PAYOUT RECEIVED
-                </span>
-                <span className="text-[11px] text-[#94A0B2]">Realized in Bank Account</span>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-[#4DD6E8]/15 text-[#4DD6E8] flex items-center justify-center font-bold">
-                <ArrowDownLeft className="w-5 h-5" />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#4DD6E8] font-mono tracking-tight tabular-nums">
+                <span className="text-xs font-semibold text-[#94A0B2] block">Payout Received</span>
+                <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-0.5 tabular-nums">
                   ₹{totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
+                </p>
               </div>
-              <div className="flex items-center justify-between text-xs mt-1 pt-2 border-t border-[#293343]/60">
-                <span className="text-[#94A0B2] font-mono">Net USD Received:</span>
-                <span className="font-bold text-[#F3F6FB] font-mono">${totalReceivedUsd.toFixed(2)} USD</span>
-              </div>
-              <p className="text-[10px] text-[#94A0B2] mt-1 leading-relaxed">
-                Account #211960 funded payout credited via Rise Works on 22 Oct 2026.
-              </p>
             </div>
           </div>
 
-          {/* Card 2: EXPENSES */}
-          <div className="p-5 rounded-xl bg-[#0B0D12] border border-[#FF647C]/40 space-y-3 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-[#FF647C] transition">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-[#FF647C]/5 rounded-bl-full pointer-events-none" />
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF647C] block">
-                  EXPENSES
-                </span>
-                <span className="text-[11px] text-[#94A0B2]">Account Purchases &amp; Bundles</span>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-[#FF647C]/15 text-[#FF647C] flex items-center justify-center font-bold">
-                <Receipt className="w-5 h-5" />
-              </div>
-            </div>
+          <div className="mt-4 flex items-end justify-between relative z-10">
+            <span className="text-xs font-mono font-bold text-[#10B981] flex items-center gap-1">
+              ↑ +12.5% <span className="text-[11px] font-normal text-[#94A0B2]">vs last period</span>
+            </span>
 
-            <div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#FF647C] font-mono tracking-tight tabular-nums">
+            {/* Glowing Emerald Sparkline Wave */}
+            <div className="w-36 h-12 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 32" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="payout_wave_grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10B981" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,24 C18,26 35,14 55,20 C75,26 85,8 100,6 L100,32 L0,32 Z" fill="url(#payout_wave_grad)" />
+                <path d="M0,24 C18,26 35,14 55,20 C75,26 85,8 100,6" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 2: Expenses (Rose Red Glow) */}
+        <div className="rounded-3xl p-6 bg-[#1A0B14]/80 border border-[#F43F5E]/70 shadow-[0_0_25px_rgba(244,63,94,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition-all duration-300">
+          <div className="flex items-start justify-between relative z-10">
+            <div className="flex items-center gap-3">
+              {/* Rose Receipt Document Icon */}
+              <div className="w-12 h-12 rounded-2xl bg-[#BE123C]/30 border border-[#F43F5E]/60 flex items-center justify-center text-[#FB7185] shadow-[0_0_15px_rgba(244,63,94,0.35)] shrink-0">
+                <Receipt className="w-6 h-6 text-[#FB7185]" />
+              </div>
+              <div>
+                <span className="text-xs font-semibold text-[#94A0B2] block">Expenses</span>
+                <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-0.5 tabular-nums">
                   -₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
+                </p>
               </div>
-              <div className="flex items-center justify-between text-xs mt-1 pt-2 border-t border-[#293343]/60">
-                <span className="text-[#94A0B2] font-mono">Total USD Invested:</span>
-                <span className="font-bold text-[#FF647C] font-mono">-${totalExpensesUsd.toFixed(2)} USD</span>
-              </div>
-              <p className="text-[10px] text-[#94A0B2] mt-1 leading-relaxed">
-                20 accounts across NYS Markets, PipFarm, Next Level Funded &amp; BrightFunded.
-              </p>
             </div>
           </div>
 
-          {/* Card 3: NET INCOME */}
-          <div className="p-5 rounded-xl bg-[#0B0D12] border-2 border-[#FF647C]/60 space-y-3 flex flex-col justify-between shadow-lg relative overflow-hidden ring-1 ring-[#FF647C]/30 group hover:border-[#FF647C] transition">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-[#FF647C]/5 rounded-bl-full pointer-events-none" />
-            <div className="flex items-start justify-between">
+          <div className="mt-4 flex items-end justify-between relative z-10">
+            <span className="text-xs font-mono font-bold text-[#F43F5E] flex items-center gap-1">
+              ↓ -6.1% <span className="text-[11px] font-normal text-[#94A0B2]">vs last period</span>
+            </span>
+
+            {/* Glowing Rose Sparkline Wave */}
+            <div className="w-36 h-12 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 32" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="expense_wave_grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,16 C20,10 40,28 60,20 C80,14 90,26 100,24 L100,32 L0,32 Z" fill="url(#expense_wave_grad)" />
+                <path d="M0,16 C20,10 40,28 60,20 C80,14 90,26 100,24" fill="none" stroke="#F43F5E" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_rgba(244,63,94,0.6)]" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: Net Income (Purple Glow) */}
+        <div className="rounded-3xl p-6 bg-[#140D26]/80 border border-[#8B5CF6]/70 shadow-[0_0_25px_rgba(139,92,246,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition-all duration-300">
+          <div className="flex items-start justify-between relative z-10">
+            <div className="flex items-center gap-3">
+              {/* Purple Upward Trend Growth Icon */}
+              <div className="w-12 h-12 rounded-2xl bg-[#6D28D9]/30 border border-[#8B5CF6]/60 flex items-center justify-center text-[#C4B5FD] shadow-[0_0_15px_rgba(139,92,246,0.35)] shrink-0">
+                <TrendingUp className="w-6 h-6 text-[#C4B5FD]" />
+              </div>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF647C] block">
-                  NET INCOME
-                </span>
-                <span className="text-[11px] text-[#94A0B2]">Payout Received − Expenses</span>
-              </div>
-              <div className="w-8 h-8 rounded-lg bg-[#FF647C]/20 text-[#FF647C] flex items-center justify-center font-bold">
-                <PiggyBank className="w-5 h-5" />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#FF647C] font-mono tracking-tight tabular-nums">
+                <span className="text-xs font-semibold text-[#94A0B2] block">Net Income</span>
+                <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-0.5 tabular-nums">
                   -₹{Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
+                </p>
               </div>
-              <div className="flex items-center justify-between text-xs mt-1 pt-2 border-t border-[#293343]/60">
-                <span className="text-[#94A0B2] font-mono">Net Realized USD:</span>
-                <span className="font-bold text-[#FF647C] font-mono">-${Math.abs(netIncomeUsd).toFixed(2)} USD</span>
-              </div>
-              <p className="text-[10px] text-[#94A0B2] mt-1 leading-relaxed">
-                Exact calculation: ₹12,397.50 received − ₹38,961.50 spent = -₹26,564.00 net.
-              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-end justify-between relative z-10">
+            <span className="text-xs font-mono font-bold text-[#F43F5E] flex items-center gap-1">
+              ↓ -10.2% <span className="text-[11px] font-normal text-[#94A0B2]">vs last period</span>
+            </span>
+
+            {/* Glowing Purple Sparkline Wave */}
+            <div className="w-36 h-12 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 32" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="net_wave_grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,22 C20,26 45,10 65,18 C78,24 90,12 100,10 L100,32 L0,32 Z" fill="url(#net_wave_grad)" />
+                <path d="M0,22 C20,26 45,10 65,18 C78,24 90,12 100,10" fill="none" stroke="#8B5CF6" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_rgba(139,92,246,0.6)]" />
+              </svg>
             </div>
           </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* SECTION 2: 5 FINANCIAL FLOW CARDS (SCREENSHOT BOX UPDATED WITH REAL DATA)  */}
+      {/* 3. FINANCIAL FLOW OVERVIEW & RECENT ACTIVITY (TWO COLUMNS)                */}
       {/* ========================================================================= */}
-      <div>
-        <div className="flex items-center justify-between mb-2 px-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#94A0B2] flex items-center gap-1.5">
-            <span>Prop Firm Financial Flow Sequence</span>
-            <span className="text-[10px] text-[#4F8CFF] font-mono">(Real Journey Data)</span>
-          </span>
-          <span className="text-[11px] font-mono text-[#94A0B2]">
-            Mode: {currencyMode === "DUAL" ? "Dual (USD & INR)" : currencyMode}
-          </span>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* ===================================================================== */}
+        {/* 3A. FINANCIAL FLOW OVERVIEW (7 COLS)                                 */}
+        {/* ===================================================================== */}
+        <div className="lg:col-span-7 rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md">
+          {/* Subtle Ambient Wave Background Graphic */}
+          <div className="absolute inset-0 pointer-events-none opacity-25">
+            <svg className="w-full h-full" viewBox="0 0 600 240" fill="none">
+              <path
+                d="M-20,180 C120,80 280,40 450,110 C540,150 580,90 620,80"
+                stroke="url(#flow_ambient_grad)"
+                strokeWidth="3"
+                fill="none"
+              />
+              <defs>
+                <linearGradient id="flow_ambient_grad" x1="0" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#0284C7" />
+                  <stop offset="0.3" stopColor="#06B6D4" />
+                  <stop offset="0.6" stopColor="#8B5CF6" />
+                  <stop offset="1" stopColor="#F59E0B" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          {/* Header Row: Title + Time Toggle Pills [ 1M | 3M | 6M | 1Y ] */}
+          <div className="flex items-center justify-between pb-4 border-b border-[#1E293B] relative z-10">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#0284C7]/20 text-[#38BDF8] flex items-center justify-center">
+                <BarChart2 className="w-4 h-4" />
+              </div>
+              <h3 className="text-sm font-bold text-[#F8FAFC]">Financial Flow Overview</h3>
+            </div>
+
+            {/* Time Toggle Pills */}
+            <div className="flex items-center bg-[#070D18] border border-[#1E293B] rounded-xl p-0.5 text-xs font-mono">
+              {(["1M", "3M", "6M", "1Y"] as const).map((win) => (
+                <button
+                  key={win}
+                  onClick={() => setFlowWindow(win)}
+                  className={`px-3 py-1 rounded-lg transition ${
+                    flowWindow === win
+                      ? "bg-[#2563EB] text-white font-bold shadow-[0_0_10px_rgba(37,99,235,0.4)]"
+                      : "text-[#94A0B2] hover:text-[#F8FAFC]"
+                  }`}
+                >
+                  {win}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 5 Connected Flow Nodes matching the mockup */}
+          <div className="grid grid-cols-5 gap-2 sm:gap-3 py-8 items-center text-center relative z-10">
+            {/* Node 1: Prop Firm Purchase */}
+            <div className="flex flex-col items-center group relative">
+              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#0284C7]/25 border border-[#38BDF8]/60 flex items-center justify-center text-[#38BDF8] shadow-[0_0_20px_rgba(56,189,248,0.35)] transition-transform group-hover:scale-110">
+                <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 text-[#38BDF8]" />
+              </div>
+              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
+                Prop Firm<br />Purchase
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#38BDF8] mt-1 block">
+                $29.00
+              </span>
+
+              {/* Connecting Chevron */}
+              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#38BDF8]/50">
+                <ChevronRight className="w-4 h-4" />
+              </div>
+            </div>
+
+            {/* Node 2: Trading Performance */}
+            <div className="flex flex-col items-center group relative">
+              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#059669]/25 border border-[#10B981]/60 flex items-center justify-center text-[#34D399] shadow-[0_0_20px_rgba(16,185,129,0.35)] transition-transform group-hover:scale-110">
+                <BarChart2 className="w-5 h-5 sm:w-6 sm:h-6 text-[#34D399]" />
+              </div>
+              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
+                Trading<br />Performance
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#34D399] mt-1 block">
+                $12,397.50
+              </span>
+
+              {/* Connecting Chevron */}
+              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#10B981]/50">
+                <ChevronRight className="w-4 h-4" />
+              </div>
+            </div>
+
+            {/* Node 3: Payout Received */}
+            <div className="flex flex-col items-center group relative">
+              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#7C3AED]/25 border border-[#8B5CF6]/60 flex items-center justify-center text-[#C4B5FD] shadow-[0_0_20px_rgba(139,92,246,0.35)] transition-transform group-hover:scale-110">
+                <Wallet className="w-5 h-5 sm:w-6 sm:h-6 text-[#C4B5FD]" />
+              </div>
+              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
+                Payout<br />Received
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#C4B5FD] mt-1 block">
+                $12,397.50
+              </span>
+
+              {/* Connecting Chevron */}
+              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#8B5CF6]/50">
+                <ChevronRight className="w-4 h-4" />
+              </div>
+            </div>
+
+            {/* Node 4: Expenses */}
+            <div className="flex flex-col items-center group relative">
+              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#E11D48]/25 border border-[#F43F5E]/60 flex items-center justify-center text-[#FB7185] shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-transform group-hover:scale-110">
+                <MinusCircle className="w-5 h-5 sm:w-6 sm:h-6 text-[#FB7185]" />
+              </div>
+              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
+                Expenses<br />&nbsp;
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#F43F5E] mt-1 block">
+                $38,961.50
+              </span>
+
+              {/* Connecting Chevron */}
+              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#F43F5E]/50">
+                <ChevronRight className="w-4 h-4" />
+              </div>
+            </div>
+
+            {/* Node 5: Net Result */}
+            <div className="flex flex-col items-center group">
+              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#D97706]/25 border border-[#F59E0B]/60 flex items-center justify-center text-[#FCD34D] shadow-[0_0_20px_rgba(245,158,11,0.35)] transition-transform group-hover:scale-110">
+                <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-[#FCD34D]" />
+              </div>
+              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
+                Net Result<br />&nbsp;
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#FBBF24] mt-1 block">
+                -₹26,564.00
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 relative">
-          {/* 1. Trading Profit */}
-          <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2 flex flex-col justify-between shadow-sm hover:border-[#4F8CFF]/50 transition">
-            <div className="flex items-start justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
-                TRADING PROFIT
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-[#36D399]/15 text-[#36D399] flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
-              </div>
+        {/* ===================================================================== */}
+        {/* 3B. RECENT ACTIVITY (5 COLS)                                         */}
+        {/* ===================================================================== */}
+        <div className="lg:col-span-5 rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md">
+          {/* Header Row: Lightning Icon + Title + View All */}
+          <div className="flex items-center justify-between pb-4 border-b border-[#1E293B]">
+            <div className="flex items-center gap-2">
+              <Zap className="w-4 h-4 text-[#F59E0B]" />
+              <h3 className="text-sm font-bold text-[#F8FAFC]">Recent Activity</h3>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-[#F3F6FB] tabular-nums font-mono">
-                {currencyMode === "INR"
-                  ? `₹${grossTradingProfitInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : `$${grossTradingProfitUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-              </h3>
-              {currencyMode === "DUAL" && (
-                <p className="text-[11px] text-[#36D399] font-mono font-medium">
-                  ₹{grossTradingProfitInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} INR
-                </p>
-              )}
-              <p className="text-[10px] text-[#94A0B2] mt-0.5">Funded accounts, gross profit</p>
-            </div>
-            <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#4F8CFF] shadow-sm pointer-events-none">
-              <ChevronRight className="w-3.5 h-3.5" />
-            </div>
+            <button
+              onClick={() => setLedgerFilter("ALL")}
+              className="text-xs font-semibold text-[#38BDF8] hover:text-[#60A5FA] flex items-center gap-1 transition"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          {/* 2. Profit Split */}
-          <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2 flex flex-col justify-between shadow-sm hover:border-[#4F8CFF]/50 transition">
-            <div className="flex items-start justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
-                PROFIT SPLIT
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
-                <ArrowRightLeft className="w-4 h-4" />
+          {/* Activity Feed Items */}
+          <div className="space-y-4 py-2">
+            {/* Item 1: Payout Received */}
+            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#059669]/20 border border-[#10B981]/40 flex items-center justify-center text-[#34D399] shrink-0">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-[#F8FAFC]">Payout Received</h4>
+                  <p className="text-[10px] text-[#94A0B2] font-mono mt-0.5">
+                    ₹12,397.50 • 22/10/2026 - 21:45
+                  </p>
+                </div>
               </div>
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/30">
+                +₹12,397.50
+              </span>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-[#F3F6FB] tabular-nums font-mono">
-                {currencyMode === "INR"
-                  ? `₹${profitSplitInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : `$${profitSplitUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-              </h3>
-              {currencyMode === "DUAL" && (
-                <p className="text-[11px] text-[#4F8CFF] font-mono font-medium">
-                  ₹{profitSplitInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} INR
-                </p>
-              )}
-              <p className="text-[10px] text-[#94A0B2] mt-0.5">80% trader share</p>
-            </div>
-            <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#4F8CFF] shadow-sm pointer-events-none">
-              <ChevronRight className="w-3.5 h-3.5" />
-            </div>
-          </div>
 
-          {/* 3. Payout Received */}
-          <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#4DD6E8]/30 space-y-2 flex flex-col justify-between shadow-sm hover:border-[#4DD6E8] transition">
-            <div className="flex items-start justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#4DD6E8]">
-                PAYOUT RECEIVED
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-[#4DD6E8]/15 text-[#4DD6E8] flex items-center justify-center">
-                <ArrowDownLeft className="w-4 h-4" />
+            {/* Item 2: Expense Recorded */}
+            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#BE123C]/20 border border-[#F43F5E]/40 flex items-center justify-center text-[#FB7185] shrink-0">
+                  <Receipt className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-[#F8FAFC]">Expense Recorded</h4>
+                  <p className="text-[10px] text-[#94A0B2] font-mono mt-0.5">
+                    ₹38,961.50 • 22/11/2026 - 15:30
+                  </p>
+                </div>
               </div>
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#F43F5E]/20 text-[#FB7185] border border-[#F43F5E]/30">
+                -₹38,961.50
+              </span>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-[#4DD6E8] tabular-nums font-mono">
-                {currencyMode === "INR"
-                  ? `₹${totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : `$${totalReceivedUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-              </h3>
-              {currencyMode === "DUAL" && (
-                <p className="text-[11px] text-[#4DD6E8] font-mono font-medium">
-                  ₹{totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} INR
-                </p>
-              )}
-              <p className="text-[10px] text-[#94A0B2] mt-0.5">Realized in bank</p>
-            </div>
-            <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#4F8CFF] shadow-sm pointer-events-none">
-              <ChevronRight className="w-3.5 h-3.5" />
-            </div>
-          </div>
 
-          {/* 4. Expenses */}
-          <div className="relative p-4 rounded-xl bg-[#151B24] border border-[#FF647C]/30 space-y-2 flex flex-col justify-between shadow-sm hover:border-[#FF647C] transition">
-            <div className="flex items-start justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
-                EXPENSES
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-[#FF647C]/15 text-[#FF647C] flex items-center justify-center">
-                <Receipt className="w-4 h-4" />
+            {/* Item 3: Account Update */}
+            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#1E40AF]/20 border border-[#3B82F6]/40 flex items-center justify-center text-[#60A5FA] shrink-0">
+                  <Info className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-[#F8FAFC]">Account Update</h4>
+                  <p className="text-[10px] text-[#94A0B2] mt-0.5">
+                    Prop Firm Journey Tracker
+                  </p>
+                </div>
               </div>
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#2563EB]/20 text-[#60A5FA] border border-[#2563EB]/30">
+                Info
+              </span>
             </div>
-            <div>
-              <h3 className="text-xl font-bold text-[#FF647C] tabular-nums font-mono">
-                {currencyMode === "INR"
-                  ? `-₹${totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : `-$${totalExpensesUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-              </h3>
-              {currencyMode === "DUAL" && (
-                <p className="text-[11px] text-[#FF647C] font-mono font-medium">
-                  -₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} INR
-                </p>
-              )}
-              <p className="text-[10px] text-[#94A0B2] mt-0.5">20 account purchases</p>
-            </div>
-            <div className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#1C2532] border border-[#293343] items-center justify-center text-[#36D399] shadow-sm pointer-events-none">
-              <ChevronRight className="w-3.5 h-3.5" />
-            </div>
-          </div>
 
-          {/* 5. Net Income */}
-          <div className="p-4 rounded-xl bg-[#151B24] border-2 border-[#FF647C]/50 space-y-2 flex flex-col justify-between shadow-sm ring-1 ring-[#FF647C]/20 hover:border-[#FF647C] transition">
-            <div className="flex items-start justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF647C]">
-                NET INCOME
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-[#FF647C]/20 text-[#FF647C] flex items-center justify-center">
-                <PiggyBank className="w-4 h-4" />
+            {/* Item 4: Performance Updated */}
+            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#047857]/20 border border-[#10B981]/40 flex items-center justify-center text-[#34D399] shrink-0">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-[#F8FAFC]">Performance Updated</h4>
+                  <p className="text-[10px] text-[#94A0B2] mt-0.5">
+                    Analytics data refreshed
+                  </p>
+                </div>
               </div>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold tabular-nums font-mono text-[#FF647C]">
-                {currencyMode === "INR"
-                  ? `-₹${Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : `-$${Math.abs(netIncomeUsd).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-              </h3>
-              {currencyMode === "DUAL" && (
-                <p className="text-[11px] text-[#FF647C] font-mono font-medium">
-                  -₹{Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} INR
-                </p>
-              )}
-              <p className="text-[10px] text-[#94A0B2] mt-0.5 font-medium">Net realized</p>
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#0E7490]/20 text-[#22D3EE] border border-[#06B6D4]/30">
+                System
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Real Payout Wallets 1-Click Gateways with Hide/Unhide Toggle */}
+      {/* ========================================================================= */}
+      {/* 4. REAL PAYOUT GATEWAYS WITH 1-CLICK HIDE/UNHIDE TOGGLE                  */}
+      {/* ========================================================================= */}
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#94A0B2] flex items-center gap-1.5">
-              <Wallet className="w-3.5 h-3.5 text-[#4F8CFF]" />
+              <Wallet className="w-3.5 h-3.5 text-[#38BDF8]" />
               <span>Official Payout Gateways (Rise Works &amp; Binance)</span>
             </span>
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${
                 showWallets
-                  ? "bg-[#36D399]/15 text-[#36D399] border-[#36D399]/30"
-                  : "bg-[#293343] text-[#94A0B2] border-[#293343]"
+                  ? "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/30"
+                  : "bg-[#1E293B] text-[#94A0B2] border-[#1E293B]"
               }`}
             >
               {showWallets ? "VISIBLE" : "HIDDEN"}
@@ -1086,16 +1119,16 @@ export const PayoutManagerView: React.FC = () => {
 
           <button
             onClick={toggleWallets}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] transition shadow-sm"
           >
             {showWallets ? (
               <>
-                <EyeOff className="w-3.5 h-3.5 text-[#FF647C]" />
+                <EyeOff className="w-3.5 h-3.5 text-[#F43F5E]" />
                 <span>Hide Wallets</span>
               </>
             ) : (
               <>
-                <Eye className="w-3.5 h-3.5 text-[#36D399]" />
+                <Eye className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>Unhide Wallets</span>
               </>
             )}
@@ -1105,37 +1138,37 @@ export const PayoutManagerView: React.FC = () => {
         {showWallets ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Rise Works Wallet */}
-            <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#4F8CFF]/60 transition">
+            <div className="bg-[#0B1322]/90 border border-[#1E293B] hover:border-[#38BDF8]/60 rounded-3xl p-5 flex flex-col justify-between shadow-xl transition">
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-lg bg-[#4F8CFF]/15 border border-[#4F8CFF]/30 flex items-center justify-center font-bold text-[#4F8CFF] font-mono text-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-[#1E40AF]/30 border border-[#38BDF8]/50 flex items-center justify-center font-bold text-[#38BDF8] font-mono text-sm shadow-[0_0_12px_rgba(56,189,248,0.25)]">
                       RISE
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-1.5">
                         Rise Works Payout Wallet
-                        <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
+                        <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
                       </h3>
                       <p className="text-[10px] text-[#94A0B2] font-mono">Contractor Payout Rail · USD / EUR / Crypto</p>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#36D399]/15 text-[#36D399] border border-[#36D399]/30 font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30 font-semibold">
                     ACTIVE GATEWAY
                   </span>
                 </div>
-                <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
-                  Official institutional contractor payout rail used by NYS Markets for direct Indian bank wire and stablecoin payouts. Real payout of <span className="text-[#36D399] font-bold">$145.00 (₹12,397.50)</span> realized here.
+                <p className="text-xs text-[#94A0B2] mt-3 leading-relaxed">
+                  Official contractor payout rail used by prop firms for direct Indian bank wire. Payout of <strong className="text-[#34D399]">$145.00 (₹12,397.50)</strong> realized here.
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
+              <div className="mt-4 pt-3 border-t border-[#1E293B] flex items-center justify-between">
                 <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: app.rise.works</span>
                 <a
                   href="https://app.rise.works"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 bg-[#4F8CFF] hover:bg-[#3D77E0] text-white rounded-lg text-xs font-mono font-medium flex items-center gap-1.5 transition shadow-sm"
+                  className="px-3.5 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                 >
                   <span>Open Rise Wallet</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1144,37 +1177,37 @@ export const PayoutManagerView: React.FC = () => {
             </div>
 
             {/* Binance Crypto Wallet */}
-            <div className="bg-[#151B24] border border-[#293343] rounded-xl p-4 flex flex-col justify-between shadow-sm hover:border-[#FFB454]/60 transition">
+            <div className="bg-[#0B1322]/90 border border-[#1E293B] hover:border-[#F59E0B]/60 rounded-3xl p-5 flex flex-col justify-between shadow-xl transition">
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-lg bg-[#FFB454]/15 border border-[#FFB454]/30 flex items-center justify-center font-bold text-[#FFB454] font-mono text-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-[#B45309]/30 border border-[#F59E0B]/50 flex items-center justify-center font-bold text-[#FBBF24] font-mono text-sm shadow-[0_0_12px_rgba(245,158,11,0.25)]">
                       BINANCE
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-[#F3F6FB] flex items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-1.5">
                         Binance Funding &amp; Spot Wallet
-                        <span className="w-2 h-2 rounded-full bg-[#36D399] animate-pulse" />
+                        <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
                       </h3>
                       <p className="text-[10px] text-[#94A0B2] font-mono">USDT / USDC Multi-Chain · Sub-Second Receipt</p>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#FFB454]/15 text-[#FFB454] border border-[#FFB454]/30 font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/30 font-semibold">
                     CRYPTO DIRECT
                   </span>
                 </div>
-                <p className="text-xs text-[#94A0B2] mt-2.5 leading-relaxed">
-                  Instant crypto withdrawal destination for prop payouts via USDT (TRC-20 / BEP-20 / ERC-20) with immediate P2P bank liquidation in Indian Rupees.
+                <p className="text-xs text-[#94A0B2] mt-3 leading-relaxed">
+                  Instant crypto withdrawal destination for prop payouts via USDT with immediate P2P bank liquidation in Indian Rupees.
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#293343] flex items-center justify-between">
+              <div className="mt-4 pt-3 border-t border-[#1E293B] flex items-center justify-between">
                 <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: binance.com/wallet</span>
                 <a
                   href="https://www.binance.com/en/my/wallet/overview"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 bg-[#FFB454] hover:bg-[#EAA03E] text-black font-semibold rounded-lg text-xs font-mono flex items-center gap-1.5 transition shadow-sm"
+                  className="px-3.5 py-1.5 bg-[#F59E0B] hover:bg-[#D97706] text-black font-semibold rounded-xl text-xs font-mono flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(245,158,11,0.4)]"
                 >
                   <span>Open Binance Wallet</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1183,14 +1216,14 @@ export const PayoutManagerView: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="p-3.5 rounded-xl bg-[#151B24]/60 border border-[#293343] flex items-center justify-between text-xs text-[#94A0B2]">
+          <div className="p-3.5 rounded-2xl bg-[#0B1322]/80 border border-[#1E293B] flex items-center justify-between text-xs text-[#94A0B2]">
             <div className="flex items-center gap-2">
               <EyeOff className="w-4 h-4 text-[#94A0B2]" />
               <span>Rise Works Payout Wallet &amp; Binance Funding &amp; Spot Wallet are hidden.</span>
             </div>
             <button
               onClick={toggleWallets}
-              className="px-2.5 py-1 rounded bg-[#1C2532] border border-[#293343] hover:border-[#4F8CFF] text-[#4F8CFF] font-semibold flex items-center gap-1 transition"
+              className="px-3 py-1 rounded-xl bg-[#1E293B] hover:bg-[#334155] text-[#38BDF8] font-semibold flex items-center gap-1 transition"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Unhide Wallets</span>
@@ -1199,146 +1232,17 @@ export const PayoutManagerView: React.FC = () => {
         )}
       </div>
 
-      {/* 3 Milestone Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] flex items-center space-x-3.5 shadow-sm">
-          <div className="w-9 h-9 rounded-xl bg-[#36D399]/15 text-[#36D399] flex items-center justify-center">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-[10px] text-[#94A0B2]">Realized Payouts</p>
-            <p className="text-base font-bold text-[#36D399] tabular-nums font-mono">
-              ₹{totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              <span className="text-xs font-normal text-[#94A0B2] ml-1.5">(${totalReceivedUsd.toFixed(2)})</span>
-            </p>
-            <p className="text-[10px] text-[#94A0B2]">
-              1 payout completed in bank
-            </p>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] flex items-center space-x-3.5 shadow-sm">
-          <div className="w-9 h-9 rounded-xl bg-[#FFB454]/15 text-[#FFB454] flex items-center justify-center">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-[10px] text-[#94A0B2]">Next Payout Target</p>
-            <p className="text-base font-bold text-[#FFB454] tabular-nums font-mono">
-              ₹{(totalPendingUsd * usdToInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              <span className="text-xs font-normal text-[#94A0B2] ml-1.5">(${totalPendingUsd.toFixed(2)})</span>
-            </p>
-            <p className="text-[10px] text-[#94A0B2]">
-              Instant Funded #286991 target
-            </p>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] flex items-center space-x-3.5 shadow-sm">
-          <div className="w-9 h-9 rounded-xl bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
-            <Calendar className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-[10px] text-[#94A0B2]">Active Live Account</p>
-            <p className="text-base font-bold text-[#4F8CFF] tabular-nums truncate max-w-[200px]">
-              NYS #286991 (Live)
-            </p>
-            <p className="text-[10px] text-[#94A0B2]">7-Day payout cycle active</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Withdrawal Stepper Card */}
-      {activeP && (
-        <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#94A0B2]">
-                Withdrawal status &amp; Bank Settlement
-              </h3>
-              <p className="text-sm font-bold text-[#F3F6FB] mt-0.5 font-mono">
-                Account #211960 · ${parseFloat(activeP.requested_amount).toLocaleString()} {activeP.currency} (Net Received: ${parseFloat(activeP.received_amount || "145").toLocaleString()} / ₹{(parseFloat(activeP.received_amount || "145") * usdToInr).toLocaleString()} INR)
-              </p>
-            </div>
-            <span
-              className="px-2 py-0.5 rounded text-[9px] font-bold font-mono"
-              style={{
-                backgroundColor: `${getStatusColor(activeP.status)}20`,
-                color: getStatusColor(activeP.status),
-                border: `1px solid ${getStatusColor(activeP.status)}40`,
-              }}
-            >
-              {activeP.status}
-            </span>
-          </div>
-
-          {/* 4-Step Stepper */}
-          <div className="grid grid-cols-4 gap-2 pt-2">
-            {/* Step 1: Requested */}
-            <div className="flex flex-col items-center text-center space-y-1.5">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
-                  stepIdx >= 1 ? "bg-[#36D399] text-[#0B0D12]" : "bg-[#293343] text-[#94A0B2]"
-                }`}
-              >
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-[#F3F6FB]">Requested</p>
-              <p className="text-[10px] text-[#94A0B2]">18 Oct 2026</p>
-            </div>
-
-            {/* Step 2: Approved */}
-            <div className="flex flex-col items-center text-center space-y-1.5">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
-                  stepIdx >= 2 ? "bg-[#36D399] text-[#0B0D12]" : "bg-[#293343] text-[#94A0B2]"
-                }`}
-              >
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-[#F3F6FB]">Approved</p>
-              <p className="text-[10px] text-[#94A0B2]">20 Oct 2026</p>
-            </div>
-
-            {/* Step 3: Processing */}
-            <div className="flex flex-col items-center text-center space-y-1.5">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
-                  stepIdx >= 3 ? "bg-[#36D399] text-[#0B0D12]" : "bg-[#293343] text-[#94A0B2]"
-                }`}
-              >
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-[#F3F6FB]">Processing</p>
-              <p className="text-[10px] text-[#94A0B2]">Rise Works Rail</p>
-            </div>
-
-            {/* Step 4: Received */}
-            <div className="flex flex-col items-center text-center space-y-1.5">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
-                  stepIdx >= 4 ? "bg-[#36D399] text-[#0B0D12]" : "bg-[#293343] text-[#94A0B2]"
-                }`}
-              >
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-bold text-[#36D399]">Bank Received</p>
-              <p className="text-[10px] text-[#94A0B2]">22 Oct 2026 (₹12,397.50)</p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ========================================================================= */}
-      {/* SECTION 3: COMPLETE 20-ACCOUNT EXCEL JOURNEY & PURCHASE EXPENSE LEDGER    */}
+      {/* 5. COMPLETE 20-ACCOUNT EXCEL JOURNEY & PURCHASE EXPENSE LEDGER            */}
       {/* ========================================================================= */}
-      <div className="p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-6 rounded-3xl bg-[#0B1322]/90 border border-[#1E293B] space-y-4 shadow-[0_8px_30px_rgb(0,0,0,0.5)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E293B]">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-[#F3F6FB]">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
                 All Account Purchases &amp; Challenge Expense Ledger (Excel Master Data)
               </h3>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#FF647C]/15 text-[#FF647C] border border-[#FF647C]/30 font-semibold">
+              <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono bg-[#F43F5E]/15 text-[#FB7185] border border-[#F43F5E]/30 font-semibold">
                 Total: ₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2 })} (-${totalExpensesUsd.toFixed(2)})
               </span>
             </div>
@@ -1348,54 +1252,27 @@ export const PayoutManagerView: React.FC = () => {
           </div>
 
           {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 bg-[#0B0D12] p-1 rounded-lg border border-[#293343] text-xs font-mono">
-            <button
-              onClick={() => setLedgerFilter("ALL")}
-              className={`px-2 py-1 rounded transition ${
-                ledgerFilter === "ALL" ? "bg-[#4F8CFF] text-white font-bold" : "text-[#94A0B2] hover:text-[#F3F6FB]"
-              }`}
-            >
-              All (20)
-            </button>
-            <button
-              onClick={() => setLedgerFilter("NYS")}
-              className={`px-2 py-1 rounded transition ${
-                ledgerFilter === "NYS" ? "bg-[#4F8CFF] text-white font-bold" : "text-[#94A0B2] hover:text-[#F3F6FB]"
-              }`}
-            >
-              NYS Markets
-            </button>
-            <button
-              onClick={() => setLedgerFilter("OTHER")}
-              className={`px-2 py-1 rounded transition ${
-                ledgerFilter === "OTHER" ? "bg-[#4F8CFF] text-white font-bold" : "text-[#94A0B2] hover:text-[#F3F6FB]"
-              }`}
-            >
-              Other Firms
-            </button>
-            <button
-              onClick={() => setLedgerFilter("PAID")}
-              className={`px-2 py-1 rounded transition ${
-                ledgerFilter === "PAID" ? "bg-[#36D399] text-black font-bold" : "text-[#94A0B2] hover:text-[#F3F6FB]"
-              }`}
-            >
-              Paid Out
-            </button>
-            <button
-              onClick={() => setLedgerFilter("ACTIVE")}
-              className={`px-2 py-1 rounded transition ${
-                ledgerFilter === "ACTIVE" ? "bg-[#FFB454] text-black font-bold" : "text-[#94A0B2] hover:text-[#F3F6FB]"
-              }`}
-            >
-              Active / Live
-            </button>
+          <div className="flex items-center gap-1.5 bg-[#070D18] p-1 rounded-xl border border-[#1E293B] text-xs font-mono">
+            {(["ALL", "NYS", "OTHER", "PAID", "ACTIVE"] as const).map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setLedgerFilter(cat)}
+                className={`px-3 py-1 rounded-lg transition ${
+                  ledgerFilter === cat
+                    ? "bg-[#2563EB] text-white font-bold shadow-[0_0_10px_rgba(37,99,235,0.4)]"
+                    : "text-[#94A0B2] hover:text-[#F8FAFC]"
+                }`}
+              >
+                {cat === "ALL" ? "All (20)" : cat === "NYS" ? "NYS Markets" : cat === "OTHER" ? "Other Firms" : cat === "PAID" ? "Paid Out" : "Active / Live"}
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
             <thead>
-              <tr className="border-b border-[#293343] text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+              <tr className="border-b border-[#1E293B] text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
                 <th className="py-2.5 px-2">#</th>
                 <th className="py-2.5 px-3">Prop Firm</th>
                 <th className="py-2.5 px-3">Account / Login</th>
@@ -1408,28 +1285,28 @@ export const PayoutManagerView: React.FC = () => {
                 <th className="py-2.5 px-2 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#293343]/60">
+            <tbody className="divide-y divide-[#1E293B]/60">
               {filteredAccounts.map((acc) => (
                 <tr
                   key={acc.id}
-                  className={`hover:bg-[#1C2532]/50 transition ${
+                  className={`hover:bg-[#1E293B]/40 transition ${
                     acc.payout_net_usd > 0
-                      ? "bg-[#36D399]/10"
+                      ? "bg-[#10B981]/10"
                       : acc.status.includes("Active") || acc.status.includes("Funded (Active")
-                      ? "bg-[#4F8CFF]/10"
+                      ? "bg-[#38BDF8]/10"
                       : ""
                   }`}
                 >
                   <td className="py-2.5 px-2 text-[#94A0B2]">{acc.id}</td>
-                  <td className="py-2.5 px-3 font-sans font-bold text-[#F3F6FB]">{acc.firm}</td>
-                  <td className="py-2.5 px-3 font-mono text-[#F3F6FB]">{acc.login}</td>
+                  <td className="py-2.5 px-3 font-sans font-bold text-[#F8FAFC]">{acc.firm}</td>
+                  <td className="py-2.5 px-3 font-mono text-[#F8FAFC]">{acc.login}</td>
                   <td className="py-2.5 px-3 text-[#94A0B2] truncate max-w-[150px]">{acc.order_id}</td>
-                  <td className="py-2.5 px-3 text-[#F3F6FB]">{acc.challenge_type}</td>
+                  <td className="py-2.5 px-3 text-[#F8FAFC]">{acc.challenge_type}</td>
                   <td className="py-2.5 px-2 text-[#94A0B2]">{acc.purchase_date}</td>
-                  <td className="py-2.5 px-2 text-right font-bold text-[#FF647C]">
+                  <td className="py-2.5 px-2 text-right font-bold text-[#F43F5E]">
                     {acc.cost_usd > 0 ? `-$${acc.cost_usd.toFixed(2)}` : "$0.00"}
                   </td>
-                  <td className="py-2.5 px-3 text-right font-bold text-[#FF647C]">
+                  <td className="py-2.5 px-3 text-right font-bold text-[#F43F5E]">
                     {acc.cost_inr > 0 ? `-₹${acc.cost_inr.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : "₹0.00"}
                   </td>
                   <td className="py-2.5 px-3 text-[#94A0B2]">{acc.payment_method}</td>
@@ -1437,12 +1314,12 @@ export const PayoutManagerView: React.FC = () => {
                     <span
                       className={`px-2 py-0.5 rounded text-[9px] font-bold ${
                         acc.status.includes("Paid Out")
-                          ? "bg-[#36D399]/20 text-[#36D399] border border-[#36D399]/40"
+                          ? "bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/40"
                           : acc.status.includes("Active") || acc.status.includes("Funded")
-                          ? "bg-[#4F8CFF]/20 text-[#4F8CFF] border border-[#4F8CFF]/40"
+                          ? "bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40"
                           : acc.status.includes("Standby")
-                          ? "bg-[#FFB454]/20 text-[#FFB454] border border-[#FFB454]/40"
-                          : "bg-[#293343] text-[#94A0B2]"
+                          ? "bg-[#F59E0B]/20 text-[#FCD34D] border border-[#F59E0B]/40"
+                          : "bg-[#1E293B] text-[#94A0B2]"
                       }`}
                     >
                       {acc.status}
@@ -1452,17 +1329,17 @@ export const PayoutManagerView: React.FC = () => {
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-[#293343] font-bold text-xs bg-[#0B0D12]">
-                <td colSpan={6} className="py-3 px-3 text-[#F3F6FB] font-sans">
+              <tr className="border-t-2 border-[#1E293B] font-bold text-xs bg-[#070D18]">
+                <td colSpan={6} className="py-3 px-3 text-[#F8FAFC] font-sans">
                   TOTAL PORTFOLIO (20 Challenges &amp; Bundles)
                 </td>
-                <td className="py-3 px-2 text-right text-[#FF647C] font-mono">
+                <td className="py-3 px-2 text-right text-[#F43F5E] font-mono">
                   -${totalExpensesUsd.toFixed(2)}
                 </td>
-                <td className="py-3 px-3 text-right text-[#FF647C] font-mono">
+                <td className="py-3 px-3 text-right text-[#F43F5E] font-mono">
                   -₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </td>
-                <td colSpan={2} className="py-3 px-2 text-right text-[#36D399] font-mono text-[11px]">
+                <td colSpan={2} className="py-3 px-2 text-right text-[#34D399] font-mono text-[11px]">
                   Net P&amp;L: -₹{Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2 })} (-${Math.abs(netIncomeUsd).toFixed(2)})
                 </td>
               </tr>
@@ -1471,20 +1348,22 @@ export const PayoutManagerView: React.FC = () => {
         </div>
       </div>
 
-      {/* Request Payout Modal */}
+      {/* ========================================================================= */}
+      {/* 6. REQUEST PAYOUT MODAL                                                   */}
+      {/* ========================================================================= */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="relative max-w-md w-full bg-[#151B24] border border-[#293343] rounded-2xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#293343]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <div className="relative max-w-md w-full bg-[#0B1322] border border-[#1E293B] rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-[#2563EB]/20 text-[#60A5FA] flex items-center justify-center">
                   <DollarSign className="w-4 h-4" />
                 </div>
-                <h4 className="text-sm font-bold text-[#F3F6FB]">Request Account Payout</h4>
+                <h4 className="text-sm font-bold text-[#F8FAFC]">Request Account Payout</h4>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] flex items-center justify-center transition"
+                className="w-8 h-8 rounded-xl bg-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] flex items-center justify-center transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1496,12 +1375,12 @@ export const PayoutManagerView: React.FC = () => {
                 <select
                   value={formAccount}
                   onChange={(e) => setFormAccount(e.target.value)}
-                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
+                  className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl px-3 py-2 text-[#F8FAFC] focus:border-[#3B82F6] outline-none"
                   required
                 >
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.account_label} ({a.currency} {parseFloat(a.current_balance).toLocaleString()})
+                      {a.account_label} ({a.currency} {parseFloat(a.current_balance as any).toLocaleString()})
                     </option>
                   ))}
                 </select>
@@ -1514,7 +1393,7 @@ export const PayoutManagerView: React.FC = () => {
                     type="text"
                     value={formAmount}
                     onChange={(e) => setFormAmount(e.target.value)}
-                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                    className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl px-3 py-2 text-[#F8FAFC] focus:border-[#3B82F6] outline-none font-mono"
                     required
                   />
                 </div>
@@ -1524,7 +1403,7 @@ export const PayoutManagerView: React.FC = () => {
                     type="text"
                     value={formCurrency}
                     onChange={(e) => setFormCurrency(e.target.value)}
-                    className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none font-mono"
+                    className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl px-3 py-2 text-[#F8FAFC] focus:border-[#3B82F6] outline-none font-mono"
                     required
                   />
                 </div>
@@ -1532,7 +1411,7 @@ export const PayoutManagerView: React.FC = () => {
 
               <div>
                 <label className="text-[11px] text-[#94A0B2] block mb-1">Equivalent in INR (@ ₹{usdToInr.toFixed(2)})</label>
-                <div className="p-2.5 rounded-lg bg-[#0B0D12] border border-[#293343] text-[#36D399] font-mono font-bold">
+                <div className="p-2.5 rounded-xl bg-[#070D18] border border-[#1E293B] text-[#34D399] font-mono font-bold">
                   ₹{(parseFloat(formAmount || "0") * usdToInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} INR
                 </div>
               </div>
@@ -1544,22 +1423,22 @@ export const PayoutManagerView: React.FC = () => {
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="e.g. Instant funded 7-day profit payout to Rise Works"
                   rows={2}
-                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg p-2.5 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
+                  className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl p-2.5 text-[#F8FAFC] focus:border-[#3B82F6] outline-none"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-[#293343]">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-[#1E293B]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] transition"
+                  className="px-4 py-2 rounded-xl bg-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white font-semibold transition"
+                  className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold shadow-[0_0_15px_rgba(37,99,235,0.4)] transition"
                 >
                   {submitting ? "Submitting..." : "Submit Payout Request"}
                 </button>
