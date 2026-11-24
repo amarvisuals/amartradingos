@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { AppStoreProvider } from "@/context/AppStoreContext";
 
 export const metadata: Metadata = {
   title: "Amar Trading OS — Private Prop & Quant Terminal",
@@ -14,9 +15,12 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="bg-terminal-bg text-terminal-primary min-h-screen antialiased selection:bg-terminal-blue selection:text-white">
-        {children}
+        <AppStoreProvider>
+          {children}
+        </AppStoreProvider>
       </body>
     </html>
   );
 }
+
 

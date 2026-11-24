@@ -25,6 +25,7 @@ import {
   Building2,
 } from "lucide-react";
 import { NavTab } from "./Sidebar";
+import { useAppStore } from "@/context/AppStoreContext";
 
 interface TopStatusBarProps {
   onSelectTab: (tab: NavTab) => void;
@@ -37,6 +38,7 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   unreadCount = 0,
   isSidebarCollapsed = false,
 }) => {
+  const { isLiveStreaming } = useAppStore();
   const [currentDateFormatted, setCurrentDateFormatted] = useState("Friday, 20 November 2026");
   const [nyCountdown, setNyCountdown] = useState("02h 45m");
   const [isCommandOpen, setIsCommandOpen] = useState(false);
@@ -176,15 +178,15 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             </button>
           </div>
 
-          {/* MT5 Connected Badge matching Screenshot style */}
+          {/* MT5 Connected Badge matching Screenshot style & SSE Stream Pill */}
           <div
             onClick={() => onSelectTab("sync")}
             className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-[#070D18] border border-[#10B981]/50 shadow-[0_0_15px_rgba(16,185,129,0.25)] cursor-pointer hover:border-[#10B981] transition shrink-0"
-            title="MT5 Connected (Read-Only Safety Lock)"
+            title={isLiveStreaming ? "MT5 Live Telemetry Stream Active (SSE)" : "MT5 Connected (Read-Only Safety Lock)"}
           >
-            <span className="w-2 h-2 rounded-full bg-[#10B981] shadow-sm shadow-[#10B981] animate-pulse shrink-0" />
+            <span className={`w-2 h-2 rounded-full bg-[#10B981] shadow-sm shadow-[#10B981] ${isLiveStreaming ? "animate-ping" : "animate-pulse"} shrink-0`} />
             <span className="text-xs font-mono font-medium text-[#34D399] whitespace-nowrap">
-              MT5: Connected
+              MT5: {isLiveStreaming ? "Live Stream" : "Connected"}
             </span>
           </div>
 

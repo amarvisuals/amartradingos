@@ -27,6 +27,8 @@ import {
 import { DashboardSummary } from "@/types";
 import { fetchApi } from "@/lib/api";
 import { NavTab } from "../Sidebar";
+import { useAppStore } from "@/context/AppStoreContext";
+import { CyberSparkline } from "@/components/CyberSparkline";
 
 interface DashboardViewProps {
   onNavigate: (tab: NavTab) => void;
@@ -37,9 +39,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const [recentDeals, setRecentDeals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [timeframe, setTimeframe] = useState<"1W" | "1M" | "3M" | "ALL">("1M");
-  const [currencyMode, setCurrencyMode] = useState<"DUAL" | "USD" | "INR">("DUAL");
+  const { currencyMode, setCurrencyMode, fxRate } = useAppStore();
 
-  const usdToInr = 85.50;
+  const usdToInr = fxRate;
 
   const loadDashboardData = async () => {
     try {
@@ -224,11 +226,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             </span>
 
             {/* Glowing Blue Sparkline */}
-            <div className="w-28 h-10 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
-                <path d="M0,22 C20,24 40,12 60,18 75,22 85,8 100,6 L100,30 L0,30 Z" fill="rgba(56,189,248,0.15)" />
-                <path d="M0,22 C20,24 40,12 60,18 75,22 85,8 100,6" fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
+            <div className="w-28 h-9 overflow-hidden">
+              <CyberSparkline color="blue" height={36} data={[12, 16, 14, 22, 20, 28, 25, 34, 30, 42]} />
             </div>
           </div>
         </div>
@@ -261,11 +260,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             </span>
 
             {/* Glowing Emerald Sparkline */}
-            <div className="w-28 h-10 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
-                <path d="M0,24 C25,26 45,14 65,18 80,22 90,6 100,4 L100,30 L0,30 Z" fill="rgba(16,185,129,0.15)" />
-                <path d="M0,24 C25,26 45,14 65,18 80,22 90,6 100,4" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
+            <div className="w-28 h-9 overflow-hidden">
+              <CyberSparkline color="emerald" height={36} data={[14, 18, 15, 24, 22, 30, 26, 36, 32, 45]} />
             </div>
           </div>
         </div>
@@ -297,11 +293,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             </span>
 
             {/* Glowing Cyan Sparkline */}
-            <div className="w-28 h-10 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
-                <path d="M0,20 C20,24 50,8 70,16 85,20 95,8 100,6 L100,30 L0,30 Z" fill="rgba(6,182,212,0.15)" />
-                <path d="M0,20 C20,24 50,8 70,16 85,20 95,8 100,6" fill="none" stroke="#06B6D4" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
+            <div className="w-28 h-9 overflow-hidden">
+              <CyberSparkline color="cyan" height={36} data={[10, 15, 12, 20, 25, 22, 30, 28, 35, 40]} />
             </div>
           </div>
         </div>
@@ -331,11 +324,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             </span>
 
             {/* Glowing Purple Sparkline */}
-            <div className="w-28 h-10 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 30" preserveAspectRatio="none">
-                <path d="M0,16 C25,22 45,8 70,16 85,22 95,10 100,8 L100,30 L0,30 Z" fill="rgba(139,92,246,0.15)" />
-                <path d="M0,16 C25,22 45,8 70,16 85,22 95,10 100,8" fill="none" stroke="#8B5CF6" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
+            <div className="w-28 h-9 overflow-hidden">
+              <CyberSparkline color="purple" height={36} data={[12, 16, 14, 20, 18, 26, 22, 32, 28, 38]} />
             </div>
           </div>
         </div>

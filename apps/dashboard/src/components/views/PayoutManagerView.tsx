@@ -39,6 +39,8 @@ import {
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
+import { useAppStore } from "@/context/AppStoreContext";
+import { CyberSparkline } from "@/components/CyberSparkline";
 
 // Master Excel Ledger Record Type
 export interface JourneyAccountRecord {
@@ -514,43 +516,24 @@ export const PayoutManagerView: React.FC = () => {
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
   const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
 
-  // Currency View Mode: DUAL ($ / ₹) | INR (₹) | USD ($)
-  const [currencyMode, setCurrencyMode] = useState<"DUAL" | "INR" | "USD">("DUAL");
+  // Global App Store: Unified Currency Mode & Synchronized Wallet Visibility
+  const {
+    currencyMode,
+    setCurrencyMode,
+    showWallets,
+    setShowWallets,
+    toggleWallets,
+  } = useAppStore();
+
   const [timeRangeFilter, setTimeRangeFilter] = useState<string>("All Time");
   const [flowWindow, setFlowWindow] = useState<"1M" | "3M" | "6M" | "1Y">("1M");
   const [ledgerFilter, setLedgerFilter] = useState<string>("ALL");
-
-  // Hide / Unhide Payout Wallets (Rise Works & Finance) with local storage persistence
-  const [showWallets, setShowWallets] = useState<boolean>(true);
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedText(text);
     setTimeout(() => setCopiedText(null), 2000);
-  };
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("amar_show_payout_wallets");
-      if (saved !== null) {
-        setShowWallets(saved === "true");
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const toggleWallets = () => {
-    setShowWallets((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("amar_show_payout_wallets", String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
   };
 
   const [loading, setLoading] = useState(true);
@@ -918,10 +901,7 @@ export const PayoutManagerView: React.FC = () => {
 
             {/* Glowing Sparkline Wave */}
             <div className="w-full h-8 mt-3 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                <path d="M0,18 C25,20 40,8 70,14 85,18 95,6 100,4 L100,24 L0,24 Z" fill="rgba(56,189,248,0.15)" />
-                <path d="M0,18 C25,20 40,8 70,14 85,18 95,6 100,4" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <CyberSparkline color="cyan" height={32} data={[12, 18, 14, 25, 20, 28, 22, 35, 30, 42]} />
             </div>
 
             {/* Connecting Chevron (desktop) */}
@@ -953,10 +933,7 @@ export const PayoutManagerView: React.FC = () => {
 
             {/* Glowing Sparkline Wave */}
             <div className="w-full h-8 mt-3 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                <path d="M0,20 C30,22 45,10 75,12 85,15 95,5 100,3 L100,24 L0,24 Z" fill="rgba(16,185,129,0.15)" />
-                <path d="M0,20 C30,22 45,10 75,12 85,15 95,5 100,3" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <CyberSparkline color="emerald" height={32} data={[10, 16, 12, 22, 28, 24, 30, 36, 32, 45]} />
             </div>
 
             {/* Connecting Chevron (desktop) */}
@@ -988,10 +965,7 @@ export const PayoutManagerView: React.FC = () => {
 
             {/* Glowing Sparkline Wave */}
             <div className="w-full h-8 mt-3 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                <path d="M0,16 C20,22 50,8 70,16 85,20 95,8 100,6 L100,24 L0,24 Z" fill="rgba(139,92,246,0.15)" />
-                <path d="M0,16 C20,22 50,8 70,16 85,20 95,8 100,6" fill="none" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <CyberSparkline color="purple" height={32} data={[14, 18, 12, 26, 20, 32, 24, 34, 30, 40]} />
             </div>
 
             {/* Connecting Chevron (desktop) */}
@@ -1023,10 +997,7 @@ export const PayoutManagerView: React.FC = () => {
 
             {/* Glowing Sparkline Wave */}
             <div className="w-full h-8 mt-3 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                <path d="M0,12 C25,18 45,6 70,16 85,22 95,14 100,12 L100,24 L0,24 Z" fill="rgba(245,158,11,0.15)" />
-                <path d="M0,12 C25,18 45,6 70,16 85,22 95,14 100,12" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <CyberSparkline color="amber" height={32} data={[30, 28, 34, 22, 25, 18, 24, 16, 18, 10]} />
             </div>
 
             {/* Connecting Chevron (desktop) */}
@@ -1058,10 +1029,7 @@ export const PayoutManagerView: React.FC = () => {
 
             {/* Glowing Sparkline Wave */}
             <div className="w-full h-8 mt-3 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                <path d="M0,8 C25,16 50,6 70,18 85,24 95,16 100,14 L100,24 L0,24 Z" fill="rgba(244,63,94,0.15)" />
-                <path d="M0,8 C25,16 50,6 70,18 85,24 95,16 100,14" fill="none" stroke="#F43F5E" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              <CyberSparkline color="rose" height={32} data={[32, 26, 28, 18, 22, 14, 16, 10, 12, 6]} />
             </div>
           </div>
         </div>
@@ -1154,10 +1122,7 @@ export const PayoutManagerView: React.FC = () => {
 
               {/* Sparkline wave */}
               <div className="w-full h-8 mt-4 overflow-hidden">
-                <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                  <path d="M0,18 C25,22 45,12 70,16 85,18 95,8 100,6 L100,24 L0,24 Z" fill="rgba(16,185,129,0.15)" />
-                  <path d="M0,18 C25,22 45,12 70,16 85,18 95,8 100,6" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" />
-                </svg>
+                <CyberSparkline color="emerald" height={32} data={[10, 14, 12, 20, 18, 26, 22, 32, 28, 38]} />
               </div>
             </div>
 
@@ -1188,10 +1153,7 @@ export const PayoutManagerView: React.FC = () => {
 
               {/* Sparkline wave */}
               <div className="w-full h-8 mt-4 overflow-hidden">
-                <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                  <path d="M0,14 C25,18 45,8 70,18 85,22 95,10 100,8 L100,24 L0,24 Z" fill="rgba(245,158,11,0.15)" />
-                  <path d="M0,14 C25,18 45,8 70,18 85,22 95,10 100,8" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
-                </svg>
+                <CyberSparkline color="amber" height={32} data={[15, 20, 16, 24, 22, 28, 25, 34, 30, 42]} />
               </div>
             </div>
 
@@ -1220,10 +1182,7 @@ export const PayoutManagerView: React.FC = () => {
 
               {/* Sparkline wave */}
               <div className="w-full h-8 mt-4 overflow-hidden">
-                <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
-                  <path d="M0,20 C30,22 50,14 70,18 85,16 95,10 100,8 L100,24 L0,24 Z" fill="rgba(56,189,248,0.15)" />
-                  <path d="M0,20 C30,22 50,14 70,18 85,16 95,10 100,8" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
-                </svg>
+                <CyberSparkline color="cyan" height={32} data={[12, 16, 14, 22, 20, 25, 24, 30, 28, 36]} />
               </div>
             </div>
           </div>

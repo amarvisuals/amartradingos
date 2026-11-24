@@ -1,16 +1,20 @@
+import asyncio
+import json
 import os
 import sys
 from contextlib import asynccontextmanager
+from datetime import datetime
 from decimal import Decimal
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 # Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 from services.api.config import get_settings
-from database.connection import get_db, engine, Base
+from database.connection import get_db, engine, Base, SessionLocal
 from database.models import (
     TradingAccount,
     TradingPosition,
@@ -213,6 +217,54 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
         "accounts": account_cards,
         "read_only_badge": "READ-ONLY MODE — LIVE EXECUTION DISABLED",
     }
+
+
+@app.get("/api/v1/stream/telemetry")
+async def stream_telemetry():
+    """
+    Institutional Server-Sent Events (SSE) telemetry stream.
+    Pushes live account equity, balance, floating P&L, and MT5 pulse events
+    every 2 seconds without full-page reloads.
+    """
+    async def event_generator():
+        while True:
+            try:
+                db = SessionLocal()
+                try:
+                    accounts = db.query(TradingAccount).filter(TradingAccount.is_archived == False).all()
+                    payload = {
+                        "timestamp": datetime.utcnow().isoformat(),
+                        "status": "STREAMING",
+                        "accounts": [
+                            {
+                                "accountId": a.id,
+                                "label": a.account_label,
+                                "equity": float(a.current_equity),
+                                "balance": float(a.current_balance),
+                                "floatingPnl": float(a.current_equity - a.current_balance),
+                                "phase": a.current_phase,
+                                "is_mt5_linked": a.is_mt5_linked,
+                            }
+                            for a in accounts
+                        ]
+                    }
+                finally:
+                    db.close()
+                yield f"event: telemetry\ndata: {json.dumps(payload)}\n\n"
+            except Exception as e:
+                yield f"event: ping\ndata: {json.dumps({'status': 'idle', 'error': str(e)})}\n\n"
+            await asyncio.sleep(2.0)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        }
+    )
+
 
 
 if __name__ == "__main__":
