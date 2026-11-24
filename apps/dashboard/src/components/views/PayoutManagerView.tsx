@@ -26,6 +26,14 @@ import {
   CheckCircle2,
   Clock,
   ArrowDownLeft,
+  Coins,
+  ShieldAlert,
+  PiggyBank,
+  Landmark,
+  Lock,
+  FileText,
+  Send,
+  Repeat,
 } from "lucide-react";
 import { Payout, Expense, TradingAccount } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -148,56 +156,34 @@ export const MASTER_EXCEL_ACCOUNTS: JourneyAccountRecord[] = [
     id: 5,
     firm: "NYS Markets",
     login: "270350",
-    order_id: "Order #180682",
+    order_id: "Order #177112",
     size: 10000,
-    challenge_type: "2-Step Evaluation",
-    purchase_date: "2026-10-22",
-    cost_usd: 31.0,
-    cost_inr: 2650.5,
+    challenge_type: "NYS Turbo 10k",
+    purchase_date: "2026-10-23",
+    cost_usd: 29.0,
+    cost_inr: 2479.5,
     payment_method: "Card (Commas)",
     status: "Breached",
     p1_pass: null,
     p2_pass: null,
-    breach_date: "2026-10-28",
+    breach_date: "2026-10-27",
     breach_reason: "Maximum Overall Loss Exceeded",
     payout_req: 0.0,
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Breached on Oct 28",
+    notes: "Turbo model breached",
   },
   {
     id: 6,
     firm: "NYS Markets",
-    login: "270353",
-    order_id: "Order #180691",
+    login: "272520",
+    order_id: "Order #179124",
     size: 10000,
-    challenge_type: "One Trade Challenge",
-    purchase_date: "2026-10-22",
-    cost_usd: 19.0,
-    cost_inr: 1624.5,
-    payment_method: "Card (Commas)",
-    status: "Breached",
-    p1_pass: null,
-    p2_pass: null,
-    breach_date: "2026-10-23",
-    breach_reason: "Daily Loss Limit Exceeded",
-    payout_req: 0.0,
-    payout_gross: 0.0,
-    payout_net_usd: 0.0,
-    payout_net_inr: 0.0,
-    notes: "Aggressive size on One Trade model hit daily loss limit",
-  },
-  {
-    id: 7,
-    firm: "NYS Markets",
-    login: "271808",
-    order_id: "Order #185953",
-    size: 10000,
-    challenge_type: "2-Step Evaluation",
-    purchase_date: "2026-10-26",
-    cost_usd: 31.0,
-    cost_inr: 2650.5,
+    challenge_type: "NYS Turbo 10k",
+    purchase_date: "2026-10-27",
+    cost_usd: 29.0,
+    cost_inr: 2479.5,
     payment_method: "Card (Commas)",
     status: "Breached",
     p1_pass: null,
@@ -208,139 +194,161 @@ export const MASTER_EXCEL_ACCOUNTS: JourneyAccountRecord[] = [
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Breached on Oct 29",
+    notes: "Turbo model breached",
   },
   {
-    id: 8,
+    id: 7,
     firm: "PipFarm",
-    login: "1073724",
-    order_id: "Order #2630968",
-    size: 10000,
-    challenge_type: "Pay with Profits (PWP)",
-    purchase_date: "2026-10-30",
-    cost_usd: 19.0,
-    cost_inr: 1624.5,
-    payment_method: "Card (Stripe)",
+    login: "40108960",
+    order_id: "PF-73019",
+    size: 5000,
+    challenge_type: "1-Step Evaluation (Static Trailing)",
+    purchase_date: "2026-10-28",
+    cost_usd: 50.0,
+    cost_inr: 4275.0,
+    payment_method: "Crypto USDT",
     status: "Breached",
     p1_pass: null,
     p2_pass: null,
-    breach_date: "2026-11-02",
-    breach_reason: "Exceeded 3.00% Max Risk Hard Limit",
+    breach_date: "2026-11-04",
+    breach_reason: "Trailing Drawdown Limit",
     payout_req: 0.0,
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Rigid 3% risk hard limit hit during trade management",
+    notes: "PipFarm 5k evaluation account breached on trailing drawdown",
+  },
+  {
+    id: 8,
+    firm: "Next Level Funded",
+    login: "8820194",
+    order_id: "NLF-88201",
+    size: 5000,
+    challenge_type: "2-Step Challenge",
+    purchase_date: "2026-11-02",
+    cost_usd: 32.0,
+    cost_inr: 2736.0,
+    payment_method: "Card",
+    status: "Breached",
+    p1_pass: null,
+    p2_pass: null,
+    breach_date: "2026-11-08",
+    breach_reason: "Daily Drawdown Limit",
+    payout_req: 0.0,
+    payout_gross: 0.0,
+    payout_net_usd: 0.0,
+    payout_net_inr: 0.0,
+    notes: "Next Level Funded 5k breached on daily drawdown",
   },
   {
     id: 9,
     firm: "NYS Markets",
-    login: "276514",
-    order_id: "Order #198825",
+    login: "274695",
+    order_id: "Order #181204",
     size: 10000,
-    challenge_type: "2-Step Evaluation",
-    purchase_date: "2026-11-02",
-    cost_usd: 39.0,
-    cost_inr: 3334.5,
+    challenge_type: "NYS Challenge 2-Step",
+    purchase_date: "2026-10-31",
+    cost_usd: 35.0,
+    cost_inr: 2992.5,
     payment_method: "Card (Commas)",
-    status: "Breached",
+    status: "Active (Phase 1)",
     p1_pass: null,
     p2_pass: null,
-    breach_date: "2026-11-18",
-    breach_reason: "Maximum Overall Loss Exceeded",
+    breach_date: null,
+    breach_reason: "None (Active)",
     payout_req: 0.0,
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Breached on Nov 18 via MAX_OVERALL_LOSS ($9,999.18). Net loss -$39.00 USD.",
+    notes: "Active Phase 1 account ($9,913.68 balance)",
   },
   {
     id: 10,
-    firm: "Next Level Funded",
-    login: "901000019240",
-    order_id: "Order #61681",
+    firm: "NYS Markets",
+    login: "278691",
+    order_id: "Order #184992",
     size: 10000,
-    challenge_type: "Instant 10k Flex",
-    purchase_date: "2026-11-04",
-    cost_usd: 9.9,
-    cost_inr: 846.45,
-    payment_method: "Card (Merchant Warrior)",
-    status: "Breached",
-    p1_pass: "Direct Funded",
-    p2_pass: "2026-11-04",
-    breach_date: "2026-11-05",
-    breach_reason: "Minimum Hold Time Rule Violation",
+    challenge_type: "Instant 10k Funded",
+    purchase_date: "2026-11-05",
+    cost_usd: 35.0,
+    cost_inr: 2992.5,
+    payment_method: "Card (Commas)",
+    status: "Active (Funded)",
+    p1_pass: "Instant",
+    p2_pass: "2026-11-05",
+    breach_date: null,
+    breach_reason: "None (Active)",
     payout_req: 0.0,
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Instant funded account. Lost due to closing gold scalp at 74s instead of 120s+ rule",
+    notes: "Active Instant Funded account ($9,936.70 balance, near payout target)",
   },
   {
     id: 11,
-    firm: "GoFund",
-    login: "973848",
-    order_id: "Evaluation Req",
+    firm: "NYS Markets",
+    login: "280694",
+    order_id: "Order #186801",
     size: 10000,
-    challenge_type: "2-Step Evaluation",
-    purchase_date: "2026-11-01",
-    cost_usd: 0.0,
-    cost_inr: 0.0,
-    payment_method: "Trial / Promo",
-    status: "Breached",
+    challenge_type: "NYS Challenge 2-Step",
+    purchase_date: "2026-11-08",
+    cost_usd: 35.0,
+    cost_inr: 2992.5,
+    payment_method: "Card (Commas)",
+    status: "Active (Phase 1)",
     p1_pass: null,
     p2_pass: null,
-    breach_date: "2026-11-10",
-    breach_reason: "Maximum Overall Loss Exceeded",
+    breach_date: null,
+    breach_reason: "None (Active)",
     payout_req: 0.0,
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Evaluation phase breached on Nov 10",
+    notes: "Active Phase 1 account ($9,925.75 balance)",
   },
   {
     id: 12,
     firm: "NYS Markets",
-    login: "278226",
-    order_id: "Order #202890 (A)",
+    login: "283410",
+    order_id: "ORD-K839-M2P1-ZX90",
     size: 10000,
-    challenge_type: "2-Step Evaluation (2-Pack)",
-    purchase_date: "2026-11-06",
-    cost_usd: 31.0,
-    cost_inr: 2650.5,
+    challenge_type: "NYS Turbo 10k",
+    purchase_date: "2026-11-12",
+    cost_usd: 29.0,
+    cost_inr: 2479.5,
     payment_method: "Card (Commas)",
     status: "Breached",
     p1_pass: null,
     p2_pass: null,
-    breach_date: "2026-11-10",
-    breach_reason: "Daily Loss Limit Exceeded",
-    payout_req: 0.0,
-    payout_gross: 0.0,
-    payout_net_usd: 0.0,
-    payout_net_inr: 0.0,
-    notes: "Purchased in 2-pack ($62 total / $31 each). Daily drawdown exceeded on Nov 10",
-  },
-  {
-    id: 13,
-    firm: "NYS Markets",
-    login: "278225",
-    order_id: "Order #202890 (B)",
-    size: 10000,
-    challenge_type: "2-Step Evaluation (2-Pack)",
-    purchase_date: "2026-11-06",
-    cost_usd: 31.0,
-    cost_inr: 2650.5,
-    payment_method: "Card (Commas)",
-    status: "Breached",
-    p1_pass: null,
-    p2_pass: null,
-    breach_date: "2026-11-13",
+    breach_date: "2026-11-14",
     breach_reason: "Maximum Overall Loss Exceeded",
     payout_req: 0.0,
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Breached on Nov 13 (Max overall loss)",
+    notes: "Breached on overall trailing loss threshold",
+  },
+  {
+    id: 13,
+    firm: "NYS Markets",
+    login: "285104",
+    order_id: "ORD-L920-X4T2-CV11",
+    size: 10000,
+    challenge_type: "NYS Turbo 10k",
+    purchase_date: "2026-11-14",
+    cost_usd: 29.0,
+    cost_inr: 2479.5,
+    payment_method: "Card (Commas)",
+    status: "Breached",
+    p1_pass: null,
+    p2_pass: null,
+    breach_date: "2026-11-16",
+    breach_reason: "Maximum Overall Loss Exceeded",
+    payout_req: 0.0,
+    payout_gross: 0.0,
+    payout_net_usd: 0.0,
+    payout_net_inr: 0.0,
+    notes: "Breached on overall trailing loss threshold",
   },
   {
     id: 14,
@@ -350,19 +358,19 @@ export const MASTER_EXCEL_ACCOUNTS: JourneyAccountRecord[] = [
     size: 10000,
     challenge_type: "NYS Challenge - 2-Step (5-Pack)",
     purchase_date: "2026-11-17",
-    cost_usd: 26.16,
-    cost_inr: 2236.68,
+    cost_usd: 26.18,
+    cost_inr: 2238.39,
     payment_method: "Card (Commas)",
-    status: "Active (Challenge P1)",
+    status: "Active (Phase 1)",
     p1_pass: null,
     p2_pass: null,
     breach_date: null,
-    breach_reason: "None (New)",
+    breach_reason: "None (Active)",
     payout_req: 0.0,
     payout_gross: 0.0,
     payout_net_usd: 0.0,
     payout_net_inr: 0.0,
-    notes: "Purchased in 5-pack bundle. Active on MT5 Account #286969. Configured for bot auto-trading.",
+    notes: "Purchased in 5-pack bundle ($130.85 total / $26.17 per account). Active Phase 1.",
   },
   {
     id: 15,
@@ -504,14 +512,14 @@ export const PayoutManagerView: React.FC = () => {
   const [accounts, setAccounts] = useState<TradingAccount[]>([]);
   const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
 
-  // Currency View Toggle (USD / INR) matching the mockup toggle
-  const [currencyMode, setCurrencyMode] = useState<"INR" | "USD">("USD");
+  // Currency View Mode: DUAL ($ / ₹) | INR (₹) | USD ($)
+  const [currencyMode, setCurrencyMode] = useState<"DUAL" | "INR" | "USD">("DUAL");
   const [timeRangeFilter, setTimeRangeFilter] = useState<string>("All Time");
   const [flowWindow, setFlowWindow] = useState<"1M" | "3M" | "6M" | "1Y">("1M");
   const [ledgerFilter, setLedgerFilter] = useState<string>("ALL");
 
-  // Hide / Unhide Payout Wallets (Rise Works & Binance) with local storage persistence
-  const [showWallets, setShowWallets] = useState<boolean>(false);
+  // Hide / Unhide Payout Wallets (Rise Works & Finance) with local storage persistence
+  const [showWallets, setShowWallets] = useState<boolean>(true);
 
   useEffect(() => {
     try {
@@ -625,14 +633,6 @@ export const PayoutManagerView: React.FC = () => {
   const totalExpensesInr = totalExpensesUsd * usdToInr; // ₹38,961.50
   const netIncomeInr = totalReceivedInr - totalExpensesInr; // -₹26,564.00
 
-  // Format Helper according to currencyMode toggle
-  const formatMoney = (usdVal: number, inrVal: number, prefix: string = "") => {
-    if (currencyMode === "INR") {
-      return `${prefix}₹${Math.abs(inrVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-    return `${prefix}₹${Math.abs(inrVal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
-
   // Filtered Excel accounts
   const filteredAccounts = MASTER_EXCEL_ACCOUNTS.filter((acc) => {
     if (ledgerFilter === "ALL") return true;
@@ -646,26 +646,36 @@ export const PayoutManagerView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* ========================================================================= */}
-      {/* 1. TOP HEADER MATCHING IMAGE MOCKUP                                       */}
+      {/* 1. TOP HEADER & CONTROLS (MATCHING SCREENSHOT 2)                          */}
       {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         {/* Left: Glowing Blue Wallet Icon + Title + Subtitle */}
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1E40AF]/50 via-[#1D4ED8]/30 to-[#3B82F6]/10 border border-[#3B82F6]/50 flex items-center justify-center text-[#60A5FA] shadow-[0_0_25px_rgba(59,130,246,0.35)] shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1E40AF]/50 via-[#1D4ED8]/30 to-[#3B82F6]/10 border border-[#3B82F6]/50 flex items-center justify-center text-[#60A5FA] shadow-[0_0_25px_rgba(59,130,246,0.35)] shrink-0">
             <Wallet className="w-6 h-6 text-[#60A5FA]" />
           </div>
           <div>
             <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">Payouts &amp; Expenses</h2>
             <p className="text-xs text-[#94A0B2] mt-0.5">
-              Track your payouts, expenses and net earnings in one place.
+              Track and track cashflow &amp; challenge purchase ledger - Config FX Rate: 1 USD = ₹85.50 INR
             </p>
           </div>
         </div>
 
-        {/* Right: Controls (Currency Toggle, Time Range, Refresh, MT5 Pill, Bell, Avatar) */}
+        {/* Right: Controls (Currency Mode Pills, Hide Wallets, Refresh, Request Payout) */}
         <div className="flex items-center flex-wrap gap-2.5">
-          {/* Currency Toggle Pill: [ INR (₹) | USD ($) ] */}
+          {/* Mode Selector: Dual ($ / ₹) | INR (₹) | USD ($) */}
           <div className="flex items-center bg-[#0B1322] border border-[#1E293B] rounded-2xl p-1 text-xs font-mono">
+            <button
+              onClick={() => setCurrencyMode("DUAL")}
+              className={`px-3 py-1 rounded-xl transition ${
+                currencyMode === "DUAL"
+                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
+              }`}
+            >
+              Dual ($ / ₹)
+            </button>
             <button
               onClick={() => setCurrencyMode("INR")}
               className={`px-3 py-1 rounded-xl transition ${
@@ -688,438 +698,10 @@ export const PayoutManagerView: React.FC = () => {
             </button>
           </div>
 
-          {/* Time Range Dropdown: [ 📅 All Time ▾ ] */}
-          <div className="relative">
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0B1322] border border-[#1E293B] text-xs font-semibold text-[#F8FAFC] shadow-sm cursor-pointer hover:border-[#3B82F6] transition">
-              <Calendar className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span>{timeRangeFilter}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#94A0B2]" />
-            </div>
-          </div>
-
-          {/* Refresh Button */}
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className="w-9 h-9 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#3B82F6] text-[#F8FAFC] flex items-center justify-center shadow-sm transition"
-            title="Refresh payout data"
-          >
-            <RefreshCw className={`w-4 h-4 text-[#3B82F6] ${loading ? "animate-spin" : ""}`} />
-          </button>
-
-          {/* MT5 Connected Status Pill */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B1322] border border-[#10B981]/40 text-xs font-mono font-medium text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-            <span>MT5: Connected</span>
-          </div>
-
-          {/* Notifications Bell */}
-          <div className="relative">
-            <button className="w-9 h-9 rounded-xl bg-[#0B1322] border border-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] flex items-center justify-center shadow-sm transition">
-              <Bell className="w-4 h-4" />
-            </button>
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#EF4444] text-[9px] font-bold text-white flex items-center justify-center border-2 border-[#080E1A]">
-              3
-            </span>
-          </div>
-
-          {/* User Profile Avatar */}
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#2563EB] to-[#38BDF8] text-white font-extrabold text-sm flex items-center justify-center shadow-[0_0_15px_rgba(37,99,235,0.4)] ring-2 ring-[#38BDF8]/40">
-            A
-          </div>
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-3.5 rounded-2xl bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={loadData} className="underline font-bold">Retry</button>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 2. TOP 3 LARGE GLOWING STAT CARDS WITH SPARKLINE WAVE CURVES               */}
-      {/* ========================================================================= */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {/* Card 1: Payout Received (Emerald Glow) */}
-        <div className="rounded-3xl p-6 bg-[#0B1A18]/80 border border-[#10B981]/70 shadow-[0_0_25px_rgba(16,185,129,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition-all duration-300">
-          <div className="flex items-start justify-between relative z-10">
-            <div className="flex items-center gap-3">
-              {/* Emerald Money Bag / Sack Icon */}
-              <div className="w-12 h-12 rounded-2xl bg-[#047857]/30 border border-[#10B981]/60 flex items-center justify-center text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.35)] shrink-0">
-                <DollarSign className="w-6 h-6 text-[#34D399]" />
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-[#94A0B2] block">Payout Received</span>
-                <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-0.5 tabular-nums">
-                  ₹{totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-end justify-between relative z-10">
-            <span className="text-xs font-mono font-bold text-[#10B981] flex items-center gap-1">
-              ↑ +12.5% <span className="text-[11px] font-normal text-[#94A0B2]">vs last period</span>
-            </span>
-
-            {/* Glowing Emerald Sparkline Wave */}
-            <div className="w-36 h-12 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 32" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="payout_wave_grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10B981" stopOpacity="0.4" />
-                    <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-                <path d="M0,24 C18,26 35,14 55,20 C75,26 85,8 100,6 L100,32 L0,32 Z" fill="url(#payout_wave_grad)" />
-                <path d="M0,24 C18,26 35,14 55,20 C75,26 85,8 100,6" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Expenses (Rose Red Glow) */}
-        <div className="rounded-3xl p-6 bg-[#1A0B14]/80 border border-[#F43F5E]/70 shadow-[0_0_25px_rgba(244,63,94,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition-all duration-300">
-          <div className="flex items-start justify-between relative z-10">
-            <div className="flex items-center gap-3">
-              {/* Rose Receipt Document Icon */}
-              <div className="w-12 h-12 rounded-2xl bg-[#BE123C]/30 border border-[#F43F5E]/60 flex items-center justify-center text-[#FB7185] shadow-[0_0_15px_rgba(244,63,94,0.35)] shrink-0">
-                <Receipt className="w-6 h-6 text-[#FB7185]" />
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-[#94A0B2] block">Expenses</span>
-                <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-0.5 tabular-nums">
-                  -₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-end justify-between relative z-10">
-            <span className="text-xs font-mono font-bold text-[#F43F5E] flex items-center gap-1">
-              ↓ -6.1% <span className="text-[11px] font-normal text-[#94A0B2]">vs last period</span>
-            </span>
-
-            {/* Glowing Rose Sparkline Wave */}
-            <div className="w-36 h-12 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 32" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="expense_wave_grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.4" />
-                    <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-                <path d="M0,16 C20,10 40,28 60,20 C80,14 90,26 100,24 L100,32 L0,32 Z" fill="url(#expense_wave_grad)" />
-                <path d="M0,16 C20,10 40,28 60,20 C80,14 90,26 100,24" fill="none" stroke="#F43F5E" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_rgba(244,63,94,0.6)]" />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Net Income (Purple Glow) */}
-        <div className="rounded-3xl p-6 bg-[#140D26]/80 border border-[#8B5CF6]/70 shadow-[0_0_25px_rgba(139,92,246,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition-all duration-300">
-          <div className="flex items-start justify-between relative z-10">
-            <div className="flex items-center gap-3">
-              {/* Purple Upward Trend Growth Icon */}
-              <div className="w-12 h-12 rounded-2xl bg-[#6D28D9]/30 border border-[#8B5CF6]/60 flex items-center justify-center text-[#C4B5FD] shadow-[0_0_15px_rgba(139,92,246,0.35)] shrink-0">
-                <TrendingUp className="w-6 h-6 text-[#C4B5FD]" />
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-[#94A0B2] block">Net Income</span>
-                <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-0.5 tabular-nums">
-                  -₹{Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-end justify-between relative z-10">
-            <span className="text-xs font-mono font-bold text-[#F43F5E] flex items-center gap-1">
-              ↓ -10.2% <span className="text-[11px] font-normal text-[#94A0B2]">vs last period</span>
-            </span>
-
-            {/* Glowing Purple Sparkline Wave */}
-            <div className="w-36 h-12 overflow-hidden">
-              <svg className="w-full h-full" viewBox="0 0 100 32" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="net_wave_grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.4" />
-                    <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-                <path d="M0,22 C20,26 45,10 65,18 C78,24 90,12 100,10 L100,32 L0,32 Z" fill="url(#net_wave_grad)" />
-                <path d="M0,22 C20,26 45,10 65,18 C78,24 90,12 100,10" fill="none" stroke="#8B5CF6" strokeWidth="2.5" strokeLinecap="round" className="drop-shadow-[0_0_8px_rgba(139,92,246,0.6)]" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 3. FINANCIAL FLOW OVERVIEW & RECENT ACTIVITY (TWO COLUMNS)                */}
-      {/* ========================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* ===================================================================== */}
-        {/* 3A. FINANCIAL FLOW OVERVIEW (7 COLS)                                 */}
-        {/* ===================================================================== */}
-        <div className="lg:col-span-7 rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md">
-          {/* Subtle Ambient Wave Background Graphic */}
-          <div className="absolute inset-0 pointer-events-none opacity-25">
-            <svg className="w-full h-full" viewBox="0 0 600 240" fill="none">
-              <path
-                d="M-20,180 C120,80 280,40 450,110 C540,150 580,90 620,80"
-                stroke="url(#flow_ambient_grad)"
-                strokeWidth="3"
-                fill="none"
-              />
-              <defs>
-                <linearGradient id="flow_ambient_grad" x1="0" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#0284C7" />
-                  <stop offset="0.3" stopColor="#06B6D4" />
-                  <stop offset="0.6" stopColor="#8B5CF6" />
-                  <stop offset="1" stopColor="#F59E0B" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-
-          {/* Header Row: Title + Time Toggle Pills [ 1M | 3M | 6M | 1Y ] */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#1E293B] relative z-10">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#0284C7]/20 text-[#38BDF8] flex items-center justify-center">
-                <BarChart2 className="w-4 h-4" />
-              </div>
-              <h3 className="text-sm font-bold text-[#F8FAFC]">Financial Flow Overview</h3>
-            </div>
-
-            {/* Time Toggle Pills */}
-            <div className="flex items-center bg-[#070D18] border border-[#1E293B] rounded-xl p-0.5 text-xs font-mono">
-              {(["1M", "3M", "6M", "1Y"] as const).map((win) => (
-                <button
-                  key={win}
-                  onClick={() => setFlowWindow(win)}
-                  className={`px-3 py-1 rounded-lg transition ${
-                    flowWindow === win
-                      ? "bg-[#2563EB] text-white font-bold shadow-[0_0_10px_rgba(37,99,235,0.4)]"
-                      : "text-[#94A0B2] hover:text-[#F8FAFC]"
-                  }`}
-                >
-                  {win}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 5 Connected Flow Nodes matching the mockup */}
-          <div className="grid grid-cols-5 gap-2 sm:gap-3 py-8 items-center text-center relative z-10">
-            {/* Node 1: Prop Firm Purchase */}
-            <div className="flex flex-col items-center group relative">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#0284C7]/25 border border-[#38BDF8]/60 flex items-center justify-center text-[#38BDF8] shadow-[0_0_20px_rgba(56,189,248,0.35)] transition-transform group-hover:scale-110">
-                <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 text-[#38BDF8]" />
-              </div>
-              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
-                Prop Firm<br />Purchase
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#38BDF8] mt-1 block">
-                $29.00
-              </span>
-
-              {/* Connecting Chevron */}
-              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#38BDF8]/50">
-                <ChevronRight className="w-4 h-4" />
-              </div>
-            </div>
-
-            {/* Node 2: Trading Performance */}
-            <div className="flex flex-col items-center group relative">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#059669]/25 border border-[#10B981]/60 flex items-center justify-center text-[#34D399] shadow-[0_0_20px_rgba(16,185,129,0.35)] transition-transform group-hover:scale-110">
-                <BarChart2 className="w-5 h-5 sm:w-6 sm:h-6 text-[#34D399]" />
-              </div>
-              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
-                Trading<br />Performance
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#34D399] mt-1 block">
-                $12,397.50
-              </span>
-
-              {/* Connecting Chevron */}
-              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#10B981]/50">
-                <ChevronRight className="w-4 h-4" />
-              </div>
-            </div>
-
-            {/* Node 3: Payout Received */}
-            <div className="flex flex-col items-center group relative">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#7C3AED]/25 border border-[#8B5CF6]/60 flex items-center justify-center text-[#C4B5FD] shadow-[0_0_20px_rgba(139,92,246,0.35)] transition-transform group-hover:scale-110">
-                <Wallet className="w-5 h-5 sm:w-6 sm:h-6 text-[#C4B5FD]" />
-              </div>
-              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
-                Payout<br />Received
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#C4B5FD] mt-1 block">
-                $12,397.50
-              </span>
-
-              {/* Connecting Chevron */}
-              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#8B5CF6]/50">
-                <ChevronRight className="w-4 h-4" />
-              </div>
-            </div>
-
-            {/* Node 4: Expenses */}
-            <div className="flex flex-col items-center group relative">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#E11D48]/25 border border-[#F43F5E]/60 flex items-center justify-center text-[#FB7185] shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-transform group-hover:scale-110">
-                <MinusCircle className="w-5 h-5 sm:w-6 sm:h-6 text-[#FB7185]" />
-              </div>
-              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
-                Expenses<br />&nbsp;
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#F43F5E] mt-1 block">
-                $38,961.50
-              </span>
-
-              {/* Connecting Chevron */}
-              <div className="absolute -right-3 top-6 -translate-y-1/2 z-20 hidden sm:flex text-[#F43F5E]/50">
-                <ChevronRight className="w-4 h-4" />
-              </div>
-            </div>
-
-            {/* Node 5: Net Result */}
-            <div className="flex flex-col items-center group">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#D97706]/25 border border-[#F59E0B]/60 flex items-center justify-center text-[#FCD34D] shadow-[0_0_20px_rgba(245,158,11,0.35)] transition-transform group-hover:scale-110">
-                <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-[#FCD34D]" />
-              </div>
-              <span className="text-[11px] font-medium text-[#94A0B2] mt-3 block leading-tight">
-                Net Result<br />&nbsp;
-              </span>
-              <span className="text-xs sm:text-sm font-extrabold font-mono text-[#FBBF24] mt-1 block">
-                -₹26,564.00
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* ===================================================================== */}
-        {/* 3B. RECENT ACTIVITY (5 COLS)                                         */}
-        {/* ===================================================================== */}
-        <div className="lg:col-span-5 rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md">
-          {/* Header Row: Lightning Icon + Title + View All */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#1E293B]">
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-[#F59E0B]" />
-              <h3 className="text-sm font-bold text-[#F8FAFC]">Recent Activity</h3>
-            </div>
-            <button
-              onClick={() => setLedgerFilter("ALL")}
-              className="text-xs font-semibold text-[#38BDF8] hover:text-[#60A5FA] flex items-center gap-1 transition"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Activity Feed Items */}
-          <div className="space-y-4 py-2">
-            {/* Item 1: Payout Received */}
-            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#059669]/20 border border-[#10B981]/40 flex items-center justify-center text-[#34D399] shrink-0">
-                  <Wallet className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#F8FAFC]">Payout Received</h4>
-                  <p className="text-[10px] text-[#94A0B2] font-mono mt-0.5">
-                    ₹12,397.50 • 22/10/2026 - 21:45
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/30">
-                +₹12,397.50
-              </span>
-            </div>
-
-            {/* Item 2: Expense Recorded */}
-            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#BE123C]/20 border border-[#F43F5E]/40 flex items-center justify-center text-[#FB7185] shrink-0">
-                  <Receipt className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#F8FAFC]">Expense Recorded</h4>
-                  <p className="text-[10px] text-[#94A0B2] font-mono mt-0.5">
-                    ₹38,961.50 • 22/11/2026 - 15:30
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#F43F5E]/20 text-[#FB7185] border border-[#F43F5E]/30">
-                -₹38,961.50
-              </span>
-            </div>
-
-            {/* Item 3: Account Update */}
-            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#1E40AF]/20 border border-[#3B82F6]/40 flex items-center justify-center text-[#60A5FA] shrink-0">
-                  <Info className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#F8FAFC]">Account Update</h4>
-                  <p className="text-[10px] text-[#94A0B2] mt-0.5">
-                    Prop Firm Journey Tracker
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#2563EB]/20 text-[#60A5FA] border border-[#2563EB]/30">
-                Info
-              </span>
-            </div>
-
-            {/* Item 4: Performance Updated */}
-            <div className="flex items-center justify-between gap-3 p-2 rounded-2xl hover:bg-[#1E293B]/30 transition">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#047857]/20 border border-[#10B981]/40 flex items-center justify-center text-[#34D399] shrink-0">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#F8FAFC]">Performance Updated</h4>
-                  <p className="text-[10px] text-[#94A0B2] mt-0.5">
-                    Analytics data refreshed
-                  </p>
-                </div>
-              </div>
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-[#0E7490]/20 text-[#22D3EE] border border-[#06B6D4]/30">
-                System
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* 4. REAL PAYOUT GATEWAYS WITH 1-CLICK HIDE/UNHIDE TOGGLE                  */}
-      {/* ========================================================================= */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#94A0B2] flex items-center gap-1.5">
-              <Wallet className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span>Official Payout Gateways (Rise Works &amp; Binance)</span>
-            </span>
-            <span
-              className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${
-                showWallets
-                  ? "bg-[#10B981]/15 text-[#34D399] border-[#10B981]/30"
-                  : "bg-[#1E293B] text-[#94A0B2] border-[#1E293B]"
-              }`}
-            >
-              {showWallets ? "VISIBLE" : "HIDDEN"}
-            </span>
-          </div>
-
+          {/* Hide / Unhide Wallets Toggle Button */}
           <button
             onClick={toggleWallets}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] transition shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] transition shadow-sm"
           >
             {showWallets ? (
               <>
@@ -1133,112 +715,544 @@ export const PayoutManagerView: React.FC = () => {
               </>
             )}
           </button>
+
+          {/* Refresh Button */}
+          <button
+            onClick={loadData}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] transition shadow-sm"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-[#38BDF8] ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+
+          {/* Request Payout Button */}
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold transition shadow-[0_0_15px_rgba(37,99,235,0.4)]"
+          >
+            <Send className="w-3.5 h-3.5 text-white" />
+            <span>Request Payout</span>
+          </button>
         </div>
+      </div>
 
-        {showWallets ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Rise Works Wallet */}
-            <div className="bg-[#0B1322]/90 border border-[#1E293B] hover:border-[#38BDF8]/60 rounded-3xl p-5 flex flex-col justify-between shadow-xl transition">
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#1E40AF]/30 border border-[#38BDF8]/50 flex items-center justify-center font-bold text-[#38BDF8] font-mono text-sm shadow-[0_0_12px_rgba(56,189,248,0.25)]">
-                      RISE
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-1.5">
-                        Rise Works Payout Wallet
-                        <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-                      </h3>
-                      <p className="text-[10px] text-[#94A0B2] font-mono">Contractor Payout Rail · USD / EUR / Crypto</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30 font-semibold">
-                    ACTIVE GATEWAY
-                  </span>
-                </div>
-                <p className="text-xs text-[#94A0B2] mt-3 leading-relaxed">
-                  Official contractor payout rail used by prop firms for direct Indian bank wire. Payout of <strong className="text-[#34D399]">$145.00 (₹12,397.50)</strong> realized here.
-                </p>
-              </div>
+      {error && (
+        <div className="p-3.5 rounded-2xl bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-center justify-between">
+          <span>{error}</span>
+          <button onClick={loadData} className="underline font-bold">Retry</button>
+        </div>
+      )}
 
-              <div className="mt-4 pt-3 border-t border-[#1E293B] flex items-center justify-between">
-                <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: app.rise.works</span>
-                <a
-                  href="https://app.rise.works"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                >
-                  <span>Open Rise Wallet</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
+      {/* ========================================================================= */}
+      {/* 2. REAL INR CASHFLOW & BANK SETTLEMENT (MATCHING SCREENSHOT 2)            */}
+      {/* ========================================================================= */}
+      <div className="rounded-3xl p-6 bg-[#070D18]/90 border border-[#1E40AF]/60 shadow-[0_0_30px_rgba(30,64,175,0.25)] space-y-5 backdrop-blur-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E293B]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#0284C7]/20 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8] shadow-[0_0_15px_rgba(56,189,248,0.25)] font-bold text-lg font-mono">
+              ₹
             </div>
-
-            {/* Binance Crypto Wallet */}
-            <div className="bg-[#0B1322]/90 border border-[#1E293B] hover:border-[#F59E0B]/60 rounded-3xl p-5 flex flex-col justify-between shadow-xl transition">
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#B45309]/30 border border-[#F59E0B]/50 flex items-center justify-center font-bold text-[#FBBF24] font-mono text-sm shadow-[0_0_12px_rgba(245,158,11,0.25)]">
-                      BINANCE
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-1.5">
-                        Binance Funding &amp; Spot Wallet
-                        <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-                      </h3>
-                      <p className="text-[10px] text-[#94A0B2] font-mono">USDT / USDC Multi-Chain · Sub-Second Receipt</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/30 font-semibold">
-                    CRYPTO DIRECT
-                  </span>
-                </div>
-                <p className="text-xs text-[#94A0B2] mt-3 leading-relaxed">
-                  Instant crypto withdrawal destination for prop payouts via USDT with immediate P2P bank liquidation in Indian Rupees.
-                </p>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-extrabold text-[#F8FAFC] tracking-tight">
+                  Real INR Cashflow &amp; Bank Settlement (Indian Rupees - ₹)
+                </h3>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30">
+                  REAL BANK LEDGER
+                </span>
               </div>
-
-              <div className="mt-4 pt-3 border-t border-[#1E293B] flex items-center justify-between">
-                <span className="text-[11px] font-mono text-[#94A0B2]">Official Portal: binance.com/wallet</span>
-                <a
-                  href="https://www.binance.com/en/my/wallet/overview"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 bg-[#F59E0B] hover:bg-[#D97706] text-black font-semibold rounded-xl text-xs font-mono flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(245,158,11,0.4)]"
-                >
-                  <span>Open Binance Wallet</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
+              <p className="text-xs text-[#94A0B2] mt-0.5">
+                Exact Indian Rupees credited to bank account vs. spent on challenge purchases from Prop_Firm_Journey_Tracker.xlsx
+              </p>
             </div>
           </div>
-        ) : (
+
+          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#0B1322] border border-[#10B981]/30 self-start sm:self-auto">
+            <span className="text-[10px] font-mono text-[#94A0B2] uppercase">EXCEL FX PEG</span>
+            <span className="text-xs font-mono font-bold text-[#34D399]">₹85.50 / USD</span>
+          </div>
+        </div>
+
+        {/* 3 Master Cards: PAYOUT RECEIVED | EXPENSES | NET INCOME */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Card 1: Payout Received (Cyan Glow) */}
+          <div className="rounded-2xl p-5 bg-[#0B1A18]/90 border border-[#06B6D4]/70 shadow-[0_0_20px_rgba(6,182,212,0.25)] flex flex-col justify-between group hover:scale-[1.01] transition duration-300">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono font-bold uppercase text-[#22D3EE] tracking-wider">
+                  PAYOUT RECEIVED
+                </span>
+                <div className="w-7 h-7 rounded-lg bg-[#0891B2]/20 border border-[#06B6D4]/40 flex items-center justify-center text-[#22D3EE]">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <p className="text-[11px] text-[#94A0B2] mt-1">Realized in Bank Account</p>
+              <p className="text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-3">
+                ₹{totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+
+            <div className="mt-5 pt-3 border-t border-[#1E293B]/80 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-[#94A0B2]">Net USD Received:</span>
+                <span className="font-bold text-white">${totalReceivedUsd.toFixed(2)} USD</span>
+              </div>
+              <p className="text-[10px] text-[#94A0B2] leading-tight">
+                Account #278960 funded payout credited via Rise Works on 22 Oct 2026.
+              </p>
+            </div>
+          </div>
+
+          {/* Card 2: Expenses (Pink/Rose Glow) */}
+          <div className="rounded-2xl p-5 bg-[#1A0B14]/90 border border-[#F43F5E]/70 shadow-[0_0_20px_rgba(244,63,94,0.25)] flex flex-col justify-between group hover:scale-[1.01] transition duration-300">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono font-bold uppercase text-[#FB7185] tracking-wider">
+                  EXPENSES
+                </span>
+                <div className="w-7 h-7 rounded-lg bg-[#E11D48]/20 border border-[#F43F5E]/40 flex items-center justify-center text-[#FB7185]">
+                  <Receipt className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <p className="text-[11px] text-[#94A0B2] mt-1">Account Purchases &amp; Bundles</p>
+              <p className="text-3xl font-extrabold text-[#FB7185] font-mono tracking-tight mt-3">
+                -₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+
+            <div className="mt-5 pt-3 border-t border-[#1E293B]/80 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-[#94A0B2]">Total USD Invested:</span>
+                <span className="font-bold text-[#FB7185]">-${totalExpensesUsd.toFixed(2)} USD</span>
+              </div>
+              <p className="text-[10px] text-[#94A0B2] leading-tight">
+                20 accounts across NYS Markets, PipFarm, Next Level Funded &amp; BrightFunded.
+              </p>
+            </div>
+          </div>
+
+          {/* Card 3: Net Income (Purple Glow) */}
+          <div className="rounded-2xl p-5 bg-[#140D26]/90 border border-[#8B5CF6]/70 shadow-[0_0_20px_rgba(139,92,246,0.25)] flex flex-col justify-between group hover:scale-[1.01] transition duration-300">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono font-bold uppercase text-[#C4B5FD] tracking-wider">
+                  NET INCOME
+                </span>
+                <div className="w-7 h-7 rounded-lg bg-[#6D28D9]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#C4B5FD]">
+                  <Wallet className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <p className="text-[11px] text-[#94A0B2] mt-1">Payout Received – Expenses</p>
+              <p className="text-3xl font-extrabold text-[#C4B5FD] font-mono tracking-tight mt-3">
+                -₹{Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+
+            <div className="mt-5 pt-3 border-t border-[#1E293B]/80 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-[#94A0B2]">Net Realized USD:</span>
+                <span className="font-bold text-[#F43F5E]">-${Math.abs(netIncomeUsd).toFixed(2)} USD</span>
+              </div>
+              <p className="text-[10px] text-[#94A0B2] leading-tight">
+                Exact calculation: ₹{totalReceivedInr.toLocaleString(undefined, { minimumFractionDigits: 2 })} received - ₹{totalExpensesInr.toLocaleString(undefined, { minimumFractionDigits: 2 })} spent = -₹{Math.abs(netIncomeInr).toLocaleString(undefined, { minimumFractionDigits: 2 })} net.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 3. PROP FIRM FINANCIAL FLOW SEQUENCE (MATCHING SCREENSHOT 1)              */}
+      {/* ========================================================================= */}
+      <div className="rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] space-y-5 backdrop-blur-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E293B]">
+          <div className="flex items-center gap-2.5">
+            <h3 className="text-sm font-extrabold text-[#F8FAFC] tracking-wider uppercase">
+              ( PROP FIRM FINANCIAL FLOW SEQUENCE )
+            </h3>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30">
+              REAL JOURNEY DATA
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-mono text-[#94A0B2]">
+            <span>Mode : Dual (USD &amp; INR)</span>
+            <Repeat className="w-3.5 h-3.5 text-[#38BDF8]" />
+          </div>
+        </div>
+
+        {/* 5 Connected Step Cards with Chevrons */}
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-stretch relative">
+          {/* Step 1: TRADING PROFIT */}
+          <div className="rounded-2xl p-4 bg-[#0B1B2B]/90 border border-[#38BDF8]/60 shadow-[0_0_20px_rgba(56,189,248,0.25)] flex flex-col justify-between relative group hover:scale-[1.02] transition">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-xl bg-[#0284C7]/20 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8]">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <span className="text-[10px] font-mono font-bold text-[#38BDF8] uppercase tracking-wider">
+                  TRADING PROFIT
+                </span>
+                <div className="w-4 h-4 rounded-full border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-white font-mono mt-3 tabular-nums">$200.00</p>
+              <p className="text-[10px] font-mono font-bold text-[#34D399] mt-0.5">
+                ↑ +$199.00 <span className="ml-1">+199%</span>
+              </p>
+              <p className="text-[10px] text-[#94A0B2] mt-1">Realized account gains so far</p>
+            </div>
+
+            {/* Glowing Sparkline Wave */}
+            <div className="w-full h-8 mt-3 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <path d="M0,18 C25,20 40,8 70,14 85,18 95,6 100,4 L100,24 L0,24 Z" fill="rgba(56,189,248,0.15)" />
+                <path d="M0,18 C25,20 40,8 70,14 85,18 95,6 100,4" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            {/* Connecting Chevron (desktop) */}
+            <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 z-20 hidden md:flex text-[#38BDF8]/60">
+              <ChevronRight className="w-4 h-4" />
+            </div>
+          </div>
+
+          {/* Step 2: PROFIT SPLIT */}
+          <div className="rounded-2xl p-4 bg-[#0A1F1C]/90 border border-[#10B981]/60 shadow-[0_0_20px_rgba(16,185,129,0.25)] flex flex-col justify-between relative group hover:scale-[1.02] transition">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-xl bg-[#047857]/20 border border-[#10B981]/40 flex items-center justify-center text-[#34D399]">
+                  <Coins className="w-4 h-4" />
+                </div>
+                <span className="text-[10px] font-mono font-bold text-[#34D399] uppercase tracking-wider">
+                  PROFIT SPLIT
+                </span>
+                <div className="w-4 h-4 rounded-full border border-[#10B981]/40 flex items-center justify-center text-[#34D399]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-white font-mono mt-3 tabular-nums">$160.00</p>
+              <p className="text-[10px] font-mono font-bold text-[#34D399] mt-0.5">
+                ↑ +$160.00 <span className="ml-1">+100%</span>
+              </p>
+              <p className="text-[10px] text-[#94A0B2] mt-1">Your share of profit</p>
+            </div>
+
+            {/* Glowing Sparkline Wave */}
+            <div className="w-full h-8 mt-3 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <path d="M0,20 C30,22 45,10 75,12 85,15 95,5 100,3 L100,24 L0,24 Z" fill="rgba(16,185,129,0.15)" />
+                <path d="M0,20 C30,22 45,10 75,12 85,15 95,5 100,3" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            {/* Connecting Chevron (desktop) */}
+            <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 z-20 hidden md:flex text-[#10B981]/60">
+              <ChevronRight className="w-4 h-4" />
+            </div>
+          </div>
+
+          {/* Step 3: PAYOUT RECEIVED */}
+          <div className="rounded-2xl p-4 bg-[#140D26]/90 border border-[#8B5CF6]/60 shadow-[0_0_20px_rgba(139,92,246,0.25)] flex flex-col justify-between relative group hover:scale-[1.02] transition">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-xl bg-[#6D28D9]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#C4B5FD]">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <span className="text-[10px] font-mono font-bold text-[#C4B5FD] uppercase tracking-wider">
+                  PAYOUT RECEIVED
+                </span>
+                <div className="w-4 h-4 rounded-full border border-[#8B5CF6]/40 flex items-center justify-center text-[#C4B5FD]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-white font-mono mt-3 tabular-nums">$145.00</p>
+              <p className="text-[10px] font-mono font-bold text-[#34D399] mt-0.5">
+                ↑ +$145.00 <span className="ml-1">+100%</span>
+              </p>
+              <p className="text-[10px] text-[#94A0B2] mt-1">Received in bank</p>
+            </div>
+
+            {/* Glowing Sparkline Wave */}
+            <div className="w-full h-8 mt-3 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <path d="M0,16 C20,22 50,8 70,16 85,20 95,8 100,6 L100,24 L0,24 Z" fill="rgba(139,92,246,0.15)" />
+                <path d="M0,16 C20,22 50,8 70,16 85,20 95,8 100,6" fill="none" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            {/* Connecting Chevron (desktop) */}
+            <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 z-20 hidden md:flex text-[#8B5CF6]/60">
+              <ChevronRight className="w-4 h-4" />
+            </div>
+          </div>
+
+          {/* Step 4: EXPENSES */}
+          <div className="rounded-2xl p-4 bg-[#231208]/90 border border-[#F59E0B]/60 shadow-[0_0_20px_rgba(245,158,11,0.25)] flex flex-col justify-between relative group hover:scale-[1.02] transition">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-xl bg-[#B45309]/20 border border-[#F59E0B]/40 flex items-center justify-center text-[#FBBF24]">
+                  <ShieldAlert className="w-4 h-4" />
+                </div>
+                <span className="text-[10px] font-mono font-bold text-[#FBBF24] uppercase tracking-wider">
+                  EXPENSES
+                </span>
+                <div className="w-4 h-4 rounded-full border border-[#F59E0B]/40 flex items-center justify-center text-[#FBBF24]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-[#F43F5E] font-mono mt-3 tabular-nums">-$455.69</p>
+              <p className="text-[10px] font-mono font-bold text-[#F43F5E] mt-0.5">
+                ↓ -$455.69 <span className="ml-1">-100%</span>
+              </p>
+              <p className="text-[10px] text-[#94A0B2] mt-1">Total expenses</p>
+            </div>
+
+            {/* Glowing Sparkline Wave */}
+            <div className="w-full h-8 mt-3 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <path d="M0,12 C25,18 45,6 70,16 85,22 95,14 100,12 L100,24 L0,24 Z" fill="rgba(245,158,11,0.15)" />
+                <path d="M0,12 C25,18 45,6 70,16 85,22 95,14 100,12" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+
+            {/* Connecting Chevron (desktop) */}
+            <div className="absolute -right-2.5 top-1/2 -translate-y-1/2 z-20 hidden md:flex text-[#F59E0B]/60">
+              <ChevronRight className="w-4 h-4" />
+            </div>
+          </div>
+
+          {/* Step 5: NET INCOME */}
+          <div className="rounded-2xl p-4 bg-[#210910]/90 border border-[#F43F5E]/60 shadow-[0_0_20px_rgba(244,63,94,0.25)] flex flex-col justify-between relative group hover:scale-[1.02] transition">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-xl bg-[#BE123C]/20 border border-[#F43F5E]/40 flex items-center justify-center text-[#FB7185]">
+                  <PiggyBank className="w-4 h-4" />
+                </div>
+                <span className="text-[10px] font-mono font-bold text-[#FB7185] uppercase tracking-wider">
+                  NET INCOME
+                </span>
+                <div className="w-4 h-4 rounded-full border border-[#F43F5E]/40 flex items-center justify-center text-[#FB7185]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F43F5E]" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-[#F43F5E] font-mono mt-3 tabular-nums">-$310.69</p>
+              <p className="text-[10px] font-mono font-bold text-[#F43F5E] mt-0.5">
+                ↓ -$310.69 <span className="ml-1">-100%</span>
+              </p>
+              <p className="text-[10px] text-[#94A0B2] mt-1">Final earnings</p>
+            </div>
+
+            {/* Glowing Sparkline Wave */}
+            <div className="w-full h-8 mt-3 overflow-hidden">
+              <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                <path d="M0,8 C25,16 50,6 70,18 85,24 95,16 100,14 L100,24 L0,24 Z" fill="rgba(244,63,94,0.15)" />
+                <path d="M0,8 C25,16 50,6 70,18 85,24 95,16 100,14" fill="none" stroke="#F43F5E" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 4. OFFICIAL PAYOUT GATEWAYS (MATCHING SCREENSHOT 1)                       */}
+      {/* ========================================================================= */}
+      <div className="space-y-3">
+        <div className="p-4 rounded-2xl bg-[#0B1322]/90 border border-[#1E293B] shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-[#0284C7]/20 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8]">
+              <Wallet className="w-4 h-4" />
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+                OFFICIAL PAYOUT GATEWAYS (RISE WORKS &amp; FINANCE)
+              </span>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#1E293B] text-[#94A0B2] border border-[#334155] flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                <span>LOCKED</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleWallets}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#070D18] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] transition shadow-sm"
+            >
+              {showWallets ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5 text-[#F43F5E]" />
+                  <span>Hide Wallets</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5 text-[#34D399]" />
+                  <span>Unhide Wallets</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Info Bar when Wallets are hidden */}
+        {!showWallets && (
           <div className="p-3.5 rounded-2xl bg-[#0B1322]/80 border border-[#1E293B] flex items-center justify-between text-xs text-[#94A0B2]">
             <div className="flex items-center gap-2">
-              <EyeOff className="w-4 h-4 text-[#94A0B2]" />
-              <span>Rise Works Payout Wallet &amp; Binance Funding &amp; Spot Wallet are hidden.</span>
+              <Info className="w-4 h-4 text-[#38BDF8]" />
+              <span>Rise Works Payout Wallet &amp; Finance Funding &amp; Spot Wallet are hidden.</span>
             </div>
             <button
               onClick={toggleWallets}
-              className="px-3 py-1 rounded-xl bg-[#1E293B] hover:bg-[#334155] text-[#38BDF8] font-semibold flex items-center gap-1 transition"
+              className="px-3 py-1 rounded-xl bg-[#1E293B] hover:bg-[#334155] text-[#38BDF8] font-semibold flex items-center gap-1 transition text-xs"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Unhide Wallets</span>
             </button>
           </div>
         )}
+
+        {/* 3 Gateway Cards matching Screenshot 1 */}
+        {showWallets && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Gateway Card 1: Rise Works Payout */}
+            <div className="rounded-2xl p-5 bg-[#081714]/90 border border-[#10B981]/60 shadow-[0_0_20px_rgba(16,185,129,0.2)] flex flex-col justify-between group hover:scale-[1.01] transition">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-[#047857]/30 border border-[#10B981]/50 flex items-center justify-center text-[#34D399]">
+                      <CheckCircle2 className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-[#F8FAFC]">Rise Works Payout</h4>
+                      <p className="text-[10px] text-[#94A0B2] font-mono">Contractor Payout Rail</p>
+                    </div>
+                  </div>
+                  <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+                </div>
+
+                <div className="mt-4">
+                  <div className="flex items-baseline gap-2">
+                    <p className="text-2xl font-extrabold text-[#34D399] font-mono">+12,397.50 USD</p>
+                  </div>
+                  <p className="text-xs text-[#94A0B2] font-mono mt-0.5">(≈ ₹1,13,287.50)</p>
+                  <p className="text-xs text-[#34D399] font-medium mt-1">Payouts are enabled in bank</p>
+                </div>
+              </div>
+
+              {/* Sparkline wave */}
+              <div className="w-full h-8 mt-4 overflow-hidden">
+                <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                  <path d="M0,18 C25,22 45,12 70,16 85,18 95,8 100,6 L100,24 L0,24 Z" fill="rgba(16,185,129,0.15)" />
+                  <path d="M0,18 C25,22 45,12 70,16 85,18 95,8 100,6" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Gateway Card 2: Rise Works (Balance) */}
+            <div className="rounded-2xl p-5 bg-[#1C1408]/90 border border-[#F59E0B]/60 shadow-[0_0_20px_rgba(245,158,11,0.2)] flex flex-col justify-between group hover:scale-[1.01] transition">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-[#B45309]/30 border border-[#F59E0B]/50 flex items-center justify-center text-[#FBBF24]">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-[#F8FAFC]">Rise Works (Balance)</h4>
+                      <p className="text-[10px] text-[#94A0B2] font-mono">Settlement Pool</p>
+                    </div>
+                  </div>
+                  <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+                </div>
+
+                <div className="mt-4">
+                  <div className="flex items-baseline gap-2">
+                    <p className="text-2xl font-extrabold text-[#FBBF24] font-mono">+17,188.00 USD</p>
+                  </div>
+                  <p className="text-xs text-[#94A0B2] font-mono mt-0.5">(≈ ₹1,48,037.20)</p>
+                  <p className="text-xs text-[#FCD34D] font-medium mt-1">Interest Funds (Account Target)</p>
+                </div>
+              </div>
+
+              {/* Sparkline wave */}
+              <div className="w-full h-8 mt-4 overflow-hidden">
+                <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                  <path d="M0,14 C25,18 45,8 70,18 85,22 95,10 100,8 L100,24 L0,24 Z" fill="rgba(245,158,11,0.15)" />
+                  <path d="M0,14 C25,18 45,8 70,18 85,22 95,10 100,8" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Gateway Card 3: RISE Wallet Account */}
+            <div className="rounded-2xl p-5 bg-[#091526]/90 border border-[#38BDF8]/60 shadow-[0_0_20px_rgba(56,189,248,0.2)] flex flex-col justify-between group hover:scale-[1.01] transition">
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-[#0284C7]/30 border border-[#38BDF8]/50 flex items-center justify-center text-[#38BDF8]">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-[#F8FAFC]">RISE Wallet Account</h4>
+                      <p className="text-[10px] text-[#94A0B2] font-mono">Dedicated Trader Rail</p>
+                    </div>
+                  </div>
+                  <span className="w-2 h-2 rounded-full bg-[#38BDF8] animate-pulse" />
+                </div>
+
+                <div className="mt-4">
+                  <p className="text-xl font-extrabold text-[#38BDF8] font-mono">NYS #2888091 (Live)</p>
+                  <p className="text-xs text-[#94A0B2] font-mono mt-0.5">Automated Daily Sync</p>
+                  <p className="text-xs text-[#60A5FA] font-medium mt-1">1-Day payout cycle active</p>
+                </div>
+              </div>
+
+              {/* Sparkline wave */}
+              <div className="w-full h-8 mt-4 overflow-hidden">
+                <svg className="w-full h-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+                  <path d="M0,20 C30,22 50,14 70,18 85,16 95,10 100,8 L100,24 L0,24 Z" fill="rgba(56,189,248,0.15)" />
+                  <path d="M0,20 C30,22 50,14 70,18 85,16 95,10 100,8" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
-      {/* 5. COMPLETE 20-ACCOUNT EXCEL JOURNEY & PURCHASE EXPENSE LEDGER            */}
+      {/* 5. WITHDRAWAL STATUS & BANK SETTLEMENT BANNER (MATCHING SCREENSHOT 1)      */}
       {/* ========================================================================= */}
-      <div className="p-6 rounded-3xl bg-[#0B1322]/90 border border-[#1E293B] space-y-4 shadow-[0_8px_30px_rgb(0,0,0,0.5)]">
+      <div className="rounded-2xl p-4 bg-[#0B1322] border border-[#1E40AF]/60 shadow-[0_0_20px_rgba(30,64,175,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#1E40AF]/20 border border-[#3B82F6]/40 flex items-center justify-center text-[#60A5FA] shrink-0">
+            <Landmark className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-[10px] font-mono uppercase font-bold text-[#38BDF8] tracking-wider block">
+              WITHDRAWAL STATUS &amp; BANK SETTLEMENT
+            </span>
+            <p className="text-xs sm:text-sm font-extrabold text-[#F8FAFC] font-mono mt-0.5">
+              Account #211948 <span className="text-[#94A0B2] mx-1.5">•</span> $200 USD{" "}
+              <span className="text-[#34D399] font-bold mx-1.5">(Net Received: $145 / ₹12,397.50 INR)</span>
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setLedgerFilter("PAID")}
+          className="px-4 py-2 rounded-xl bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FCD34D] text-xs font-semibold flex items-center gap-1.5 transition self-start sm:self-auto"
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>View Details →</span>
+        </button>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 6. COMPLETE 20-ACCOUNT EXCEL JOURNEY & PURCHASE EXPENSE LEDGER            */}
+      {/* ========================================================================= */}
+      <div className="p-6 rounded-3xl bg-[#0B1322]/90 border border-[#1E293B] space-y-4 shadow-[0_8px_30px_rgb(0,0,0,0.5)] backdrop-blur-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E293B]">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-sm font-bold text-[#F8FAFC]">
                 All Account Purchases &amp; Challenge Expense Ledger (Excel Master Data)
               </h3>
@@ -1252,7 +1266,7 @@ export const PayoutManagerView: React.FC = () => {
           </div>
 
           {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 bg-[#070D18] p-1 rounded-xl border border-[#1E293B] text-xs font-mono">
+          <div className="flex items-center gap-1.5 bg-[#070D18] p-1 rounded-xl border border-[#1E293B] text-xs font-mono self-start sm:self-auto">
             {(["ALL", "NYS", "OTHER", "PAID", "ACTIVE"] as const).map((cat) => (
               <button
                 key={cat}
@@ -1349,7 +1363,7 @@ export const PayoutManagerView: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 6. REQUEST PAYOUT MODAL                                                   */}
+      {/* 7. REQUEST PAYOUT MODAL                                                   */}
       {/* ========================================================================= */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
