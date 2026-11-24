@@ -35,22 +35,27 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Title & Safety Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-[#F3F6FB] tracking-tight">System Configuration & Safety</h2>
-          <p className="text-xs text-[#94A0B2] mt-0.5">
-            Windows desktop runtime parameters, database engines, and safety enforcement
-          </p>
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#1E40AF]/20 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8] shadow-[0_0_25px_rgba(56,189,248,0.25)] shrink-0">
+            <Settings className="w-6 h-6 text-[#38BDF8]" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">System Configuration &amp; Safety</h2>
+            <p className="text-xs text-[#94A0B2] mt-0.5">
+              Windows desktop runtime parameters, database engines, and institutional safety enforcement.
+            </p>
+          </div>
         </div>
 
-        <div className="px-3 py-1.5 bg-[#FF647C]/15 text-[#FF647C] border border-[#FF647C]/30 rounded-lg text-xs font-mono font-bold flex items-center gap-2">
+        <div className="px-3.5 py-1.5 bg-[#F43F5E]/15 text-[#FB7185] border border-[#F43F5E]/40 rounded-xl text-xs font-mono font-bold flex items-center gap-2 shadow-[0_0_15px_rgba(244,63,94,0.25)]">
           <Lock className="w-3.5 h-3.5" />
           <span>LIVE EXECUTION PERMANENTLY DISABLED</span>
         </div>
       </div>
 
       {/* Settings Navigation Tabs */}
-      <div className="flex items-center space-x-2 border-b border-[#293343] pb-3 text-xs">
+      <div className="flex items-center space-x-2 border-b border-[#1E293B] pb-3 text-xs overflow-x-auto">
         {[
           { id: "system" as const, label: "System Health & Architecture", icon: Cpu },
           { id: "safety" as const, label: "Safety Assertions & Gates", icon: Lock },
@@ -63,10 +68,10 @@ export const SettingsView: React.FC = () => {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`flex items-center space-x-2 px-3.5 py-2 rounded-lg font-semibold transition ${
+              className={`flex items-center space-x-2 px-4 py-2 rounded-xl font-semibold transition ${
                 isActive
-                  ? "bg-[#4F8CFF]/15 text-[#4F8CFF] border border-[#4F8CFF]/30 shadow-sm"
-                  : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#151B24]"
+                  ? "bg-[#2563EB] text-white shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : "text-[#94A0B2] hover:text-[#F8FAFC] hover:bg-[#0B1322]"
               }`}
             >
               <Icon className="w-4 h-4" />

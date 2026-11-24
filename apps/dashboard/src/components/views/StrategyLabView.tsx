@@ -14,6 +14,8 @@ import {
   RefreshCw,
   Plus,
   X,
+  ArrowRight,
+  Zap,
 } from "lucide-react";
 import { Strategy } from "@/types";
 import { fetchApi } from "@/lib/api";
@@ -83,7 +85,6 @@ export const StrategyLabView: React.FC = () => {
     }
   };
 
-  // Helper metadata based on strategy names
   const getStrategyMeta = (strat: Strategy) => {
     const latestVersion = strat.versions?.[0];
     let params: any = {};
@@ -100,7 +101,8 @@ export const StrategyLabView: React.FC = () => {
       type: isGold ? "Session Breakout" : isTrend ? "Trend Following" : "Prop-Safe Intraday",
       instrument: isGold ? "XAUUSD · M15" : isTrend ? "NAS100 · H1" : "EURUSD · M5",
       status: isGold ? "ACTIVE" : isTrend ? "FORWARD TEST" : "RESEARCH",
-      statusColor: isGold ? "#36D399" : isTrend ? "#A78BFA" : "#4F8CFF",
+      statusColor: isGold ? "#10B981" : isTrend ? "#8B5CF6" : "#38BDF8",
+      glowColor: isGold ? "rgba(16,185,129,0.25)" : isTrend ? "rgba(139,92,246,0.25)" : "rgba(56,189,248,0.25)",
       winRate: isGold ? "58.4%" : isTrend ? "44.2%" : "63.7%",
       pf: isGold ? "1.71" : isTrend ? "1.96" : "1.48",
       drawdown: isGold ? "5.2%" : isTrend ? "7.9%" : "3.6%",
@@ -117,42 +119,55 @@ export const StrategyLabView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header matching Slide 08 / 11 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-[#F3F6FB] tracking-tight">Strategy Lab</h2>
-          <p className="text-xs text-[#94A0B2] mt-0.5">
-            {strategies.length} core institutional strategies registered · Sandboxed backtest & forward test verification
-          </p>
+      {/* ========================================================================= */}
+      {/* 1. TOP HEADER & CONTROLS (MATCHING CYBER GLASSMORPHISM)                    */}
+      {/* ========================================================================= */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        {/* Left: Glowing Purple FlaskConical Icon + Title + Subtitle */}
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#6D28D9]/50 via-[#7C3AED]/30 to-[#8B5CF6]/10 border border-[#8B5CF6]/50 flex items-center justify-center text-[#C4B5FD] shadow-[0_0_25px_rgba(139,92,246,0.35)] shrink-0">
+            <FlaskConical className="w-6 h-6 text-[#C4B5FD]" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">Strategy Lab &amp; Research</h2>
+            <p className="text-xs text-[#94A0B2] mt-0.5">
+              {strategies.length} core institutional strategies registered · Sandboxed backtest &amp; forward test verification.
+            </p>
+          </div>
         </div>
-        <div className="flex items-center space-x-2">
+
+        {/* Right: Controls (Refresh & New Strategy) */}
+        <div className="flex items-center flex-wrap gap-2.5">
           <button
             onClick={loadStrategies}
             disabled={loading}
-            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#151B24] border border-[#293343] hover:border-[#4F8CFF] text-xs font-semibold text-[#F3F6FB] transition"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-xs font-semibold text-[#F8FAFC] transition shadow-sm"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#4F8CFF] ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#38BDF8] ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
           </button>
+
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-xs font-semibold text-white shadow-sm transition"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold transition shadow-[0_0_15px_rgba(37,99,235,0.4)]"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 text-white" />
             <span>New Strategy</span>
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-[#FF647C]/10 border border-[#FF647C]/30 text-xs text-[#FF647C] flex items-center justify-between">
+        <div className="p-3.5 rounded-2xl bg-[#F43F5E]/10 border border-[#F43F5E]/30 text-xs text-[#F43F5E] flex items-center justify-between">
           <span>{error}</span>
           <button onClick={loadStrategies} className="underline font-bold">Retry</button>
         </div>
       )}
 
-      {/* 3 Strategy Cards matching Slide 08 / 11 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* ========================================================================= */}
+      {/* 2. STRATEGY CARDS WITH NEON SPARKLINE CURVES                              */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {strategies.map((strat) => {
           const meta = getStrategyMeta(strat);
           const isSelected = selectedStrategy?.id === strat.id;
@@ -161,41 +176,38 @@ export const StrategyLabView: React.FC = () => {
             <div
               key={strat.id}
               onClick={() => setSelectedStrategy(strat)}
-              className={`p-5 rounded-xl bg-[#151B24] border transition cursor-pointer space-y-4 shadow-sm ${
+              className={`rounded-3xl p-6 transition cursor-pointer space-y-4 backdrop-blur-md relative overflow-hidden group hover:scale-[1.01] ${
                 isSelected
-                  ? "border-[#4F8CFF] ring-1 ring-[#4F8CFF] shadow-md shadow-[#4F8CFF]/10"
-                  : "border-[#293343] hover:border-[#4F8CFF]/40"
+                  ? "bg-[#0B1322]/95 border-2 shadow-[0_0_25px_rgba(56,189,248,0.3)]"
+                  : "bg-[#0B1322]/80 border border-[#1E293B] hover:border-[#38BDF8]/50"
               }`}
+              style={{
+                borderColor: isSelected ? meta.statusColor : undefined,
+              }}
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-[#F3F6FB]">{strat.name}</h3>
-                  <p className="text-[11px] text-[#94A0B2] mt-0.5">{meta.type}</p>
+                  <h3 className="text-base font-bold text-[#F8FAFC]">{strat.name}</h3>
+                  <p className="text-xs text-[#94A0B2] mt-0.5">{meta.type}</p>
                 </div>
                 <span
-                  className="px-2 py-0.5 rounded text-[9px] font-bold font-mono"
+                  className="px-2.5 py-0.5 rounded-lg text-[9px] font-bold font-mono border"
                   style={{
                     backgroundColor: `${meta.statusColor}20`,
                     color: meta.statusColor,
-                    border: `1px solid ${meta.statusColor}40`,
+                    borderColor: `${meta.statusColor}40`,
                   }}
                 >
                   {meta.status}
                 </span>
               </div>
 
-              {/* Sparkline Graphic with Gradient Area Fill */}
+              {/* Sparkline Wave */}
               <div className="h-16 w-full flex items-center justify-center">
                 <svg className="w-full h-14 overflow-visible" viewBox="0 0 200 45">
-                  <defs>
-                    <linearGradient id={`stratGrad-${strat.id.substring(0, 8)}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={meta.statusColor} stopOpacity="0.25" />
-                      <stop offset="100%" stopColor={meta.statusColor} stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
                   <path
                     d="M 5 32 L 40 24 L 70 29 L 110 16 L 150 20 L 195 6 L 195 44 L 5 44 Z"
-                    fill={`url(#stratGrad-${strat.id.substring(0, 8)})`}
+                    fill={`${meta.statusColor}20`}
                   />
                   <path
                     d="M 5 32 L 40 24 L 70 29 L 110 16 L 150 20 L 195 6"
@@ -203,30 +215,31 @@ export const StrategyLabView: React.FC = () => {
                     stroke={meta.statusColor}
                     strokeWidth="2.5"
                     strokeLinecap="round"
+                    className="drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]"
                   />
                   <circle cx="195" cy="6" r="3.5" fill={meta.statusColor} className="animate-pulse" />
                 </svg>
               </div>
 
-              <div className="pt-2 border-t border-[#293343] flex items-center justify-between text-xs">
-                <span className="font-mono text-[#F3F6FB] font-semibold">{meta.instrument}</span>
-                <span className="text-[#4F8CFF] text-[11px] font-medium">
+              <div className="pt-2 border-t border-[#1E293B] flex items-center justify-between text-xs font-mono">
+                <span className="text-[#F8FAFC] font-semibold">{meta.instrument}</span>
+                <span className="text-[#38BDF8] text-[11px] font-medium">
                   v{strat.current_version_number}.0
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
-                <div className="p-2 rounded bg-[#0B0D12] border border-[#293343]">
-                  <p className="text-[9px] text-[#94A0B2] font-sans">Win rate</p>
-                  <p className="text-xs font-bold text-[#36D399] mt-0.5">{meta.winRate}</p>
+              <div className="grid grid-cols-3 gap-2 font-mono text-center">
+                <div className="p-2.5 rounded-xl bg-[#070D18] border border-[#1E293B]">
+                  <p className="text-[9px] text-[#94A0B2] font-sans">Win Rate</p>
+                  <p className="text-xs font-bold text-[#34D399] mt-0.5">{meta.winRate}</p>
                 </div>
-                <div className="p-2 rounded bg-[#0B0D12] border border-[#293343]">
-                  <p className="text-[9px] text-[#94A0B2] font-sans">Profit factor</p>
-                  <p className="text-xs font-bold text-[#F3F6FB] mt-0.5">{meta.pf}</p>
+                <div className="p-2.5 rounded-xl bg-[#070D18] border border-[#1E293B]">
+                  <p className="text-[9px] text-[#94A0B2] font-sans">Profit Factor</p>
+                  <p className="text-xs font-bold text-[#F8FAFC] mt-0.5">{meta.pf}</p>
                 </div>
-                <div className="p-2 rounded bg-[#0B0D12] border border-[#293343]">
+                <div className="p-2.5 rounded-xl bg-[#070D18] border border-[#1E293B]">
                   <p className="text-[9px] text-[#94A0B2] font-sans">Drawdown</p>
-                  <p className="text-xs font-bold text-[#FFB454] mt-0.5">{meta.drawdown}</p>
+                  <p className="text-xs font-bold text-[#F59E0B] mt-0.5">{meta.drawdown}</p>
                 </div>
               </div>
             </div>
@@ -234,21 +247,23 @@ export const StrategyLabView: React.FC = () => {
         })}
       </div>
 
-      {/* Strategy Comparison Table & Detailed Rules */}
+      {/* ========================================================================= */}
+      {/* 3. COMPARISON TABLE & RULES INSPECTOR                                     */}
+      {/* ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Comparison Table (7 Cols) */}
-        <div className="lg:col-span-7 p-5 rounded-xl bg-[#151B24] border border-[#293343] space-y-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#F3F6FB]">Strategy comparison</h3>
-            <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-[#4F8CFF]/15 text-[#4F8CFF] border border-[#4F8CFF]/30">
+        {/* Table (7 Cols) */}
+        <div className="lg:col-span-7 rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] space-y-4 backdrop-blur-md">
+          <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]">
+            <h3 className="text-sm font-bold text-[#F8FAFC]">Strategy Performance Comparison</h3>
+            <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
               DATABASE VERIFIED
             </span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs font-mono">
               <thead>
-                <tr className="border-b border-[#293343] text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
+                <tr className="border-b border-[#1E293B] text-[10px] font-bold uppercase tracking-wider text-[#94A0B2]">
                   <th className="py-2.5 px-3">Strategy</th>
                   <th className="py-2.5 px-2">Win</th>
                   <th className="py-2.5 px-2">PF</th>
@@ -257,126 +272,83 @@ export const StrategyLabView: React.FC = () => {
                   <th className="py-2.5 px-2 text-right">Trades</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#293343]/60 font-mono">
-                {strategies.map((strat) => {
-                  const meta = getStrategyMeta(strat);
-                  const isSelected = selectedStrategy?.id === strat.id;
-
+              <tbody className="divide-y divide-[#1E293B]/60">
+                {strategies.map((s) => {
+                  const m = getStrategyMeta(s);
+                  const isSel = selectedStrategy?.id === s.id;
                   return (
                     <tr
-                      key={strat.id}
-                      onClick={() => setSelectedStrategy(strat)}
-                      className={`cursor-pointer transition ${
-                        isSelected
-                          ? "bg-[#4F8CFF]/15 border-l-2 border-[#4F8CFF]"
-                          : "hover:bg-[#1C2532]/50"
+                      key={s.id}
+                      onClick={() => setSelectedStrategy(s)}
+                      className={`hover:bg-[#1E293B]/40 transition cursor-pointer ${
+                        isSel ? "bg-[#38BDF8]/10 border-l-2 border-[#38BDF8]" : ""
                       }`}
                     >
-                      <td className="py-3 px-3 font-sans font-bold text-[#F3F6FB] flex items-center gap-2">
-                        {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#4F8CFF]" />}
-                        <span>{strat.name}</span>
+                      <td className="py-3 px-3">
+                        <p className="font-sans font-bold text-[#F8FAFC]">{s.name}</p>
+                        <p className="text-[10px] text-[#94A0B2]">{m.instrument}</p>
                       </td>
-                      <td className="py-3 px-2 text-[#36D399] font-bold">{meta.winRate}</td>
-                      <td className="py-3 px-2 text-[#F3F6FB]">{meta.pf}</td>
-                      <td className="py-3 px-2 text-[#FFB454]">{meta.drawdown}</td>
-                      <td className="py-3 px-2 text-[#36D399] font-bold">{meta.pnl}</td>
-                      <td className="py-3 px-2 text-right text-[#94A0B2]">{meta.trades}</td>
+                      <td className="py-3 px-2 text-[#34D399] font-bold">{m.winRate}</td>
+                      <td className="py-3 px-2 text-[#F8FAFC] font-bold">{m.pf}</td>
+                      <td className="py-3 px-2 text-[#F59E0B] font-bold">{m.drawdown}</td>
+                      <td className="py-3 px-2 text-[#34D399] font-bold">{m.pnl}</td>
+                      <td className="py-3 px-2 text-right text-[#94A0B2]">{m.trades}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-[#94A0B2] pt-1 border-t border-[#293343]">
-            Ranking optimized for low maximum drawdown combined with consistent positive mathematical expectancy.
-          </p>
         </div>
 
-        {/* Selected Strategy Config & Rules */}
-        <div className="lg:col-span-5 space-y-4">
-          {selectedMeta ? (
-            <>
-              <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-3 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#94A0B2]">
-                    Rules & Setup Configuration
-                  </h3>
-                  <span className="text-[10px] text-[#4F8CFF] font-bold font-mono">
-                    {selectedStrategy?.name}
-                  </span>
-                </div>
+        {/* Selected Strategy Deep Inspector (5 Cols) */}
+        <div className="lg:col-span-5 rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] space-y-4 backdrop-blur-md">
+          <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]">
+            <h3 className="text-sm font-bold text-[#F8FAFC]">Strategy Blueprint &amp; Logic</h3>
+            {selectedMeta && (
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30">
+                {selectedMeta.status}
+              </span>
+            )}
+          </div>
 
-                <div className="space-y-2.5 text-xs">
-                  <div className="p-2.5 rounded bg-[#0B0D12] border border-[#293343]">
-                    <p className="text-[10px] text-[#94A0B2] uppercase font-bold">Entry Trigger</p>
-                    <p className="text-[#F3F6FB] mt-0.5 leading-relaxed">{selectedMeta.entryRules}</p>
-                  </div>
-                  <div className="p-2.5 rounded bg-[#0B0D12] border border-[#293343]">
-                    <p className="text-[10px] text-[#94A0B2] uppercase font-bold">Exit & Target Invalidation</p>
-                    <p className="text-[#F3F6FB] mt-0.5 leading-relaxed">{selectedMeta.exitRules}</p>
-                  </div>
-                  <div className="p-2.5 rounded bg-[#0B0D12] border border-[#293343]">
-                    <p className="text-[10px] text-[#94A0B2] uppercase font-bold">Risk Management Parameters</p>
-                    <p className="text-[#36D399] mt-0.5 font-mono">{selectedMeta.riskRules}</p>
-                  </div>
-                </div>
+          {selectedMeta && selectedStrategy ? (
+            <div className="space-y-3.5 text-xs">
+              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B]">
+                <p className="text-[10px] font-mono text-[#38BDF8] uppercase font-bold">Entry Conditions</p>
+                <p className="text-xs text-[#F8FAFC] mt-1 leading-relaxed">{selectedMeta.entryRules}</p>
               </div>
 
-              {/* Testing Status Pipeline */}
-              <div className="p-4 rounded-xl bg-[#151B24] border border-[#293343] space-y-2.5 shadow-sm">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#94A0B2]">
-                  Verification Pipeline
-                </h3>
-
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between p-2 rounded bg-[#1C2532]">
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#36D399]" />
-                      <span className="font-semibold text-[#F3F6FB]">Backtest</span>
-                    </div>
-                    <span className="text-[10px] text-[#94A0B2]">Passed · 100% ticks</span>
-                  </div>
-
-                  <div className="flex items-center justify-between p-2 rounded bg-[#1C2532]">
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#36D399]" />
-                      <span className="font-semibold text-[#F3F6FB]">Risk Gate</span>
-                    </div>
-                    <span className="text-[10px] text-[#36D399] font-semibold">Max DD within prop limit</span>
-                  </div>
-
-                  <div className="flex items-center justify-between p-2 rounded bg-[#1C2532] border border-[#4F8CFF]/30">
-                    <div className="flex items-center space-x-2">
-                      <Clock className="w-4 h-4 text-[#4F8CFF]" />
-                      <span className="font-semibold text-[#F3F6FB]">Forward Demo Stage</span>
-                    </div>
-                    <span className="text-[10px] text-[#4F8CFF] font-semibold">Ready for Forward Paper Test</span>
-                  </div>
-                </div>
+              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B]">
+                <p className="text-[10px] font-mono text-[#10B981] uppercase font-bold">Exit &amp; Take Profit</p>
+                <p className="text-xs text-[#F8FAFC] mt-1 leading-relaxed">{selectedMeta.exitRules}</p>
               </div>
-            </>
-          ) : (
-            <div className="p-6 rounded-xl bg-[#151B24] border border-[#293343] text-center text-xs text-[#94A0B2]">
-              Select a strategy to inspect rules.
+
+              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B]">
+                <p className="text-[10px] font-mono text-[#F43F5E] uppercase font-bold">Prop Risk Management</p>
+                <p className="text-xs text-[#F8FAFC] mt-1 leading-relaxed">{selectedMeta.riskRules}</p>
+              </div>
             </div>
+          ) : (
+            <p className="text-xs text-[#94A0B2]">Select a strategy on the left to inspect rule definitions.</p>
           )}
         </div>
       </div>
 
-      {/* New Strategy Modal */}
+      {/* Modal for New Strategy */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="relative max-w-md w-full bg-[#151B24] border border-[#293343] rounded-2xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#293343]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <div className="relative max-w-md w-full bg-[#0B1322] border border-[#1E293B] rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#4F8CFF]/15 text-[#4F8CFF] flex items-center justify-center">
-                  <FlaskConical className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-xl bg-[#2563EB]/20 text-[#60A5FA] flex items-center justify-center">
+                  <Plus className="w-4 h-4" />
                 </div>
-                <h4 className="text-sm font-bold text-[#F3F6FB]">Create New Strategy</h4>
+                <h4 className="text-sm font-bold text-[#F8FAFC]">Create Quantitative Strategy</h4>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] flex items-center justify-center transition"
+                className="w-8 h-8 rounded-xl bg-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] flex items-center justify-center transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -389,59 +361,59 @@ export const StrategyLabView: React.FC = () => {
                   type="text"
                   value={newStratName}
                   onChange={(e) => setNewStratName(e.target.value)}
-                  placeholder="e.g. AMAR LIQUIDITY SWEEPER"
-                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
+                  placeholder="e.g. Gold London Sweep v2"
+                  className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl px-3 py-2 text-[#F8FAFC] focus:border-[#3B82F6] outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#94A0B2] block mb-1">Description / Thesis</label>
+                <label className="text-[11px] text-[#94A0B2] block mb-1">Description</label>
                 <textarea
                   value={newStratDesc}
                   onChange={(e) => setNewStratDesc(e.target.value)}
-                  placeholder="High-probability session timing setup capitalizing on intraday range extensions."
+                  placeholder="Core edge rationale"
                   rows={2}
-                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg p-2.5 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
+                  className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl p-2.5 text-[#F8FAFC] focus:border-[#3B82F6] outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#94A0B2] block mb-1">Entry Criteria</label>
-                <input
-                  type="text"
+                <label className="text-[11px] text-[#94A0B2] block mb-1">Entry Rules</label>
+                <textarea
                   value={newEntryRules}
                   onChange={(e) => setNewEntryRules(e.target.value)}
-                  placeholder="e.g. Sweep of previous session high/low + 5m candle close inside range"
-                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
+                  placeholder="Liquidity sweep + MSS on M15"
+                  rows={2}
+                  className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl p-2.5 text-[#F8FAFC] focus:border-[#3B82F6] outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] text-[#94A0B2] block mb-1">Exit Criteria</label>
-                <input
-                  type="text"
+                <label className="text-[11px] text-[#94A0B2] block mb-1">Exit Rules</label>
+                <textarea
                   value={newExitRules}
                   onChange={(e) => setNewExitRules(e.target.value)}
-                  placeholder="e.g. Opposite equilibrium or 2R fixed target"
-                  className="w-full bg-[#0B0D12] border border-[#293343] rounded-lg px-3 py-2 text-[#F3F6FB] focus:border-[#4F8CFF] outline-none"
+                  placeholder="1:2 Risk-Reward target"
+                  rows={2}
+                  className="w-full bg-[#070D18] border border-[#1E293B] rounded-xl p-2.5 text-[#F8FAFC] focus:border-[#3B82F6] outline-none"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-[#293343]">
+              <div className="flex justify-end space-x-2 pt-2 border-t border-[#1E293B]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#1C2532] text-[#94A0B2] hover:text-[#F3F6FB] transition"
+                  className="px-4 py-2 rounded-xl bg-[#1E293B] text-[#94A0B2] hover:text-[#F8FAFC] transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-1.5 rounded-lg bg-[#4F8CFF] hover:bg-[#3D77E0] text-white font-semibold transition"
+                  className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold shadow-[0_0_15px_rgba(37,99,235,0.4)] transition"
                 >
-                  {submitting ? "Saving..." : "Create Strategy"}
+                  {submitting ? "Saving..." : "Save Strategy"}
                 </button>
               </div>
             </form>

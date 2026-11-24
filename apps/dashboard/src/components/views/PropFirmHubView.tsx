@@ -227,29 +227,31 @@ export const PropFirmHubView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Hero Banner */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-terminal-surface via-terminal-surface to-[#0d1d31] border border-terminal-border p-6 shadow-md">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1322] via-[#070D18] to-[#0A182F] border border-[#1E293B] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.5)] backdrop-blur-md">
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-terminal-blue/15 border border-terminal-blue/30 text-terminal-blue flex items-center gap-1.5">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#0284C7]/20 border border-[#38BDF8]/40 text-[#38BDF8] flex items-center gap-1.5 shadow-[0_0_10px_rgba(56,189,248,0.2)]">
                 <Sparkles className="w-3 h-3" />
                 SCALING LAUNCHPAD
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-terminal-emerald/15 border border-terminal-emerald/30 text-terminal-emerald flex items-center gap-1">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[#10B981]/20 border border-[#10B981]/40 text-[#34D399] flex items-center gap-1 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
                 <ShieldCheck className="w-3 h-3" />
                 100% BOT &amp; EA COMPATIBILITY VERIFIED
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-terminal-yellow/15 border border-terminal-yellow/30 text-terminal-yellow flex items-center gap-1">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#FBBF24] flex items-center gap-1 shadow-[0_0_10px_rgba(245,158,11,0.2)]">
                 <BadgePercent className="w-3 h-3" />
                 MAX DISCOUNTS UP TO 50% OFF
               </span>
             </div>
 
-            <h2 className="text-xl font-bold tracking-tight text-terminal-primary flex items-center gap-2">
-              <Building2 className="w-6 h-6 text-terminal-blue" />
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#F8FAFC] flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#0284C7]/20 border border-[#38BDF8]/50 flex items-center justify-center text-[#38BDF8] shadow-[0_0_15px_rgba(56,189,248,0.3)]">
+                <Building2 className="w-5 h-5 text-[#38BDF8]" />
+              </div>
               Prop Firm Partners &amp; Offers
             </h2>
-            <p className="text-xs text-terminal-muted max-w-3xl leading-relaxed">
+            <p className="text-xs text-[#94A0B2] max-w-3xl leading-relaxed">
               Official prop firm partner portals (NYS Markets, Blue Guardian, Alpha Capital, Funding Pips) and verified flash discount offers.
               Every firm is pre-verified for 100% automated trading bot compatibility, with real-time countdown expiration timers and full rule comparisons.
             </p>
@@ -258,10 +260,10 @@ export const PropFirmHubView: React.FC = () => {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setActiveTab("all")}
-              className={`px-3.5 py-2 text-xs font-mono font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-2 text-xs font-mono font-semibold rounded-xl transition-all flex items-center gap-1.5 ${
                 activeTab === "all"
-                  ? "bg-terminal-blue text-white shadow-md shadow-terminal-blue/20"
-                  : "bg-terminal-bg text-terminal-muted hover:text-terminal-primary border border-terminal-border"
+                  ? "bg-[#2563EB] text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]"
+                  : "bg-[#070D18] text-[#94A0B2] hover:text-[#F8FAFC] border border-[#1E293B]"
               }`}
             >
               <Sparkles className="w-4 h-4" />
@@ -269,10 +271,10 @@ export const PropFirmHubView: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveTab("partners")}
-              className={`px-3.5 py-2 text-xs font-mono font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-2 text-xs font-mono font-semibold rounded-xl transition-all flex items-center gap-1.5 ${
                 activeTab === "partners"
-                  ? "bg-terminal-blue text-white shadow-md shadow-terminal-blue/20"
-                  : "bg-terminal-bg text-terminal-muted hover:text-terminal-primary border border-terminal-border"
+                  ? "bg-[#2563EB] text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]"
+                  : "bg-[#070D18] text-[#94A0B2] hover:text-[#F8FAFC] border border-[#1E293B]"
               }`}
             >
               <Building2 className="w-4 h-4" />
@@ -280,10 +282,10 @@ export const PropFirmHubView: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveTab("offers")}
-              className={`px-3.5 py-2 text-xs font-mono font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-2 text-xs font-mono font-semibold rounded-xl transition-all flex items-center gap-1.5 ${
                 activeTab === "offers"
-                  ? "bg-terminal-blue text-white shadow-md shadow-terminal-blue/20"
-                  : "bg-terminal-bg text-terminal-muted hover:text-terminal-primary border border-terminal-border"
+                  ? "bg-[#2563EB] text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]"
+                  : "bg-[#070D18] text-[#94A0B2] hover:text-[#F8FAFC] border border-[#1E293B]"
               }`}
             >
               <BadgePercent className="w-4 h-4" />
