@@ -25,6 +25,7 @@ export default function HomePage() {
   const [currentTab, setCurrentTab] = useState<NavTab>("dashboard");
   const [unreadCount, setUnreadCount] = useState(3);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const renderContent = () => {
     switch (currentTab) {
@@ -62,31 +63,45 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0D12] text-[#F3F6FB] flex">
-      {/* PPT Reference Left Sidebar */}
+    <div className="min-h-screen bg-[#080C14] text-[#F8FAFC] flex">
+      {/* Mobile Backdrop */}
+      {isMobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-black/60 backdrop-blur-sm lg:hidden"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+
+      {/* Left Sidebar */}
       <Sidebar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={(tab) => {
+          setCurrentTab(tab);
+          setIsMobileSidebarOpen(false);
+        }}
         unreadCount={unreadCount}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
 
       {/* Main Content Area */}
       <div
         className={`flex-1 ${
-          isSidebarCollapsed ? "ml-16" : "ml-64"
+          isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"
         } transition-all duration-300 ease-in-out flex flex-col min-w-0`}
       >
-        {/* PPT Reference Top Status Bar */}
+        {/* Top Status Bar */}
         <TopStatusBar
           onSelectTab={setCurrentTab}
           unreadCount={unreadCount}
           isSidebarCollapsed={isSidebarCollapsed}
+          onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
         />
 
         {/* Viewport Container */}
-        <main className="flex-1 pt-24 px-6 pb-12 lg:px-8 lg:pb-16 max-w-[1720px] mx-auto w-full overflow-y-auto">
+        <main className="flex-1 pt-20 px-4 sm:px-6 pb-12 lg:px-8 lg:pb-16 max-w-[1680px] mx-auto w-full overflow-y-auto">
           {renderContent()}
         </main>
       </div>

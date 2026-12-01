@@ -5,12 +5,12 @@
 @tailwind utilities;
 
 :root {
-  --background: #0B0D12;
-  --surface: #151B24;
-  --elevated: #1C2532;
-  --border: #293343;
-  --foreground: #F3F6FB;
-  --text-muted: #94A0B2;
+  --background: #080C14;
+  --surface: #0F1623;
+  --elevated: #161F30;
+  --border: #1E293B;
+  --foreground: #F8FAFC;
+  --text-muted: #94A3B8;
 }
 
 body {

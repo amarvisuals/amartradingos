@@ -45,7 +45,7 @@ const DEFAULT_FX_RATE = 85.50; // Pegged institutional rate from Prop_Firm_Journ
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [currencyMode, setCurrencyModeState] = useState<CurrencyMode>("DUAL");
   const [fxRate, setFxRate] = useState<number>(DEFAULT_FX_RATE);
-  const [showWallets, setShowWalletsState] = useState<boolean>(false);
+  const [showWallets, setShowWalletsState] = useState<boolean>(true);
   const [isLiveStreaming, setIsLiveStreaming] = useState<boolean>(false);
   const [lastTelemetryPing, setLastTelemetryPing] = useState<string | null>(null);
   const [latestTelemetry, setLatestTelemetry] = useState<Record<string, AccountTelemetry>>({});

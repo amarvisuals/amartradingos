@@ -24,6 +24,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   TrendingUp,
+  X,
 } from "lucide-react";
 
 export type NavTab =
@@ -48,6 +49,8 @@ interface SidebarProps {
   unreadCount?: number;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -56,6 +59,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   unreadCount = 0,
   isCollapsed = false,
   onToggleCollapse,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
   // 1. Command Center Section
   const commandNavItems = [
@@ -86,10 +91,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       className={`${
         isCollapsed ? "w-16" : "w-64"
-      } bg-[#151B24] border-r border-[#293343] flex flex-col h-screen fixed left-0 top-0 select-none z-30 shadow-2xl transition-all duration-300 ease-in-out`}
+      } ${
+        isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+      } bg-[#0B111C] border-r border-[#1E293B] flex flex-col h-screen fixed left-0 top-0 select-none z-30 shadow-2xl transition-all duration-300 ease-in-out`}
     >
-      {/* Brand Header matching PPT reference */}
-      <div className="p-3.5 border-b border-[#293343] flex flex-col justify-between">
+      {/* Brand Header */}
+      <div className="p-3.5 border-b border-[#1E293B] flex flex-col justify-between">
         {isCollapsed ? (
           <div className="flex flex-col items-center gap-2">
             <button
@@ -164,10 +171,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {onToggleCollapse && (
                 <button
                   onClick={onToggleCollapse}
-                  className="p-1 rounded-lg text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
+                  className="hidden lg:inline-flex p-1 rounded-lg text-[#94A0B2] hover:text-[#F8FAFC] hover:bg-[#161F30] transition"
                   title="Collapse sidebar"
                 >
                   <PanelLeftClose className="w-4 h-4" />
+                </button>
+              )}
+              {onCloseMobile && (
+                <button
+                  onClick={onCloseMobile}
+                  className="lg:hidden p-1 rounded-lg text-[#94A0B2] hover:text-[#F8FAFC] hover:bg-[#161F30] transition"
+                  title="Close menu"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -194,155 +210,72 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Clustered Institutional Navigation */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
-        {/* Section 1: Command Center */}
-        <div className="space-y-1">
-          {!isCollapsed && (
-            <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#4F8CFF]/90">
-              Command Center
-            </div>
-          )}
-          {commandNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onSelectTab(item.id)}
-                title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center ${
-                  isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
-                } rounded-xl text-[13px] transition-all group relative ${
-                  isActive
-                    ? "bg-[#2563EB]/20 text-[#60A5FA] font-bold border-l-2 border-[#38BDF8] shadow-[0_0_15px_rgba(37,99,235,0.25)] ring-1 ring-[#38BDF8]/20"
-                    : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/70 font-medium"
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? "text-[#38BDF8]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
-                    }`}
-                  />
-                  {!isCollapsed && <span>{item.label}</span>}
-                </div>
-                {!isCollapsed && item.badge && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
-                      item.badgeColor === "green"
-                        ? "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30"
-                        : "bg-[#2563EB]/20 text-[#60A5FA] border border-[#3B82F6]/30"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Section 2: Quant & Execution */}
-        <div className="space-y-1">
-          {!isCollapsed ? (
-            <div className="pt-2 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#A855F7]/90">
-              Quant &amp; Execution
-            </div>
-          ) : (
-            <div className="my-1 border-t border-[#293343]/60" />
-          )}
-          {executionNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onSelectTab(item.id)}
-                title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center ${
-                  isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
-                } rounded-xl text-[13px] transition-all group relative ${
-                  isActive
-                    ? "bg-[#8B5CF6]/20 text-[#C4B5FD] font-bold border-l-2 border-[#A855F7] shadow-[0_0_15px_rgba(139,92,246,0.25)] ring-1 ring-[#A855F7]/20"
-                    : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/70 font-medium"
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? "text-[#C4B5FD]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
-                    }`}
-                  />
-                  {!isCollapsed && <span>{item.label}</span>}
-                </div>
-                {!isCollapsed && item.badge && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#3B82F6]/20 text-[#60A5FA] border border-[#3B82F6]/30">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Section 3: Treasury & Compliance */}
-        <div className="space-y-1">
-          {!isCollapsed ? (
-            <div className="pt-2 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#10B981]/90">
-              Treasury &amp; System
-            </div>
-          ) : (
-            <div className="my-1 border-t border-[#293343]/60" />
-          )}
-          {treasuryNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => onSelectTab(item.id)}
-                title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center ${
-                  isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
-                } rounded-xl text-[13px] transition-all group relative ${
-                  isActive
-                    ? "bg-[#10B981]/20 text-[#34D399] font-bold border-l-2 border-[#10B981] shadow-[0_0_15px_rgba(16,185,129,0.25)] ring-1 ring-[#10B981]/20"
-                    : "text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532]/70 font-medium"
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? "text-[#34D399]" : "text-[#94A0B2] group-hover:text-[#F3F6FB]"
-                    }`}
-                  />
-                  {!isCollapsed && <span>{item.label}</span>}
-                </div>
-                {!isCollapsed && item.badge && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
-                      item.badgeColor === "amber"
-                        ? "bg-[#F59E0B]/20 text-[#FCD34D] border border-[#F59E0B]/30"
-                        : "bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
+        {[
+          { title: "Command Center", items: commandNavItems },
+          { title: "Quant & Execution", items: executionNavItems },
+          { title: "Treasury & System", items: treasuryNavItems },
+        ].map((section, sIdx) => (
+          <div key={section.title} className="space-y-1">
+            {!isCollapsed ? (
+              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">
+                {section.title}
+              </div>
+            ) : (
+              sIdx > 0 && <div className="my-1.5 border-t border-[#1E293B]" />
+            )}
+            {section.items.map((item: any) => {
+              const Icon = item.icon;
+              const isActive = currentTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onSelectTab(item.id)}
+                  title={isCollapsed ? item.label : undefined}
+                  className={`w-full flex items-center ${
+                    isCollapsed ? "justify-center px-0 py-2.5" : "justify-between px-3 py-2"
+                  } rounded-xl text-[13px] transition-all group relative ${
+                    isActive
+                      ? "bg-[#1E293B]/90 text-[#F8FAFC] font-semibold border-l-2 border-[#38BDF8] shadow-sm"
+                      : "text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#161F30]/70 font-medium"
+                  }`}
+                >
+                  <div className="flex items-center space-x-3">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-colors ${
+                        isActive ? "text-[#38BDF8]" : "text-[#64748B] group-hover:text-[#CBD5E1]"
+                      }`}
+                    />
+                    {!isCollapsed && <span>{item.label}</span>}
+                  </div>
+                  {!isCollapsed && item.badge && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                        item.badgeColor === "green"
+                          ? "bg-[#10B981]/10 text-[#34D399] border border-[#10B981]/25"
+                          : item.badgeColor === "amber"
+                          ? "bg-[#F59E0B]/10 text-[#FBBF24] border border-[#F59E0B]/25"
+                          : "bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/25"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       {/* Safety Compliance Footer */}
-      <div className="p-3 border-t border-[#293343] bg-[#0B0D12]">
-        <div className="flex items-center justify-between text-[11px] text-[#94A0B2]">
+      <div className="p-3 border-t border-[#1E293B] bg-[#080C14]">
+        <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
           <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#36D399]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
             {!isCollapsed && <span>Localhost 127.0.0.1</span>}
           </span>
-          {!isCollapsed && <span className="font-mono text-[10px]">v0.1 PPT UI</span>}
+          {!isCollapsed && <span className="font-mono text-[10px] text-[#64748B]">v1.0 OS</span>}
         </div>
       </div>
     </aside>

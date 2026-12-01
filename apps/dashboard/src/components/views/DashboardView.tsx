@@ -39,8 +39,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const [data, setData] = useState<any>(null);
   const [recentDeals, setRecentDeals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<string>("");
   const [timeframe, setTimeframe] = useState<"1W" | "1M" | "3M" | "ALL">("1M");
-  const { currencyMode, setCurrencyMode, fxRate } = useAppStore();
+  const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
+  const { currencyMode, fxRate, showWallets, formatCurrency } = useAppStore();
 
   const usdToInr = fxRate;
 
@@ -53,6 +55,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       ]);
       setData(summaryRes);
       setRecentDeals(dealsRes || []);
+      setLastUpdated(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
     } catch (err) {
       // Fallback smoothly if offline
     } finally {
@@ -69,233 +72,253 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const startingBalance = primaryCurr ? Number(primaryCurr.starting_balance) : 180000.0;
   const netProfit = primaryCurr ? Number(primaryCurr.net_pnl) : (totalBalance - startingBalance);
   const payoutsReceived = 145.00; // Real Master Excel Payout
-  const totalExpenses = 455.69;  // Real Master Excel Expenses
   const totalAccounts = data?.total_accounts ?? 6;
   const winRate = data?.trading_stats?.win_rate ?? 60.2;
   const closedTrades = data?.trading_stats?.closed_trades_count ?? 55;
+  const roiPct = startingBalance > 0 ? ((netProfit / startingBalance) * 100).toFixed(2) : "2.40";
+
+  const maskText = (val: string) => (showWallets ? val : "••••••");
+
+  const balFmt = formatCurrency(totalBalance);
+  const pnlFmt = formatCurrency(netProfit);
+  const payFmt = formatCurrency(payoutsReceived);
+
+  // Interactive Equity Curve Datasets per Timeframe
+  const chartDatasets: Record<
+    "1W" | "1M" | "3M" | "ALL",
+    { labels: string[]; values: number[]; baseline: number[]; returnPct: string }
+  > = {
+    "1W": {
+      labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Today"],
+      values: [182900, 183150, 182980, 183520, 183890, 184050, totalBalance],
+      baseline: [182500, 182500, 182500, 183000, 183000, 183500, 183500],
+      returnPct: "+0.74%",
+    },
+    "1M": {
+      labels: ["01 Nov", "06 Nov", "11 Nov", "16 Nov", "20 Nov", "24 Nov (Now)"],
+      values: [180000, 180650, 181400, 182300, 183450, totalBalance],
+      baseline: [180000, 180000, 180800, 181600, 182400, 183000],
+      returnPct: `+${roiPct}%`,
+    },
+    "3M": {
+      labels: ["Sep W1", "Sep W3", "Oct W1", "Oct W3", "Nov W1", "Nov (Now)"],
+      values: [174500, 176200, 178100, 179800, 181600, totalBalance],
+      baseline: [174000, 175500, 177000, 178500, 180000, 181500],
+      returnPct: "+5.59%",
+    },
+    ALL: {
+      labels: ["Q1", "Q2", "Q3", "Oct", "Nov", "Now"],
+      values: [165000, 169400, 173800, 178200, 181500, totalBalance],
+      baseline: [165000, 168000, 171000, 175000, 178000, 180000],
+      returnPct: "+11.67%",
+    },
+  };
+
+  const activeChart = chartDatasets[timeframe];
+  const allChartVals = [...activeChart.values, ...activeChart.baseline];
+  const minVal = Math.min(...allChartVals) - 400;
+  const maxVal = Math.max(...allChartVals) + 400;
+  const chartW = 600;
+  const chartH = 180;
+  const padX = 14;
+  const padY = 18;
+
+  const toX = (idx: number, len: number) =>
+    padX + (idx / Math.max(1, len - 1)) * (chartW - padX * 2);
+  const toY = (val: number) =>
+    chartH - padY - ((val - minVal) / Math.max(1, maxVal - minVal)) * (chartH - padY * 2);
+
+  const equityPoints = activeChart.values.map((v, i) => ({
+    x: toX(i, activeChart.values.length),
+    y: toY(v),
+    val: v,
+    label: activeChart.labels[i],
+    base: activeChart.baseline[i],
+  }));
+
+  const buildSmoothPath = (pts: { x: number; y: number }[]) => {
+    if (pts.length === 0) return "";
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      const cx = (p0.x + p1.x) / 2;
+      d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+    return d;
+  };
+
+  const equityLinePath = buildSmoothPath(equityPoints);
+  const equityAreaPath =
+    equityPoints.length > 0
+      ? `${equityLinePath} L ${equityPoints[equityPoints.length - 1].x} ${chartH - 5} L ${equityPoints[0].x} ${chartH - 5} Z`
+      : "";
+
+  const baselinePath = activeChart.baseline
+    .map((v, i) => `${i === 0 ? "M" : "L"} ${toX(i, activeChart.baseline.length)} ${toY(v)}`)
+    .join(" ");
+
+  const activeHoverPoint = hoveredPointIdx !== null ? equityPoints[hoveredPointIdx] : null;
 
   return (
     <div className="space-y-6">
       {/* ========================================================================= */}
-      {/* 1. TOP HEADER & CONTROLS (MATCHING CYBER GLASSMORPHISM)                    */}
+      {/* 1. CLEAN INSTITUTIONAL HEADER (NO DUPLICATE CHROME)                       */}
       {/* ========================================================================= */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        {/* Left: Glowing Blue LayoutDashboard Icon + Title + Subtitle */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1E40AF]/50 via-[#1D4ED8]/30 to-[#3B82F6]/10 border border-[#3B82F6]/50 flex items-center justify-center text-[#60A5FA] shadow-[0_0_25px_rgba(59,130,246,0.35)] shrink-0">
-            <LayoutDashboard className="w-6 h-6 text-[#60A5FA]" />
+          <div className="w-11 h-11 rounded-2xl bg-[#0F1623] border border-[#1E293B] flex items-center justify-center text-[#38BDF8] shadow-sm shrink-0">
+            <LayoutDashboard className="w-5 h-5 text-[#38BDF8]" />
           </div>
           <div>
-            <h2 className="text-2xl font-extrabold text-[#F8FAFC] tracking-tight">Trading Dashboard</h2>
-            <p className="text-xs text-[#94A0B2] mt-0.5">
-              Central portfolio intelligence, equity curves, and automated prop telemetry.
+            <h1 className="text-xl sm:text-2xl font-bold text-[#F8FAFC] tracking-tight">
+              Portfolio Overview
+            </h1>
+            <p className="text-xs text-[#94A3B8] mt-0.5">
+              Aggregated prop-firm equity, challenge progression, and execution telemetry.
             </p>
           </div>
         </div>
 
-        {/* Right: Currency Toggle, Time Range, Refresh, MT5 Status */}
-        <div className="flex items-center flex-wrap gap-2.5">
-          {/* Mode Selector: Dual ($ / ₹) | INR (₹) | USD ($) */}
-          <div className="flex items-center bg-[#0B1322] border border-[#1E293B] rounded-2xl p-1 text-xs font-mono">
-            <button
-              onClick={() => setCurrencyMode("DUAL")}
-              className={`px-3 py-1 rounded-xl transition ${
-                currencyMode === "DUAL"
-                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
-              }`}
-            >
-              Dual ($ / ₹)
-            </button>
-            <button
-              onClick={() => setCurrencyMode("INR")}
-              className={`px-3 py-1 rounded-xl transition ${
-                currencyMode === "INR"
-                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
-              }`}
-            >
-              INR (₹)
-            </button>
-            <button
-              onClick={() => setCurrencyMode("USD")}
-              className={`px-3 py-1 rounded-xl transition ${
-                currencyMode === "USD"
-                  ? "bg-[#2563EB] text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                  : "text-[#94A0B2] hover:text-[#F8FAFC]"
-              }`}
-            >
-              USD ($)
-            </button>
-          </div>
-
-          {/* Timeframe Dropdown */}
-          <div className="flex items-center bg-[#070D18] border border-[#1E293B] rounded-2xl p-1 text-xs font-mono">
-            {(["1W", "1M", "3M", "ALL"] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => setTimeframe(t)}
-                className={`px-2.5 py-1 rounded-xl transition ${
-                  timeframe === t
-                    ? "bg-[#2563EB] text-white font-bold shadow-[0_0_10px_rgba(37,99,235,0.4)]"
-                    : "text-[#94A0B2] hover:text-[#F8FAFC]"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-
-          {/* Refresh Button */}
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          {lastUpdated && (
+            <span className="text-[11px] font-mono text-[#64748B] hidden md:inline">
+              Synced {lastUpdated}
+            </span>
+          )}
           <button
             onClick={loadDashboardData}
             disabled={loading}
-            className="w-9 h-9 rounded-xl bg-[#0B1322] border border-[#1E293B] hover:border-[#38BDF8] text-[#F8FAFC] flex items-center justify-center shadow-sm transition"
+            className="px-3 py-2 rounded-xl bg-[#0F1623] border border-[#1E293B] hover:border-[#38BDF8]/60 text-xs font-medium text-[#CBD5E1] hover:text-[#F8FAFC] flex items-center gap-2 transition"
             title="Refresh dashboard data"
           >
-            <RefreshCw className={`w-4 h-4 text-[#38BDF8] ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#38BDF8] ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
           </button>
-
-          {/* MT5 Status Pill */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#070D18] border border-[#10B981]/50 shadow-[0_0_15px_rgba(16,185,129,0.25)] text-xs font-mono font-medium text-[#34D399]">
-            <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-            <span>MT5: Connected</span>
-          </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. 4 HERO KPI CARDS WITH NEON SPARKLINE WAVE CURVES                       */}
+      {/* 2. 4 HERO KPI CARDS (CALM SURFACES + SEMANTIC DATA ACCENTS)               */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Card 1: Total Trading Balance (Blue Glow) */}
-        <div className="rounded-3xl p-5 bg-[#0B1528]/80 border border-[#38BDF8]/60 shadow-[0_0_25px_rgba(56,189,248,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition duration-300">
-          <div>
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs font-semibold text-[#94A0B2] block">Total Trading Balance</span>
-                <p className="text-2xl lg:text-3xl font-extrabold text-[#F8FAFC] font-mono tracking-tight mt-1">
-                  ${Math.floor(totalBalance).toLocaleString()}
-                  <span className="text-lg font-normal opacity-70">.{(totalBalance % 1).toFixed(2).slice(2)}</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Total Trading Balance */}
+        <div className="rounded-2xl p-5 bg-[#0F1623] border border-[#1E293B] hover:border-[#38BDF8]/50 card-bevel transition duration-200 flex flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-xs font-medium text-[#94A3B8] block">Total Trading Balance</span>
+              <p className="text-2xl font-bold text-[#F8FAFC] font-mono tracking-tight mt-1.5 tabular-nums">
+                {maskText(balFmt.primary)}
+              </p>
+              {balFmt.secondary && (
+                <p className="text-xs text-[#38BDF8] font-mono font-medium mt-0.5 tabular-nums">
+                  ≈ {maskText(balFmt.secondary.replace(/[()]/g, ""))}
                 </p>
-                {currencyMode !== "USD" && (
-                  <p className="text-xs text-[#38BDF8] font-mono font-medium mt-0.5">
-                    ≈ ₹{(totalBalance * usdToInr).toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                  </p>
-                )}
-              </div>
-              <div className="w-11 h-11 rounded-2xl bg-[#0284C7]/20 border border-[#38BDF8]/50 flex items-center justify-center text-[#38BDF8] shadow-[0_0_15px_rgba(56,189,248,0.3)] shrink-0">
-                <Wallet className="w-5 h-5 text-[#38BDF8]" />
-              </div>
+              )}
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#38BDF8]/10 border border-[#38BDF8]/25 flex items-center justify-center text-[#38BDF8] shrink-0">
+              <Wallet className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="mt-4 flex items-end justify-between">
-            <span className="text-xs font-mono font-bold text-[#34D399] flex items-center gap-1">
-              ↑ +2.4% <span className="text-[10px] font-normal text-[#94A0B2]">overall ROI</span>
+          <div className="mt-4 pt-3 border-t border-[#1E293B]/70 flex items-end justify-between">
+            <span className="text-xs font-mono font-semibold text-[#34D399] flex items-center gap-1">
+              ↑ +{roiPct}% <span className="text-[10px] font-normal text-[#64748B]">overall ROI</span>
             </span>
-
-            {/* Glowing Blue Sparkline */}
-            <div className="w-28 h-9 overflow-hidden">
-              <CyberSparkline color="blue" height={36} data={[12, 16, 14, 22, 20, 28, 25, 34, 30, 42]} />
+            <div className="w-24 h-8 overflow-hidden">
+              <CyberSparkline color="blue" height={32} data={[12, 16, 14, 22, 20, 28, 25, 34, 30, 42]} />
             </div>
           </div>
         </div>
 
-        {/* Card 2: Total Net Profit (Emerald Glow) */}
-        <div className="rounded-3xl p-5 bg-[#0B1A18]/80 border border-[#10B981]/60 shadow-[0_0_25px_rgba(16,185,129,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition duration-300">
-          <div>
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs font-semibold text-[#94A0B2] block">Total Net Profit</span>
-                <p className="text-2xl lg:text-3xl font-extrabold text-[#34D399] font-mono tracking-tight mt-1">
-                  +${Math.floor(netProfit).toLocaleString()}
-                  <span className="text-lg font-normal opacity-70">.{(netProfit % 1).toFixed(2).slice(2)}</span>
+        {/* Card 2: Total Net Profit */}
+        <div className="rounded-2xl p-5 bg-[#0F1623] border border-[#1E293B] hover:border-[#10B981]/50 card-bevel transition duration-200 flex flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-xs font-medium text-[#94A3B8] block">Total Net Profit</span>
+              <p
+                className={`text-2xl font-bold font-mono tracking-tight mt-1.5 tabular-nums ${
+                  netProfit >= 0 ? "text-[#34D399]" : "text-[#FB7185]"
+                }`}
+              >
+                {netProfit >= 0 ? "+" : ""}
+                {maskText(pnlFmt.primary)}
+              </p>
+              {pnlFmt.secondary && (
+                <p className="text-xs text-[#34D399]/80 font-mono font-medium mt-0.5 tabular-nums">
+                  ≈ {netProfit >= 0 ? "+" : ""}
+                  {maskText(pnlFmt.secondary.replace(/[()]/g, ""))}
                 </p>
-                {currencyMode !== "USD" && (
-                  <p className="text-xs text-[#34D399] font-mono font-medium mt-0.5">
-                    ≈ +₹{(netProfit * usdToInr).toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                  </p>
-                )}
-              </div>
-              <div className="w-11 h-11 rounded-2xl bg-[#047857]/20 border border-[#10B981]/50 flex items-center justify-center text-[#34D399] shadow-[0_0_15px_rgba(16,185,129,0.3)] shrink-0">
-                <TrendingUp className="w-5 h-5 text-[#34D399]" />
-              </div>
+              )}
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 flex items-center justify-center text-[#34D399] shrink-0">
+              <TrendingUp className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="mt-4 flex items-end justify-between">
-            <span className="text-xs font-mono font-bold text-[#10B981] flex items-center gap-1">
-              {winRate.toFixed(1)}% WR <span className="text-[10px] font-normal text-[#94A0B2]">({closedTrades} deals)</span>
+          <div className="mt-4 pt-3 border-t border-[#1E293B]/70 flex items-end justify-between">
+            <span className="text-xs font-mono font-semibold text-[#34D399] flex items-center gap-1">
+              {winRate.toFixed(1)}% WR <span className="text-[10px] font-normal text-[#64748B]">({closedTrades} deals)</span>
             </span>
-
-            {/* Glowing Emerald Sparkline */}
-            <div className="w-28 h-9 overflow-hidden">
-              <CyberSparkline color="emerald" height={36} data={[14, 18, 15, 24, 22, 30, 26, 36, 32, 45]} />
+            <div className="w-24 h-8 overflow-hidden">
+              <CyberSparkline color="emerald" height={32} data={[14, 18, 15, 24, 22, 30, 26, 36, 32, 45]} />
             </div>
           </div>
         </div>
 
-        {/* Card 3: Payouts Received (Cyan Glow) */}
-        <div className="rounded-3xl p-5 bg-[#081822]/80 border border-[#06B6D4]/60 shadow-[0_0_25px_rgba(6,182,212,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition duration-300">
-          <div>
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs font-semibold text-[#94A0B2] block">Payouts Realized</span>
-                <p className="text-2xl lg:text-3xl font-extrabold text-[#22D3EE] font-mono tracking-tight mt-1">
-                  ${payoutsReceived.toFixed(2)}
+        {/* Card 3: Payouts Realized */}
+        <div className="rounded-2xl p-5 bg-[#0F1623] border border-[#1E293B] hover:border-[#06B6D4]/50 card-bevel transition duration-200 flex flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-xs font-medium text-[#94A3B8] block">Payouts Realized</span>
+              <p className="text-2xl font-bold text-[#22D3EE] font-mono tracking-tight mt-1.5 tabular-nums">
+                {maskText(payFmt.primary)}
+              </p>
+              {payFmt.secondary && (
+                <p className="text-xs text-[#22D3EE]/80 font-mono font-medium mt-0.5 tabular-nums">
+                  ≈ {maskText(payFmt.secondary.replace(/[()]/g, ""))}
                 </p>
-                {currencyMode !== "USD" && (
-                  <p className="text-xs text-[#22D3EE] font-mono font-medium mt-0.5">
-                    ≈ ₹{(payoutsReceived * usdToInr).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </p>
-                )}
-              </div>
-              <div className="w-11 h-11 rounded-2xl bg-[#0891B2]/20 border border-[#06B6D4]/50 flex items-center justify-center text-[#22D3EE] shadow-[0_0_15px_rgba(6,182,212,0.3)] shrink-0">
-                <ArrowDownLeft className="w-5 h-5 text-[#22D3EE]" />
-              </div>
+              )}
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#06B6D4]/10 border border-[#06B6D4]/25 flex items-center justify-center text-[#22D3EE] shrink-0">
+              <ArrowDownLeft className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="mt-4 flex items-end justify-between">
-            <span className="text-xs font-mono font-bold text-[#22D3EE] flex items-center gap-1">
-              100% Realized <span className="text-[10px] font-normal text-[#94A0B2]">via Rise</span>
+          <div className="mt-4 pt-3 border-t border-[#1E293B]/70 flex items-end justify-between">
+            <span className="text-xs font-mono font-semibold text-[#22D3EE] flex items-center gap-1">
+              100% Realized <span className="text-[10px] font-normal text-[#64748B]">via Rise</span>
             </span>
-
-            {/* Glowing Cyan Sparkline */}
-            <div className="w-28 h-9 overflow-hidden">
-              <CyberSparkline color="cyan" height={36} data={[10, 15, 12, 20, 25, 22, 30, 28, 35, 40]} />
+            <div className="w-24 h-8 overflow-hidden">
+              <CyberSparkline color="cyan" height={32} data={[10, 15, 12, 20, 25, 22, 30, 28, 35, 40]} />
             </div>
           </div>
         </div>
 
-        {/* Card 4: Fleet Accounts (Purple Glow) */}
-        <div className="rounded-3xl p-5 bg-[#140D26]/80 border border-[#8B5CF6]/60 shadow-[0_0_25px_rgba(139,92,246,0.25)] flex flex-col justify-between relative overflow-hidden backdrop-blur-md group hover:scale-[1.01] transition duration-300">
-          <div>
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs font-semibold text-[#94A0B2] block">Fleet Accounts</span>
-                <p className="text-2xl lg:text-3xl font-extrabold text-[#C4B5FD] font-mono tracking-tight mt-1">
-                  {totalAccounts} Accounts
-                </p>
-                <p className="text-xs text-[#A78BFA] font-mono font-medium mt-0.5">
-                  1 Funded · 3 Phase 1 · 2 Standby
-                </p>
-              </div>
-              <div className="w-11 h-11 rounded-2xl bg-[#6D28D9]/20 border border-[#8B5CF6]/50 flex items-center justify-center text-[#C4B5FD] shadow-[0_0_15px_rgba(139,92,246,0.3)] shrink-0">
-                <Layers className="w-5 h-5 text-[#C4B5FD]" />
-              </div>
+        {/* Card 4: Fleet Accounts */}
+        <div className="rounded-2xl p-5 bg-[#0F1623] border border-[#1E293B] hover:border-[#8B5CF6]/50 card-bevel transition duration-200 flex flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-xs font-medium text-[#94A3B8] block">Fleet Accounts</span>
+              <p className="text-2xl font-bold text-[#F8FAFC] font-mono tracking-tight mt-1.5">
+                {totalAccounts} Accounts
+              </p>
+              <p className="text-xs text-[#A78BFA] font-mono font-medium mt-0.5">
+                1 Funded · 3 Phase 1 · 2 Standby
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/25 flex items-center justify-center text-[#A78BFA] shrink-0">
+              <Layers className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="mt-4 flex items-end justify-between">
-            <span className="text-xs font-mono font-bold text-[#8B5CF6] flex items-center gap-1">
-              ● All Systems Safe <span className="text-[10px] font-normal text-[#94A0B2]">0 DD Breaches</span>
+          <div className="mt-4 pt-3 border-t border-[#1E293B]/70 flex items-end justify-between">
+            <span className="text-xs font-mono font-semibold text-[#34D399] flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+              All Safe <span className="text-[10px] font-normal text-[#64748B]">0 Breaches</span>
             </span>
-
-            {/* Glowing Purple Sparkline */}
-            <div className="w-28 h-9 overflow-hidden">
-              <CyberSparkline color="purple" height={36} data={[12, 16, 14, 20, 18, 26, 22, 32, 28, 38]} />
+            <div className="w-24 h-8 overflow-hidden">
+              <CyberSparkline color="purple" height={32} data={[12, 16, 14, 20, 18, 26, 22, 32, 28, 38]} />
             </div>
           </div>
         </div>
@@ -310,37 +333,45 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         {/* ===================================================================== */}
         <div className="lg:col-span-7 space-y-6">
           {/* Equity & Balance Curve Card */}
-          <div className="rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] space-y-4 backdrop-blur-md">
+          <div className="rounded-2xl p-6 bg-[#0F1623] border border-[#1E293B] card-bevel space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1E293B]">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-[#0284C7]/20 border border-[#38BDF8]/40 flex items-center justify-center text-[#38BDF8]">
+                <div className="w-8 h-8 rounded-xl bg-[#38BDF8]/10 border border-[#38BDF8]/25 flex items-center justify-center text-[#38BDF8]">
                   <BarChart2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#F8FAFC]">Equity &amp; Portfolio Growth</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-[#F8FAFC]">Equity &amp; Portfolio Growth</h3>
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[#10B981]/10 text-[#34D399] border border-[#10B981]/25">
+                      {activeChart.returnPct}
+                    </span>
+                  </div>
                   <div className="flex items-center space-x-3 text-xs mt-0.5">
                     <span className="flex items-center gap-1.5 text-[#34D399] font-mono font-medium">
-                      <span className="w-2 h-2 rounded-full bg-[#10B981] shadow-sm shadow-[#10B981]" />
-                      Equity ($184,250.00)
+                      <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                      Equity ({maskText(balFmt.primary)})
                     </span>
-                    <span className="flex items-center gap-1.5 text-[#94A0B2] font-mono">
-                      <span className="w-2 h-2 rounded-full bg-[#94A0B2]" />
-                      Starting ($180,000.00)
+                    <span className="flex items-center gap-1.5 text-[#64748B] font-mono">
+                      <span className="w-2 h-2 rounded-full bg-[#64748B]" />
+                      Baseline ({maskText(formatCurrency(startingBalance).primary)})
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Timeframe selector */}
-              <div className="flex items-center bg-[#070D18] border border-[#1E293B] rounded-xl p-1 text-xs font-mono self-start sm:self-auto">
+              {/* Single Timeframe Selector */}
+              <div className="flex items-center bg-[#080C14] border border-[#1E293B] rounded-xl p-1 text-xs font-mono self-start sm:self-auto">
                 {(["1W", "1M", "3M", "ALL"] as const).map((t) => (
                   <button
                     key={t}
-                    onClick={() => setTimeframe(t)}
+                    onClick={() => {
+                      setTimeframe(t);
+                      setHoveredPointIdx(null);
+                    }}
                     className={`px-2.5 py-1 rounded-lg transition ${
                       timeframe === t
-                        ? "bg-[#2563EB] text-white font-bold shadow-[0_0_10px_rgba(37,99,235,0.4)]"
-                        : "text-[#94A0B2] hover:text-[#F8FAFC]"
+                        ? "bg-[#1E293B] text-[#38BDF8] font-bold shadow-sm"
+                        : "text-[#64748B] hover:text-[#F8FAFC]"
                     }`}
                   >
                     {t}
@@ -349,62 +380,114 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </div>
             </div>
 
-            {/* SVG Interactive Cyber Wave Chart */}
-            <div className="w-full relative pt-2">
+            {/* Interactive SVG Equity Curve with Hover Crosshair & Tooltip */}
+            <div className="w-full relative pt-2" onMouseLeave={() => setHoveredPointIdx(null)}>
+              {activeHoverPoint && (
+                <div
+                  className="absolute top-0 z-10 pointer-events-none px-3 py-1.5 rounded-xl bg-[#080C14]/95 border border-[#38BDF8]/40 shadow-lg text-xs font-mono backdrop-blur-sm transition-all duration-100"
+                  style={{
+                    left: `${Math.min(Math.max((activeHoverPoint.x / chartW) * 100, 12), 78)}%`,
+                    transform: "translateX(-50%)",
+                  }}
+                >
+                  <div className="text-[10px] text-[#94A3B8]">{activeHoverPoint.label}</div>
+                  <div className="font-bold text-[#34D399]">
+                    {maskText(formatCurrency(activeHoverPoint.val).primary)}
+                  </div>
+                </div>
+              )}
+
               <div className="h-56 w-full">
-                <svg className="w-full h-full overflow-visible" viewBox="0 0 600 180" preserveAspectRatio="none">
+                <svg className="w-full h-full overflow-visible" viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none">
                   <defs>
                     <linearGradient id="cyberEquityGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.35" />
-                      <stop offset="50%" stopColor="#38BDF8" stopOpacity="0.1" />
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                      <stop offset="60%" stopColor="#38BDF8" stopOpacity="0.06" />
                       <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
 
                   {/* Horizontal Grid lines */}
-                  <line x1="0" y1="35" x2="600" y2="35" stroke="#1E293B" strokeDasharray="3 3" />
-                  <line x1="0" y1="85" x2="600" y2="85" stroke="#1E293B" strokeDasharray="3 3" />
-                  <line x1="0" y1="135" x2="600" y2="135" stroke="#1E293B" strokeDasharray="3 3" />
+                  <line x1="0" y1="35" x2={chartW} y2="35" stroke="#1E293B" strokeDasharray="3 3" />
+                  <line x1="0" y1="85" x2={chartW} y2="85" stroke="#1E293B" strokeDasharray="3 3" />
+                  <line x1="0" y1="135" x2={chartW} y2="135" stroke="#1E293B" strokeDasharray="3 3" />
 
                   {/* Shaded Area */}
-                  <path
-                    d="M 10 140 Q 80 135, 140 120 T 260 100 T 380 75 T 480 45 T 590 25 L 590 175 L 10 175 Z"
-                    fill="url(#cyberEquityGrad)"
-                  />
+                  <path d={equityAreaPath} fill="url(#cyberEquityGrad)" />
 
-                  {/* Stepped Baseline */}
+                  {/* Baseline */}
                   <path
-                    d="M 10 145 L 140 145 L 140 125 L 260 125 L 260 105 L 380 105 L 380 85 L 480 85 L 480 60 L 590 60"
+                    d={baselinePath}
                     fill="none"
                     stroke="#475569"
-                    strokeWidth="2"
+                    strokeWidth="1.75"
                     strokeDasharray="4 4"
                   />
 
-                  {/* Neon Glow Curve Line */}
+                  {/* Smooth Equity Line */}
                   <path
-                    d="M 10 140 Q 80 135, 140 120 T 260 100 T 380 75 T 480 45 T 590 25"
+                    d={equityLinePath}
                     fill="none"
                     stroke="#10B981"
-                    strokeWidth="3"
+                    strokeWidth="2.75"
                     strokeLinecap="round"
-                    className="drop-shadow-[0_0_10px_rgba(16,185,129,0.7)]"
                   />
 
-                  {/* Live Pulsing Point */}
-                  <circle cx="590" cy="25" r="7" fill="#10B981" className="animate-ping opacity-75" />
-                  <circle cx="590" cy="25" r="4.5" fill="#34D399" className="drop-shadow-[0_0_8px_rgba(16,185,129,0.9)]" />
+                  {/* Hover Crosshair */}
+                  {activeHoverPoint && (
+                    <line
+                      x1={activeHoverPoint.x}
+                      y1={10}
+                      x2={activeHoverPoint.x}
+                      y2={chartH - 5}
+                      stroke="#38BDF8"
+                      strokeWidth="1"
+                      strokeDasharray="3 3"
+                    />
+                  )}
+
+                  {/* Interactive Data Points */}
+                  {equityPoints.map((pt, idx) => {
+                    const isLast = idx === equityPoints.length - 1;
+                    const isHovered = hoveredPointIdx === idx;
+                    return (
+                      <g key={pt.label}>
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r={isHovered ? 5.5 : isLast ? 4.5 : 3}
+                          fill={isHovered ? "#38BDF8" : "#34D399"}
+                          stroke="#0F1623"
+                          strokeWidth="1.5"
+                        />
+                        {/* Invisible wide hit target for smooth hover */}
+                        <rect
+                          x={pt.x - 32}
+                          y={0}
+                          width={64}
+                          height={chartH}
+                          fill="transparent"
+                          className="cursor-crosshair"
+                          onMouseEnter={() => setHoveredPointIdx(idx)}
+                        />
+                      </g>
+                    );
+                  })}
                 </svg>
               </div>
 
-              {/* Axis labels */}
-              <div className="flex justify-between text-[11px] text-[#94A0B2] font-mono pt-3 pb-1 border-t border-[#1E293B]">
-                <span>01 Nov</span>
-                <span>06 Nov</span>
-                <span>11 Nov</span>
-                <span>16 Nov</span>
-                <span>20 Nov</span>
-                <span className="text-[#34D399] font-bold">24 Nov (Now)</span>
+              {/* Dynamic Axis labels */}
+              <div className="flex justify-between text-[11px] text-[#64748B] font-mono pt-3 pb-1 border-t border-[#1E293B]">
+                {activeChart.labels.map((lbl, i) => (
+                  <span
+                    key={lbl}
+                    className={
+                      i === activeChart.labels.length - 1 ? "text-[#34D399] font-semibold" : ""
+                    }
+                  >
+                    {lbl}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
@@ -547,7 +630,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                             : "bg-[#F43F5E]/15 text-[#FB7185] border-[#F43F5E]/30"
                         }`}
                       >
-                        {isWin ? "+" : ""}${Number(d.profit).toFixed(2)}
+                        {isWin ? "+" : ""}
+                        {maskText(formatCurrency(Number(d.profit)).primary)}
                       </span>
                     </div>
                   );
@@ -565,7 +649,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       </div>
                     </div>
                     <span className="text-xs font-mono font-bold text-[#34D399] px-2.5 py-1 rounded-xl bg-[#10B981]/15 border border-[#10B981]/30">
-                      +$324.50
+                      +{maskText(formatCurrency(324.5).primary)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-2xl bg-[#070D18] border border-[#1E293B] hover:border-[#F43F5E]/40 transition">
@@ -579,7 +663,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       </div>
                     </div>
                     <span className="text-xs font-mono font-bold text-[#FB7185] px-2.5 py-1 rounded-xl bg-[#F43F5E]/15 border border-[#F43F5E]/30">
-                      -$86.32
+                      {maskText(formatCurrency(-86.32).primary)}
                     </span>
                   </div>
                 </>

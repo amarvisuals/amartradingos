@@ -25,6 +25,7 @@ import {
   Building2,
   Eye,
   EyeOff,
+  Menu,
 } from "lucide-react";
 import { NavTab } from "./Sidebar";
 import { useAppStore } from "@/context/AppStoreContext";
@@ -33,33 +34,71 @@ interface TopStatusBarProps {
   onSelectTab: (tab: NavTab) => void;
   unreadCount?: number;
   isSidebarCollapsed?: boolean;
+  onOpenMobileMenu?: () => void;
+}
+
+function getMarketSessionInfo() {
+  const now = new Date();
+  const utcHour = now.getUTCHours();
+  const utcMin = now.getUTCMinutes();
+  const totalUtcMin = utcHour * 60 + utcMin;
+
+  // NY Reset is 22:00 UTC (17:00 EST)
+  let minsToReset = 22 * 60 - totalUtcMin;
+  if (minsToReset <= 0) minsToReset += 24 * 60;
+  const rh = Math.floor(minsToReset / 60);
+  const rm = minsToReset % 60;
+  const countdown = `${String(rh).padStart(2, "0")}h ${String(rm).padStart(2, "0")}m`;
+
+  let session = "ASIAN SESSION";
+  let color = "amber";
+  if (utcHour >= 8 && utcHour < 13) {
+    session = "LONDON OPEN";
+    color = "emerald";
+  } else if (utcHour >= 13 && utcHour < 17) {
+    session = "LONDON / NY OVERLAP";
+    color = "emerald";
+  } else if (utcHour >= 17 && utcHour < 22) {
+    session = "NEW YORK SESSION";
+    color = "blue";
+  }
+  return { session, color, countdown };
 }
 
 export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   onSelectTab,
   unreadCount = 0,
   isSidebarCollapsed = false,
+  onOpenMobileMenu,
 }) => {
   const { isLiveStreaming, currencyMode, setCurrencyMode, showWallets, toggleWallets } = useAppStore();
-  const [currentDateFormatted, setCurrentDateFormatted] = useState("Friday, 20 November 2026");
-  const [nyCountdown, setNyCountdown] = useState("02h 45m");
+  const [currentDateFormatted, setCurrentDateFormatted] = useState("");
+  const [sessionInfo, setSessionInfo] = useState(() => getMarketSessionInfo());
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    try {
-      const now = new Date();
-      const options: Intl.DateTimeFormatOptions = {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      };
-      setCurrentDateFormatted(new Intl.DateTimeFormat("en-GB", options).format(now));
-    } catch (e) {
-      // fallback
-    }
+    const updateClock = () => {
+      try {
+        const now = new Date();
+        setCurrentDateFormatted(
+          new Intl.DateTimeFormat("en-GB", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }).format(now)
+        );
+      } catch {
+        // fallback
+      }
+      setSessionInfo(getMarketSessionInfo());
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 30000);
+    return () => clearInterval(timer);
   }, []);
 
   // Keyboard shortcut Ctrl+K listener
@@ -78,11 +117,16 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
 
   useEffect(() => {
     if (isCommandOpen) {
+      setActiveIndex(0);
       setTimeout(() => inputRef.current?.focus(), 50);
     } else {
       setSearchQuery("");
     }
   }, [isCommandOpen]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [searchQuery]);
 
   const commandItems = [
     { id: "dashboard" as NavTab, label: "Dashboard", category: "Core Workspaces", icon: LayoutDashboard, desc: "Executive KPI portfolio overview" },
@@ -111,36 +155,58 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
   return (
     <>
       <header
-        className={`h-16 bg-[#0B1322]/90 backdrop-blur-md border-b border-[#1E293B] px-4 sm:px-6 flex items-center justify-between fixed top-0 right-0 ${
-          isSidebarCollapsed ? "left-16" : "left-64"
-        } z-20 shadow-[0_4px_25px_rgba(0,0,0,0.5)] transition-all duration-300 ease-in-out`}
+        className={`h-16 bg-[#080C14]/90 backdrop-blur-md border-b border-[#1E293B] px-4 sm:px-6 flex items-center justify-between fixed top-0 right-0 left-0 ${
+          isSidebarCollapsed ? "lg:left-16" : "lg:left-64"
+        } z-20 shadow-[0_4px_20px_rgba(0,0,0,0.4)] transition-all duration-300 ease-in-out`}
       >
         {/* Welcome Greeting & Live Market Badge */}
         <div className="flex items-center space-x-3 shrink-0 min-w-0">
+          {onOpenMobileMenu && (
+            <button
+              onClick={onOpenMobileMenu}
+              className="lg:hidden p-2 rounded-xl bg-[#0F1623] border border-[#1E293B] text-[#94A3B8] hover:text-[#F8FAFC] transition"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          )}
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xs sm:text-sm font-extrabold text-[#F8FAFC] tracking-tight shrink-0">
-                Welcome back, Amar
+              <h2 className="text-xs sm:text-sm font-bold text-[#F8FAFC] tracking-tight shrink-0">
+                Amar Trading OS
               </h2>
               {/* Live Session Pill */}
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/40 shadow-[0_0_10px_rgba(16,185,129,0.2)] shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                LONDON OPEN
-              </span>
-              <span className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/40 shadow-[0_0_10px_rgba(245,158,11,0.2)] shrink-0">
-                NY PRE-MARKET
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border shrink-0 ${
+                  sessionInfo.color === "emerald"
+                    ? "bg-[#10B981]/10 text-[#34D399] border-[#10B981]/30"
+                    : sessionInfo.color === "blue"
+                    ? "bg-[#38BDF8]/10 text-[#38BDF8] border-[#38BDF8]/30"
+                    : "bg-[#F59E0B]/10 text-[#FBBF24] border-[#F59E0B]/30"
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full animate-pulse ${
+                    sessionInfo.color === "emerald"
+                      ? "bg-[#10B981]"
+                      : sessionInfo.color === "blue"
+                      ? "bg-[#38BDF8]"
+                      : "bg-[#F59E0B]"
+                  }`}
+                />
+                {sessionInfo.session}
               </span>
             </div>
-            <p className="hidden md:block text-[11px] text-[#94A0B2] mt-0.5 truncate max-w-[240px] lg:max-w-xs xl:max-w-sm">
+            <p className="hidden md:block text-[11px] text-[#64748B] mt-0.5 truncate max-w-[260px] lg:max-w-xs">
               {currentDateFormatted} · 6 active prop accounts
             </p>
           </div>
 
-          {/* 17:00 NY Reset Countdown Pill */}
-          <div className="hidden 2xl:flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-[#070D18] border border-[#1E293B] text-[11px] text-[#94A0B2] shrink-0">
+          {/* Live 17:00 EST NY Reset Countdown Pill */}
+          <div className="hidden 2xl:flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-[#0F1623] border border-[#1E293B] text-[11px] text-[#94A3B8] shrink-0">
             <Clock className="w-3.5 h-3.5 text-[#F59E0B]" />
-            <span>NY Reset in:</span>
-            <span className="font-mono font-bold text-[#F8FAFC]">{nyCountdown}</span>
+            <span>NY Reset:</span>
+            <span className="font-mono font-semibold text-[#F8FAFC]">{sessionInfo.countdown}</span>
           </div>
         </div>
 
@@ -270,54 +336,89 @@ export const TopStatusBar: React.FC<TopStatusBarProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Input Header */}
-            <div className="flex items-center px-4 py-3 border-b border-[#293343] bg-[#0B0D12]">
-              <Search className="w-5 h-5 text-[#4F8CFF] mr-3 shrink-0" />
+            <div className="flex items-center px-4 py-3 border-b border-[#1E293B] bg-[#080C14]">
+              <Search className="w-5 h-5 text-[#38BDF8] mr-3 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (filteredCommands.length === 0) return;
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setActiveIndex((prev) => (prev + 1) % filteredCommands.length);
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setActiveIndex((prev) => (prev - 1 + filteredCommands.length) % filteredCommands.length);
+                  } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    const chosen = filteredCommands[activeIndex];
+                    if (chosen) {
+                      onSelectTab(chosen.id);
+                      setIsCommandOpen(false);
+                    }
+                  }
+                }}
                 placeholder="Type a command or jump to workspace..."
-                className="w-full bg-transparent text-sm text-[#F3F6FB] placeholder-[#94A0B2] focus:outline-none"
+                className="w-full bg-transparent text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none"
               />
               <button
                 onClick={() => setIsCommandOpen(false)}
-                className="p-1 rounded text-[#94A0B2] hover:text-[#F3F6FB] hover:bg-[#1C2532] transition"
+                className="p-1 rounded text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#1E293B] transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* List */}
-            <div className="max-h-80 overflow-y-auto p-2 divide-y divide-[#293343]/40">
+            <div className="max-h-80 overflow-y-auto p-2 space-y-1">
               {filteredCommands.length > 0 ? (
-                filteredCommands.map((cmd) => {
+                filteredCommands.map((cmd, idx) => {
                   const Icon = cmd.icon;
+                  const isSelected = idx === activeIndex;
                   return (
                     <button
                       key={cmd.id}
+                      onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => {
                         onSelectTab(cmd.id);
                         setIsCommandOpen(false);
                       }}
-                      className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-[#1C2532] text-left transition group"
+                      className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition group ${
+                        isSelected ? "bg-[#1E293B] ring-1 ring-[#38BDF8]/40" : "hover:bg-[#161F30]"
+                      }`}
                     >
                       <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#0B0D12] border border-[#293343] flex items-center justify-center text-[#94A0B2] group-hover:text-[#4F8CFF] group-hover:border-[#4F8CFF]/40 transition">
+                        <div
+                          className={`w-8 h-8 rounded-lg bg-[#080C14] border flex items-center justify-center transition ${
+                            isSelected
+                              ? "text-[#38BDF8] border-[#38BDF8]/40"
+                              : "text-[#94A3B8] border-[#1E293B] group-hover:text-[#38BDF8]"
+                          }`}
+                        >
                           <Icon className="w-4 h-4" />
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-[#F3F6FB] group-hover:text-[#4F8CFF] transition">
+                          <p
+                            className={`text-xs font-semibold transition ${
+                              isSelected ? "text-[#38BDF8]" : "text-[#F8FAFC] group-hover:text-[#38BDF8]"
+                            }`}
+                          >
                             {cmd.label}
                           </p>
-                          <p className="text-[10px] text-[#94A0B2]">{cmd.desc}</p>
+                          <p className="text-[10px] text-[#94A3B8]">{cmd.desc}</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#0B0D12] text-[#94A0B2] border border-[#293343]">
+                        <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-[#080C14] text-[#94A3B8] border border-[#1E293B]">
                           {cmd.category}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#94A0B2] group-hover:text-[#4F8CFF] opacity-0 group-hover:opacity-100 transition" />
+                        <ArrowRight
+                          className={`w-3.5 h-3.5 text-[#38BDF8] transition ${
+                            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                          }`}
+                        />
                       </div>
                     </button>
                   );
