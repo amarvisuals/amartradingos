@@ -39,6 +39,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const [data, setData] = useState<any>(null);
   const [recentDeals, setRecentDeals] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [timeframe, setTimeframe] = useState<"1W" | "1M" | "3M" | "ALL">("1M");
   const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
@@ -49,6 +50,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const loadDashboardData = async () => {
     try {
       setLoading(true);
+      setApiError(null);
       const [summaryRes, dealsRes] = await Promise.all([
         fetchApi<any>("/dashboard/summary"),
         fetchApi<any[]>("/trades/deals?limit=5"),
@@ -56,8 +58,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
       setData(summaryRes);
       setRecentDeals(dealsRes || []);
       setLastUpdated(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
-    } catch (err) {
-      // Fallback smoothly if offline
+    } catch (err: any) {
+      setApiError(err?.message || "Backend API unreachable — displaying cached/baseline values.");
     } finally {
       setLoading(false);
     }
@@ -71,8 +73,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const totalBalance = primaryCurr ? Number(primaryCurr.current_balance) : 184250.0;
   const startingBalance = primaryCurr ? Number(primaryCurr.starting_balance) : 180000.0;
   const netProfit = primaryCurr ? Number(primaryCurr.net_pnl) : (totalBalance - startingBalance);
-  const payoutsReceived = 145.00; // Real Master Excel Payout
+  const payoutsReceived = data?.payouts?.received_total !== undefined ? Number(data.payouts.received_total) : 145.0;
   const totalAccounts = data?.total_accounts ?? 6;
+  const fundedCount = data?.total_funded_accounts ?? 1;
+  const challengeCount = data?.total_active_challenges ?? 3;
+  const standbyCount = Math.max(0, totalAccounts - fundedCount - challengeCount);
   const winRate = data?.trading_stats?.win_rate ?? 60.2;
   const closedTrades = data?.trading_stats?.closed_trades_count ?? 55;
   const roiPct = startingBalance > 0 ? ((netProfit / startingBalance) * 100).toFixed(2) : "2.40";
@@ -198,6 +203,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
         </div>
       </div>
 
+      {apiError && (
+        <div className="rounded-xl px-4 py-2.5 bg-[#F59E0B]/10 border border-[#F59E0B]/30 flex items-center justify-between gap-3 text-xs text-[#FBBF24]">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{apiError}</span>
+          </div>
+          <button
+            onClick={loadDashboardData}
+            className="px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 font-mono font-semibold transition shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* ========================================================================= */}
       {/* 2. 4 HERO KPI CARDS (CALM SURFACES + SEMANTIC DATA ACCENTS)               */}
       {/* ========================================================================= */}
@@ -304,7 +324,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 {totalAccounts} Accounts
               </p>
               <p className="text-xs text-[#A78BFA] font-mono font-medium mt-0.5">
-                1 Funded · 3 Phase 1 · 2 Standby
+                {fundedCount} Funded · {challengeCount} Challenge · {standbyCount} Standby
               </p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/25 flex items-center justify-center text-[#A78BFA] shrink-0">
@@ -493,10 +513,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           </div>
 
           {/* Account Progress Stepper */}
-          <div className="rounded-3xl p-6 bg-[#0B1322]/90 border border-[#1E293B] shadow-[0_8px_30px_rgb(0,0,0,0.5)] space-y-4 backdrop-blur-md">
+          <div className="rounded-2xl p-6 bg-[#0F1623] border border-[#1E293B] card-bevel space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#1E293B]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#6D28D9]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#C4B5FD]">
+                <div className="w-8 h-8 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/25 flex items-center justify-center text-[#A78BFA]">
                   <Layers className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-[#F8FAFC]">Live Challenge Progress</h3>
@@ -505,71 +525,105 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate("accounts")}
                 className="text-xs font-semibold text-[#38BDF8] hover:text-[#60A5FA] flex items-center gap-1 transition"
               >
-                <span>View All (6)</span>
+                <span>View All ({totalAccounts})</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="space-y-4">
-              {/* Account 1 */}
-              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B] hover:border-[#10B981]/50 transition">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#F8FAFC]">NYS $10K Instant Funded</span>
-                    <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30">
-                      ACTIVE FUNDED
-                    </span>
+            <div className="space-y-3">
+              {(data?.accounts && data.accounts.length > 0
+                ? data.accounts.slice(0, 3)
+                : [
+                    {
+                      id: "fallback-1",
+                      account_label: "NYS $10K Instant Funded",
+                      current_phase: "Funded",
+                      target_progress_pct: 98,
+                      net_pnl: 19.6,
+                      target_amount: 20,
+                      daily_loss_limit_amount: 500,
+                      daily_loss_used_amount: 63.5,
+                      daily_loss_usage_pct: 12.7,
+                    },
+                    {
+                      id: "fallback-2",
+                      account_label: "NYS $10K 24×5 Macro",
+                      current_phase: "Phase 1",
+                      target_progress_pct: 65,
+                      net_pnl: 580,
+                      target_amount: 892,
+                      daily_loss_limit_amount: 536,
+                      daily_loss_used_amount: 93,
+                      daily_loss_usage_pct: 17.3,
+                    },
+                    {
+                      id: "fallback-3",
+                      account_label: "NYS $10K Price-Time Liquidity",
+                      current_phase: "Phase 1",
+                      target_progress_pct: 68,
+                      net_pnl: 606,
+                      target_amount: 892,
+                      daily_loss_limit_amount: 573,
+                      daily_loss_used_amount: 106,
+                      daily_loss_usage_pct: 18.5,
+                    },
+                  ]
+              ).map((acc: any) => {
+                const isFunded = String(acc.current_phase || "").toLowerCase().includes("funded");
+                const pct = Math.min(100, Math.max(0, Number(acc.target_progress_pct ?? 0)));
+                const ddRemaining = Math.max(
+                  0,
+                  Number(acc.daily_loss_limit_amount ?? 0) - Number(acc.daily_loss_used_amount ?? 0)
+                );
+                const ddPct = Number(acc.daily_loss_usage_pct ?? 0);
+                return (
+                  <div
+                    key={acc.id}
+                    className="p-3.5 rounded-xl bg-[#080C14] border border-[#1E293B] hover:border-[#38BDF8]/40 transition"
+                  >
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-semibold text-[#F8FAFC] truncate">{acc.account_label}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold border shrink-0 ${
+                            isFunded
+                              ? "bg-[#10B981]/10 text-[#34D399] border-[#10B981]/30"
+                              : "bg-[#38BDF8]/10 text-[#38BDF8] border-[#38BDF8]/30"
+                          }`}
+                        >
+                          {String(acc.current_phase || "Phase 1").toUpperCase()}
+                        </span>
+                      </div>
+                      <span
+                        className={`font-mono font-bold shrink-0 ${
+                          isFunded ? "text-[#34D399]" : "text-[#38BDF8]"
+                        }`}
+                      >
+                        {pct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[#0F1623] border border-[#1E293B] mt-2 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          isFunded
+                            ? "bg-gradient-to-r from-[#10B981] to-[#34D399]"
+                            : "bg-gradient-to-r from-[#0284C7] to-[#38BDF8]"
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8] font-mono mt-1.5">
+                      <span>
+                        Target: {maskText(formatCurrency(Number(acc.net_pnl ?? 0)).primary)} /{" "}
+                        {maskText(formatCurrency(Number(acc.target_amount ?? 0)).primary)}
+                      </span>
+                      <span className={ddPct > 60 ? "text-[#FB7185]" : "text-[#94A3B8]"}>
+                        DD Buffer: {maskText(formatCurrency(ddRemaining).primary)} ({ddPct.toFixed(1)}% used)
+                      </span>
+                    </div>
                   </div>
-                  <span className="font-mono font-extrabold text-[#10B981]">98% Complete</span>
-                </div>
-                <div className="w-full h-2.5 rounded-full bg-[#0B1322] border border-[#1E293B] mt-2 overflow-hidden p-0.5">
-                  <div className="h-full bg-gradient-to-r from-[#10B981] to-[#34D399] rounded-full shadow-[0_0_10px_rgba(16,185,129,0.5)]" style={{ width: "98%" }} />
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-[#94A0B2] font-mono mt-1.5">
-                  <span>Target: $0 / $20</span>
-                  <span className="text-[#F43F5E]">DD Buffer: -$437 (12.7% used)</span>
-                </div>
-              </div>
-
-              {/* Account 2 */}
-              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B] hover:border-[#38BDF8]/50 transition">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#F8FAFC]">NYS $10K 24×5 Macro</span>
-                    <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
-                      PHASE 1
-                    </span>
-                  </div>
-                  <span className="font-mono font-extrabold text-[#38BDF8]">65% Complete</span>
-                </div>
-                <div className="w-full h-2.5 rounded-full bg-[#0B1322] border border-[#1E293B] mt-2 overflow-hidden p-0.5">
-                  <div className="h-full bg-gradient-to-r from-[#0284C7] to-[#38BDF8] rounded-full shadow-[0_0_10px_rgba(56,189,248,0.5)]" style={{ width: "65%" }} />
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-[#94A0B2] font-mono mt-1.5">
-                  <span>Target: $0 / $892</span>
-                  <span className="text-[#F43F5E]">DD Buffer: -$443 (17.3% used)</span>
-                </div>
-              </div>
-
-              {/* Account 3 */}
-              <div className="p-3.5 rounded-2xl bg-[#070D18] border border-[#1E293B] hover:border-[#38BDF8]/50 transition">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#F8FAFC]">NYS $10K Price-Time Liquidity</span>
-                    <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30">
-                      PHASE 1
-                    </span>
-                  </div>
-                  <span className="font-mono font-extrabold text-[#38BDF8]">68% Complete</span>
-                </div>
-                <div className="w-full h-2.5 rounded-full bg-[#0B1322] border border-[#1E293B] mt-2 overflow-hidden p-0.5">
-                  <div className="h-full bg-gradient-to-r from-[#0284C7] to-[#38BDF8] rounded-full shadow-[0_0_10px_rgba(56,189,248,0.5)]" style={{ width: "68%" }} />
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-[#94A0B2] font-mono mt-1.5">
-                  <span>Target: $0 / $892</span>
-                  <span className="text-[#F43F5E]">DD Buffer: -$467 (18.5% used)</span>
-                </div>
-              </div>
+                );
+              })}
             </div>
           </div>
         </div>

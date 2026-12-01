@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { API_ORIGIN } from "@/lib/api";
 
 export type CurrencyMode = "DUAL" | "INR" | "USD";
 
@@ -95,7 +96,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
     const connectSSE = () => {
       try {
-        const streamUrl = "http://127.0.0.1:8000/api/v1/stream/telemetry";
+        const streamUrl = `${API_ORIGIN}/api/v1/stream/telemetry`;
         eventSource = new EventSource(streamUrl);
 
         eventSource.onopen = () => {

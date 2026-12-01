@@ -3,9 +3,9 @@ import json
 import os
 import sys
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -219,37 +219,42 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
     }
 
 
+def _fetch_telemetry_snapshot() -> dict:
+    """Synchronous DB snapshot for SSE stream (executed off the asyncio loop)."""
+    db = SessionLocal()
+    try:
+        accounts = db.query(TradingAccount).filter(TradingAccount.is_archived == False).all()
+        return {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": "STREAMING",
+            "accounts": [
+                {
+                    "accountId": a.id,
+                    "label": a.account_label,
+                    "equity": float(a.current_equity),
+                    "balance": float(a.current_balance),
+                    "floatingPnl": float(a.current_equity - a.current_balance),
+                    "phase": a.current_phase,
+                    "is_mt5_linked": a.is_mt5_linked,
+                }
+                for a in accounts
+            ],
+        }
+    finally:
+        db.close()
+
+
 @app.get("/api/v1/stream/telemetry")
-async def stream_telemetry():
+async def stream_telemetry(request: Request):
     """
     Institutional Server-Sent Events (SSE) telemetry stream.
     Pushes live account equity, balance, floating P&L, and MT5 pulse events
-    every 2 seconds without full-page reloads.
+    every 2 seconds without blocking the event loop or leaking disconnected clients.
     """
     async def event_generator():
-        while True:
+        while not await request.is_disconnected():
             try:
-                db = SessionLocal()
-                try:
-                    accounts = db.query(TradingAccount).filter(TradingAccount.is_archived == False).all()
-                    payload = {
-                        "timestamp": datetime.utcnow().isoformat(),
-                        "status": "STREAMING",
-                        "accounts": [
-                            {
-                                "accountId": a.id,
-                                "label": a.account_label,
-                                "equity": float(a.current_equity),
-                                "balance": float(a.current_balance),
-                                "floatingPnl": float(a.current_equity - a.current_balance),
-                                "phase": a.current_phase,
-                                "is_mt5_linked": a.is_mt5_linked,
-                            }
-                            for a in accounts
-                        ]
-                    }
-                finally:
-                    db.close()
+                payload = await asyncio.to_thread(_fetch_telemetry_snapshot)
                 yield f"event: telemetry\ndata: {json.dumps(payload)}\n\n"
             except Exception as e:
                 yield f"event: ping\ndata: {json.dumps({'status': 'idle', 'error': str(e)})}\n\n"
@@ -262,7 +267,7 @@ async def stream_telemetry():
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
-        }
+        },
     )
 
 

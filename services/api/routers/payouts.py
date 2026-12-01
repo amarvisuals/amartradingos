@@ -124,7 +124,7 @@ def get_payout_stats(currency: str = Query("USD"), db: Session = Depends(get_db)
 
 @router.get("/export")
 def export_payout_ledger(
-    format: str = Query("csv", regex="^(csv|xlsx)$"),
+    format: str = Query("csv", pattern="^(csv|xlsx)$"),
     db: Session = Depends(get_db)
 ):
     """
